@@ -1,10 +1,15 @@
 # AI agent & local configurations
+AGENTS.md
+GEMINI.md
+CLAUDE.md
 .agents/
 .agent/
 _agents/
+_agent/
 .gemini/
 .claude/
 .cursor/
+skills-lock.json
 
 # Secrets & environment variables
 .env
