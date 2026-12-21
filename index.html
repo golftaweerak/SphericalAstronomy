@@ -1,0 +1,1495 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+  <title>โปรแกรมแปลงพิกัดศูนย์สูตรฟ้าเป็นพิกัดขอบฟ้า &amp; ทรงกลมท้องฟ้า 3 มิติ</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+  <link rel="stylesheet" href="./styles/tokens.css?v=12">
+  <link rel="stylesheet" href="./styles/main.css?v=12">
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="btn" id="sidebarToggleBtn" aria-expanded="true" aria-controls="converterSidebar" title="ซ่อน/แสดงแถบตั้งค่าพิกัดด้านซ้าย" style="padding: 7px 10px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <path d="M9 3v18"></path>
+          </svg>
+          <span id="sidebarToggleText">แถบตั้งค่า</span>
+        </button>
+
+        <div class="brand-group">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse>
+              <path d="M12 3v18"></path>
+              <circle cx="16.5" cy="7.5" r="1.6" fill="#fbbf24" stroke="none"></circle>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">แปลงพิกัดศูนย์สูตรฟ้าเป็นพิกัดขอบฟ้า</h1>
+            <p class="brand-subtitle">Equatorial → Horizontal • ทรงกลมท้องฟ้า 3 มิติ • ดวงอาทิตย์ ดวงจันทร์ &amp; เวลาขึ้น-ตก</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <nav class="main-tabs" role="tablist" aria-label="เมนูหลัก">
+          <button type="button" class="tab-btn" role="tab" id="tabBtnGui" aria-selected="true" aria-controls="panelGui">
+            ทรงกลม 3 มิติ
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tabBtnAllSky" aria-selected="false" aria-controls="panelAllSky">
+            แผนที่ดาว 2 มิติ
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tabBtnAnalysis" aria-selected="false" aria-controls="panelAnalysis">
+            เวลา &amp; วงโคจร
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tabBtnLessons" aria-selected="false" aria-controls="panelLessons">
+            บทเรียนโต้ตอบ
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tabBtnPractice" aria-selected="false" aria-controls="panelPractice">
+            แบบฝึกหัด
+          </button>
+        </nav>
+
+        <div class="header-util-group">
+          <button type="button" class="btn btn-icon-compact" id="shareLinkBtn" aria-label="คัดลอกลิงก์พิกัดและเวลาปัจจุบัน" data-tooltip="คัดลอกลิงก์พิกัดและเวลาปัจจุบัน (ใช้แนบใบงาน/QR)" data-tooltip-pos="bottom">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <path d="m8.59 13.51 6.83 3.98m-.01-10.98-6.82 3.98"></path>
+            </svg>
+            <span class="btn-label-hide-md">แชร์ลิงก์</span>
+          </button>
+
+          <button type="button" class="btn btn-icon-compact" id="themeToggleBtn" aria-pressed="false" aria-label="สลับโหมดมืด / โหมดสว่าง" data-tooltip="สลับโหมดมืด / โหมดสว่าง" data-tooltip-pos="bottom">
+            <span id="themeToggleIcon" aria-hidden="true">🌙</span>
+            <span id="themeToggleLabel" class="btn-label-hide-md">โหมดมืด</span>
+          </button>
+
+          <button type="button" class="btn btn-icon-compact" id="openGuideBtn" aria-label="เปิดคู่มือวิธีใช้งาน" data-tooltip="เปิดคู่มือวิธีใช้งาน &amp; คีย์ลัด" data-tooltip-pos="bottom">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <path d="M12 17h.01"></path>
+            </svg>
+            <span class="btn-label-hide-md">วิธีใช้</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="mobile-quick-bar">
+      <button type="button" class="btn" id="mobileOpenSidebarBtn" style="padding: 7px 12px;">
+        ⚙ ตั้งค่าพิกัด เมือง &amp; เวลา
+      </button>
+      <button type="button" class="btn icon-play-btn" id="mobilePlayBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" title="เดินเวลา / หยุดเวลา"></button>
+    </div>
+
+    <div class="converter-grid">
+      <!-- SHARED LEFT SIDEBAR: EQUATORIAL, OBSERVER LOCATION, TIME & REFRACTION -->
+      <aside class="converter-sidebar" id="converterSidebar" aria-label="แถบตั้งค่าพิกัดและเวลา">
+        <div class="sidebar-drawer-header">
+          <strong style="font-size: 0.95rem;">ตั้งค่าพิกัด เมือง &amp; เวลา</strong>
+          <button type="button" class="btn" id="sidebarCloseBtn" style="padding: 5px 10px; font-size: 0.8rem;">✕ ปิดแถบ</button>
+        </div>
+
+        <div class="stack">
+          <!-- Card 1: Target Object & Coordinate Direction (Equatorial <-> Horizontal) -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" id="card1TitleText">
+                <span class="dot-indicator" style="background: var(--accent-cyan);"></span>
+                1. พิกัดศูนย์สูตรฟ้า (Equatorial)
+              </h2>
+              <div class="seg-switch" id="eqFormatSwitch" role="group" aria-label="รูปแบบการป้อนพิกัด">
+                <button type="button" class="seg-btn active" id="modeHmsBtn">HMS / DMS</button>
+                <button type="button" class="seg-btn" id="modeDecBtn">ทศนิยม (°)</button>
+              </div>
+            </div>
+
+            <!-- Conversion Direction Toggle -->
+            <div class="seg-switch dir-switch-bar" role="group" aria-label="ทิศทางการแปลงพิกัด">
+              <button type="button" class="seg-btn active" id="dirEqToHorizBtn" title="แปลงพิกัดศูนย์สูตรฟ้า (α, δ) → พิกัดขอบฟ้า (Az, Alt)">ศูนย์สูตร → ขอบฟ้า</button>
+              <button type="button" class="seg-btn" id="dirHorizToEqBtn" title="แปลงพิกัดขอบฟ้า (Az, Alt) → พิกัดศูนย์สูตรฟ้า (α, δ)">ขอบฟ้า → ศูนย์สูตร</button>
+            </div>
+
+            <div id="eqForwardInputs">
+            <!-- Target Preset (Sun, Moon, 5 Planets, J2000 Bright Stars, Custom) + Quick Search -->
+            <div class="star-catalog-box">
+              <div class="quick-search-wrap" id="quickSearchWrap">
+                <span class="quick-search-icon" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                </span>
+                <input type="text" id="quickSkySearchInput" class="input-control no-unit quick-search-input" placeholder="ค้นหาดาว ดาวเคราะห์ หรือ 88 กลุ่มดาว..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quickSkySearchDropdown" aria-label="ค้นหาชื่อดาวหรือกลุ่มดาว">
+                <button type="button" id="quickSkySearchClearBtn" class="quick-search-clear hidden" aria-label="ล้างคำค้นหา">✕</button>
+                <div id="quickSkySearchDropdown" class="quick-search-dropdown hidden" role="listbox" aria-label="ผลการค้นหาวัตถุท้องฟ้า"></div>
+              </div>
+
+              <div class="field-label-row">
+                <label class="field-label" for="starPresetSelect">เลือกวัตถุท้องฟ้า</label>
+                <span class="field-hint" id="starMetaHint">α Ori • นายพราน</span>
+              </div>
+              <div class="star-select-row">
+                <select id="starPresetSelect" class="select-control" aria-label="เลือกวัตถุท้องฟ้าหรือดาวฤกษ์สำคัญ"></select>
+                <button type="button" class="btn" id="clearTargetBtn" title="ซ่อนวงเป้าหมาย (กด Esc)" aria-label="ซ่อนวงเป้าหมาย" style="white-space: nowrap; padding: 7px 10px;">
+                  ✕
+                </button>
+                <button type="button" class="btn" id="toggleAddStarBtn" style="white-space: nowrap; padding: 7px 9px; font-size: 0.78rem;">
+                  + เพิ่มดาว
+                </button>
+                <button type="button" class="btn hidden" id="deleteCustomStarBtn" style="white-space: nowrap; padding: 7px 10px; color: var(--danger);" aria-label="ลบดาวที่เพิ่มเอง">
+                  ลบ
+                </button>
+              </div>
+
+              <div id="addStarPanel" class="add-star-panel hidden">
+                <div class="field-label-row">
+                  <label class="field-label" for="customStarName" style="font-size: 0.82rem;">บันทึกค่า RA / Dec ด้านล่างเป็นดาวดวงใหม่</label>
+                </div>
+                <div class="field-hint" style="margin-bottom: 6px;">บันทึกพิกัด α, δ ปัจจุบันด้านล่างเป็นดาวใหม่</div>
+                <div class="add-star-row">
+                  <input type="text" id="customStarName" class="input-control no-unit" maxlength="60" placeholder="ตั้งชื่อดาว เช่น Antares (ปาริชาต)">
+                  <button type="button" class="btn btn-primary" id="saveCustomStarBtn" style="white-space: nowrap;">
+                    บันทึก
+                  </button>
+                </div>
+                <div id="addStarError" class="inline-error hidden">กรุณาระบุชื่อดาวฤกษ์ก่อนบันทึก</div>
+              </div>
+            </div>
+
+            <!-- Right Ascension -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="raSlider">ไรต์แอสเซนชัน (RA, α)</label>
+                <span class="field-hint" id="raReadoutHint">05h 55m 10.3s (88.79°)</span>
+              </div>
+
+              <div id="raHmsGroup" class="hms-row">
+                <div class="input-unit-wrap">
+                  <input type="number" id="raH" class="input-control" min="0" max="23" step="1" value="5" aria-label="ชั่วโมง RA">
+                  <span class="unit-tag unit-tag-sup">h</span>
+                </div>
+                <div class="input-unit-wrap">
+                  <input type="number" id="raM" class="input-control" min="0" max="59" step="1" value="55" aria-label="นาที RA">
+                  <span class="unit-tag unit-tag-sup">m</span>
+                </div>
+                <div class="input-unit-wrap">
+                  <input type="number" id="raS" class="input-control" min="0" max="59.99" step="0.1" value="10.3" aria-label="วินาที RA">
+                  <span class="unit-tag unit-tag-sup">s</span>
+                </div>
+              </div>
+
+              <div id="raDegGroup" class="hidden">
+                <div class="input-unit-wrap">
+                  <input type="number" id="raDegInput" class="input-control" min="0" max="360" step="0.01" value="88.7929" aria-label="องศา RA">
+                  <span class="unit-tag">°</span>
+                </div>
+              </div>
+
+              <input type="range" id="raSlider" min="0" max="360" step="0.05" value="88.7929">
+            </div>
+
+            <!-- Declination -->
+            <div class="field-group">
+              <div class="field-label-row">
+                <label class="field-label" for="decSlider">เดคลิเนชัน (Dec, δ)</label>
+                <span class="field-hint" id="decReadoutHint">+07° 24' 25.5" (+7.41°)</span>
+              </div>
+
+              <div id="decDmsGroup" class="dms-row">
+                <select id="decSign" class="select-control" aria-label="เครื่องหมายเดคลิเนชัน">
+                  <option value="1" selected>+ เหนือ</option>
+                  <option value="-1">- ใต้</option>
+                </select>
+                <div class="input-unit-wrap">
+                  <input type="number" id="decD" class="input-control" min="0" max="90" step="1" value="7" aria-label="องศา Dec">
+                  <span class="unit-tag">°</span>
+                </div>
+                <div class="input-unit-wrap">
+                  <input type="number" id="decM" class="input-control" min="0" max="59" step="1" value="24" aria-label="ลิปดา Dec">
+                  <span class="unit-tag">'</span>
+                </div>
+                <div class="input-unit-wrap">
+                  <input type="number" id="decS" class="input-control" min="0" max="59.99" step="0.1" value="25.5" aria-label="พิลิปดา Dec">
+                  <span class="unit-tag">"</span>
+                </div>
+              </div>
+
+              <div id="decDegGroup" class="hidden">
+                <div class="input-unit-wrap">
+                  <input type="number" id="decDegInput" class="input-control" min="-90" max="90" step="0.01" value="7.4071" aria-label="องศาเดคลิเนชัน">
+                  <span class="unit-tag">°</span>
+                </div>
+              </div>
+
+              <input type="range" id="decSlider" min="-90" max="90" step="0.05" value="7.4071">
+            </div>
+            </div>
+
+            <!-- Reverse Mode Inputs: Horizontal (Az, Alt) -> Equatorial (RA, Dec) -->
+            <div id="horizReverseInputs" class="hidden">
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label class="field-label" for="revAzInput">มุมทิศที่วัดได้ (Azimuth, Az)</label>
+                  <span class="field-hint" id="revAzHint">N=0° E=90° S=180° W=270°</span>
+                </div>
+                <div class="input-unit-wrap">
+                  <input type="number" id="revAzInput" class="input-control" min="0" max="360" step="0.05" value="180">
+                  <span class="unit-tag">°</span>
+                </div>
+                <input type="range" id="revAzSlider" aria-label="ตัวเลื่อนมุมทิศ" min="0" max="360" step="0.1" value="180">
+              </div>
+
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label class="field-label" for="revAltInput">มุมเงยที่วัดได้ (Altitude, Alt)</label>
+                  <span class="field-hint" id="revAltHint">ขอบฟ้า 0° • เหนือศีรษะ +90°</span>
+                </div>
+                <div class="input-unit-wrap">
+                  <input type="number" id="revAltInput" class="input-control" min="-90" max="90" step="0.05" value="45">
+                  <span class="unit-tag">°</span>
+                </div>
+                <input type="range" id="revAltSlider" aria-label="ตัวเลื่อนมุมเงย" min="-90" max="90" step="0.1" value="45">
+              </div>
+
+              <div class="inline-status" id="revEqResultPreview" style="font-family: var(--mono); color: var(--accent-cyan); font-weight: 600;">
+                → α: 00h 00m 00.0s • δ: +00° 00' 00"
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Observer Location, Time, Speed & Atmospheric Refraction -->
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <span class="dot-indicator" style="background: var(--accent-emerald);"></span>
+                2. ผู้สังเกต เวลา &amp; บรรยากาศ
+              </h2>
+              <div class="seg-switch" role="group" aria-label="โหมดการกำหนดเวลา">
+                <button type="button" class="seg-btn active" id="timeModeClockBtn">วัน-เวลา</button>
+                <button type="button" class="seg-btn" id="timeModeLstBtn">ป้อน LST ตรง</button>
+              </div>
+            </div>
+
+            <!-- City / Latitude Presets & GPS -->
+            <div class="star-catalog-box">
+              <div class="field-label-row">
+                <label class="field-label" for="locationPresetSelect">จังหวัด / เมืองสำคัญ</label>
+                <span class="field-hint" id="gpsStatusHint">กรุงเทพฯ</span>
+              </div>
+              <div class="star-select-row">
+                <select id="locationPresetSelect" class="select-control" aria-label="เลือกเมืองหรือละติจูดสำคัญ">
+                  <option value="custom">— กำหนดพิกัดผู้สังเกตเอง —</option>
+                  <optgroup label="ประเทศไทย (UTC+7)">
+                    <option value="bangkok" selected>กรุงเทพมหานคร (13.76°N)</option>
+                    <option value="chiangmai">เชียงใหม่ (18.79°N)</option>
+                    <option value="khonkaen">ขอนแก่น (16.44°N)</option>
+                    <option value="songkhla">สงขลา (7.19°N)</option>
+                  </optgroup>
+                  <optgroup label="จุดอ้างอิงสากล &amp; ต่างประเทศ">
+                    <option value="tokyo">โตเกียว ญี่ปุ่น (35.68°N, UTC+9)</option>
+                    <option value="greenwich">กรีนิช ลอนดอน (51.48°N, UTC+0)</option>
+                    <option value="equator">เส้นศูนย์สูตร กีโต (0.00°, UTC-5)</option>
+                    <option value="northpole">ขั้วโลกเหนือ (89.99°N, UTC+0)</option>
+                    <option value="sydney">ซิดนีย์ ออสเตรเลีย (33.87°S, UTC+10)</option>
+                  </optgroup>
+                </select>
+                <button type="button" class="btn" id="gpsBtn" title="ดึงละติจูดและลองจิจูดปัจจุบันจากอุปกรณ์" style="white-space: nowrap; padding: 8px 10px;">
+                  📍 GPS
+                </button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="two-col">
+                <div>
+                  <div class="field-label-row">
+                    <label class="field-label" for="latInput">ละติจูด (φ)</label>
+                    <span class="field-hint" id="latHemisphere">ซีกโลกเหนือ (N)</span>
+                  </div>
+                  <div class="input-unit-wrap">
+                    <input type="number" id="latInput" class="input-control" min="-90" max="90" step="0.0001" value="13.7563">
+                    <span class="unit-tag">°</span>
+                  </div>
+                  <input type="range" id="latSlider" aria-label="ตัวเลื่อนละติจูดผู้สังเกต" min="-90" max="90" step="0.1" value="13.7563">
+                </div>
+
+                <div>
+                  <div class="field-label-row">
+                    <label class="field-label" for="lonInput">ลองจิจูด (λ)</label>
+                    <span class="field-hint" id="lonHemisphere">ตะวันออก (E)</span>
+                  </div>
+                  <div class="input-unit-wrap">
+                    <input type="number" id="lonInput" class="input-control" min="-180" max="180" step="0.0001" value="100.5018">
+                    <span class="unit-tag">°</span>
+                  </div>
+                  <input type="range" id="lonSlider" aria-label="ตัวเลื่อนลองจิจูดผู้สังเกต" min="-180" max="180" step="0.1" value="100.5018">
+                </div>
+              </div>
+            </div>
+
+            <!-- Standard Date & Time Controls -->
+            <div id="clockTimeGroup">
+              <div class="field-group">
+                <div class="two-col">
+                  <div>
+                    <div class="field-label-row">
+                      <label class="field-label" for="obsDate">วันที่สังเกต</label>
+                    </div>
+                    <input type="date" id="obsDate" class="input-control no-unit">
+                  </div>
+                  <div>
+                    <div class="field-label-row">
+                      <label class="field-label" for="obsTime">เวลามาตรฐาน</label>
+                    </div>
+                    <input type="time" id="obsTime" class="input-control no-unit" step="1">
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label class="field-label" for="tzOffset">เขตเวลา (UTC Offset)</label>
+                  <button type="button" class="btn" id="nowBtn" style="padding: 4px 10px; font-size: 0.78rem;">
+                    ใช้เวลาปัจจุบัน
+                  </button>
+                </div>
+                <div class="input-unit-wrap">
+                  <input type="number" id="tzOffset" class="input-control" min="-12" max="14" step="0.5" value="7">
+                  <span class="unit-tag">ชม.</span>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="field-label-row" style="align-items: center;">
+                  <label class="field-label" for="dayMinutesSlider">จำลองการเดินเวลา</label>
+                  <span class="field-hint" id="dayMinutesHint">21:00 น.</span>
+                </div>
+                <input type="range" id="dayMinutesSlider" min="0" max="1439" step="1" value="1260">
+
+                <div class="sim-speed-bar">
+                  <button type="button" class="btn icon-play-btn" id="playTimeBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" title="เดินเวลา / หยุดเวลา"></button>
+                  <select id="simSpeedSelect" class="select-control" aria-label="ความเร็วการเดินเวลา">
+                    <option value="normal" selected>สปีด: รายนาที (18 นาที/วิ)</option>
+                    <option value="fast">สปีด: เร็ว (2 ชม./วิ)</option>
+                    <option value="sidereal_day">ก้าวทีละ 1 วัน (ดู Analemma)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Direct LST Controls -->
+            <div id="directLstGroup" class="hidden">
+              <div class="field-group">
+                <div class="field-label-row" style="align-items: center;">
+                  <label class="field-label" for="lstDirectDeg">เวลาดาราคติท้องถิ่น (LST)</label>
+                  <div style="display:inline-flex; gap:8px; align-items:center;">
+                    <span class="field-hint" id="lstDirectHmsHint">08h 00m 00.0s</span>
+                    <button type="button" class="btn icon-play-btn" id="playLstBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" title="เดินเวลา / หยุดเวลา"></button>
+                  </div>
+                </div>
+                <div class="input-unit-wrap">
+                  <input type="number" id="lstDirectDeg" class="input-control" min="0" max="360" step="0.05" value="120">
+                  <span class="unit-tag">°</span>
+                </div>
+                <input type="range" id="lstDirectSlider" aria-label="ตัวเลื่อนเวลาดาราคติท้องถิ่น" min="0" max="360" step="0.1" value="120">
+              </div>
+            </div>
+
+            <!-- Atmospheric Refraction Switch -->
+            <div class="refraction-box">
+              <div>
+                <div class="field-label" style="font-size: 0.84rem;">แก้ค่าการหักเหบรรยากาศ</div>
+                <div class="field-hint" id="refractionQuickHint">ปิดอยู่ (แสดงมุมเงยเรขาคณิต)</div>
+              </div>
+              <label class="chk-label">
+                <input type="checkbox" id="chkRefraction">
+                เปิดใช้
+              </label>
+            </div>
+
+            <!-- Axial Precession Switch (J2000 -> Epoch of Date) -->
+            <div class="refraction-box" style="margin-top: var(--space-2);">
+              <div>
+                <div class="field-label" style="font-size: 0.84rem;">แก้การส่ายแกนโลก (Precession)</div>
+                <div class="field-hint" id="precessionQuickHint">ปรับพิกัดดาว J2000 → ปีปัจจุบัน</div>
+              </div>
+              <label class="chk-label">
+                <input type="checkbox" id="chkPrecession" checked>
+                เปิดใช้
+              </label>
+            </div>
+
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT WORKSPACE: SWITCHABLE BETWEEN TABS -->
+      <div class="workspace-panels" style="min-width: 0;">
+
+        <!-- TAB 1: 3D CELESTIAL SPHERE & PRIMARY CONVERTER -->
+        <section id="panelGui" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnGui">
+          <div class="stack">
+
+            <!-- Prominent Horizontal (or Reverse Equatorial) Coordinate Results + Quick Rise/Transit/Set Summary -->
+            <div class="results-kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-label">
+                  <span id="kpi1TitleLabel">มุมทิศ (Azimuth, Az)</span>
+                  <span id="kpi1RightHint">N=0° E=90° S=180° W=270°</span>
+                </div>
+                <div class="kpi-main" id="resAzDeg">0.00°</div>
+                <div class="kpi-sub">
+                  <span id="resAzDms">000° 00' 00"</span>
+                  <span>•</span>
+                  <strong id="resCompassDir">เหนือ (N)</strong>
+                </div>
+              </div>
+
+              <div class="kpi-box alt-box" id="altKpiCard">
+                <div class="kpi-label">
+                  <span id="altCardTitleLabel">มุมเงยเรขาคณิต (Altitude)</span>
+                  <span id="altRefractBadge">ΔR = 0.0'</span>
+                </div>
+                <div class="kpi-main" id="resAltDeg">+0.00°</div>
+                <div class="kpi-sub">
+                  <span id="resAltDms">+00° 00' 00"</span>
+                  <span class="status-pill up" id="resHorizonStatus">อยู่เหนือขอบฟ้า</span>
+                </div>
+              </div>
+
+              <div class="kpi-box rts-mini-box">
+                <div class="kpi-label">
+                  <span>ขึ้น – เมอริเดียน – ตก (วันนี้)</span>
+                  <span id="rtsMiniTag">เวลาท้องถิ่น</span>
+                </div>
+                <div class="kpi-main" id="resRtsHeadline" style="font-size: 1.25rem; line-height: 1.45;">— • — • —</div>
+                <div class="kpi-sub">
+                  <span id="resRtsSub">ดูกราฟละเอียดได้ในแท็บเวลาขึ้น-ตก</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3D Celestial Sphere Visualization -->
+            <div class="card sphere-card">
+              <div class="sphere-toolbar">
+                <div class="sphere-toolbar-row">
+                  <div class="sphere-toolbar-main">
+                    <h2 class="card-title" style="margin:0;">
+                      ทรงกลมท้องฟ้า<span class="title-short-hide-xs">จำลอง</span> 3 มิติ<span class="title-sub-hide-sm"> (Interactive Celestial Sphere)</span>
+                    </h2>
+                    <div class="seg-switch sphere-view-switch" id="sphereViewModeSwitch" role="group" aria-label="สลับมุมมองทรงกลมท้องฟ้า 3 มิติ">
+                      <button type="button" class="seg-btn active" id="viewModeOutsideBtn" aria-pressed="true" data-tooltip="มองทรงกลมท้องฟ้าจากภายนอก">ภายนอก</button>
+                      <button type="button" class="seg-btn" id="viewModeInsideBtn" aria-pressed="false" data-tooltip="ยืนที่ศูนย์กลางทรงกลม เงยหน้ามองท้องฟ้าจริง">จากศูนย์กลาง</button>
+                    </div>
+                    <div class="seg-switch" role="group" aria-label="โหมดมุมมองด่วนทรงกลม 3 มิติ">
+                      <button type="button" class="seg-btn active" id="viewPresetCleanBtn" data-tooltip="แสดงเฉพาะเส้นขอบฟ้า สุริยวิถี และทางเดินดาว">สะอาดตา</button>
+                      <button type="button" class="seg-btn" id="viewPresetTriBtn" data-tooltip="เน้นสามเหลี่ยมทรงกลม P-Z-X และมุมชั่วโมง">สามเหลี่ยม P-Z-X</button>
+                      <button type="button" class="seg-btn" id="viewPresetSolarBtn" data-tooltip="เน้นสุริยวิถี ดวงอาทิตย์ ดวงจันทร์ และดาวเคราะห์">ระบบสุริยะ</button>
+                      <button type="button" class="seg-btn" id="viewPresetAllBtn" data-tooltip="แสดงดาวฤกษ์สว่าง 13 ดวงและดาวเคราะห์ครบ">ดาวทั้งหมด</button>
+                    </div>
+                  </div>
+
+                  <div class="sphere-toolbar-actions">
+                    <button type="button" class="btn btn-compact" id="sphereConstBtn" popovertarget="sphereConstPopover" data-tooltip="เปิด/ปิดกลุ่มดาวสำคัญ ชื่อกลุ่มดาว ชื่อดาว และเส้นเชื่อมดาวบนทรงกลม 3 มิติ">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="5" cy="17" r="2"></circle>
+                        <circle cx="11" cy="7" r="2"></circle>
+                        <circle cx="19" cy="13" r="2"></circle>
+                        <path d="M6.4 15.4 9.8 8.8m2.9-.2 4.7 3.3"></path>
+                      </svg>
+                      <span>กลุ่มดาว</span>
+                      <span class="layer-count-badge" id="sphereConstBadge">0</span>
+                    </button>
+
+                    <button type="button" class="btn btn-compact" id="sphereLayersBtn" popovertarget="sphereLayersPopover" data-tooltip="ปรับแต่งชั้นข้อมูลและตำแหน่งป้ายบนทรงกลม 3 มิติ">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                        <polyline points="2 17 12 22 22 17"></polyline>
+                        <polyline points="2 12 12 17 22 12"></polyline>
+                      </svg>
+                      <span>ชั้นข้อมูล</span>
+                      <span class="layer-count-badge" id="sphereLayersBadge">3</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="sphereConstPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay const3d-popover" aria-label="ตั้งค่ากลุ่มดาวสำคัญบนทรงกลม 3 มิติ">
+                  <div class="layers-popover-head">
+                    <span class="layers-popover-title">กลุ่มดาวสำคัญบนทรงกลม 3 มิติ</span>
+                    <button type="button" class="btn btn-icon-sm" popovertarget="sphereConstPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างกลุ่มดาว">✕</button>
+                  </div>
+                  <div class="const3d-master-row">
+                    <label class="chk-label const3d-master-chk">
+                      <input type="checkbox" id="chkShow3DConstellations">
+                      แสดงกลุ่มดาว 3 มิติ
+                    </label>
+                    <div class="const3d-quick-btns">
+                      <button type="button" class="btn btn-xs" id="btn3DConstAll">เลือกทั้งหมด</button>
+                      <button type="button" class="btn btn-xs" id="btn3DConstNone">ล้างทั้งหมด</button>
+                    </div>
+                  </div>
+                  <div class="const3d-subtoggles">
+                    <label class="chk-label">
+                      <input type="checkbox" id="chk3DConstLines" checked>
+                      เส้นเชื่อมดาว
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chk3DConstNames" checked>
+                      ชื่อกลุ่มดาว
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chk3DConstStarNames" checked>
+                      ชื่อดาว
+                    </label>
+                  </div>
+                  <div id="const3DList" class="const3d-chip-grid" role="group" aria-label="เลือกกลุ่มดาวทีละกลุ่มบนทรงกลม 3 มิติ"></div>
+                </div>
+
+                <div id="sphereLayersPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay" aria-label="ตั้งค่าชั้นข้อมูลทรงกลม 3 มิติ">
+                  <div class="layers-popover-head">
+                    <span class="layers-popover-title">ชั้นข้อมูลทรงกลม 3 มิติ</span>
+                    <button type="button" class="btn btn-icon-sm" popovertarget="sphereLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างชั้นข้อมูล">✕</button>
+                  </div>
+                  <div class="layers-popover-grid">
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowHorizArcs" checked>
+                      Az / Alt &amp; ระยะจุดเหนือศีรษะ (z)
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowEqArcs">
+                      HA / Dec
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowDiurnal" checked>
+                      ทางเดินรอบวัน
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowEcliptic" checked>
+                      สุริยวิถี
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowSphTriangle">
+                      สามเหลี่ยม P-Z-X
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowPlanets">
+                      ดาวเคราะห์ 5 ดวง
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowAllStars">
+                      ดาวฤกษ์ทั้ง 13 ดวง
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowVisZones">
+                      โซนการมองเห็น
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowGalactic">
+                      ระนาบดาราจักร
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowAnalemma">
+                      Analemma (เลข 8)
+                    </label>
+                  </div>
+                  <div class="layers-popover-foot">
+                    <label class="field-label" for="coordPosSelect">ตำแหน่งป้ายพิกัด</label>
+                    <select id="coordPosSelect" class="select-control sphere-mini-select" aria-label="เลือกตำแหน่งแสดงป้ายพิกัด">
+                      <option value="above" selected>แถบด้านบนทรงกลม (ไม่บังแผนที่)</option>
+                      <option value="below">แถบด้านล่างทรงกลม (ไม่บังแผนที่)</option>
+                      <option value="sphere">ป้ายสั้นในทรงกลม</option>
+                      <option value="hidden">ซ่อนแถบพิกัด</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stage-shell sphere-stage-shell" id="sphereStageShell">
+                <div id="cornerCoordHud" class="stage-info-bar is-above"></div>
+                <div class="canvas-stage" id="canvasStage">
+                  <canvas id="celestialCanvas" tabindex="0" aria-label="แผนภาพจำลองทรงกลมท้องฟ้า 3 มิติ"></canvas>
+                </div>
+                <div class="inside-compass-bar" id="insideCompassBar" role="group" aria-label="ปุ่มลัดหันทิศในมุมมองจากศูนย์กลาง">
+                  <span class="inside-heading-chip" id="insideHeadingChip">S 180° • เงย +25° • FOV 79°</span>
+                  <div class="inside-compass-btns">
+                    <button type="button" class="inside-dir-btn" data-compass="N" title="หันไปทางทิศเหนือ (N)">N</button>
+                    <button type="button" class="inside-dir-btn" data-compass="E" title="หันไปทางทิศตะวันออก (E)">E</button>
+                    <button type="button" class="inside-dir-btn" data-compass="S" title="หันไปทางทิศใต้ (S)">S</button>
+                    <button type="button" class="inside-dir-btn" data-compass="W" title="หันไปทางทิศตะวันตก (W)">W</button>
+                    <button type="button" class="inside-dir-btn" data-compass="Z" title="เงยขึ้นจุดเหนือศีรษะ (Zenith)">Z</button>
+                    <button type="button" class="inside-dir-btn is-target" data-compass="target" title="หันกล้องไปที่ดาวเป้าหมาย">🎯 เป้าหมาย</button>
+                  </div>
+                </div>
+                <div class="stage-control-bar" id="sphereControlBar">
+                  <div class="canvas-overlay-hint stage-control-hint" id="sphereControlHint">ลากเพื่อหมุน • คลิกวัตถุเพื่อเลือก • เลื่อนซูม</div>
+                  <div class="canvas-float-dock stage-dock-inline" role="group" aria-label="ควบคุมมุมมองและเวลาบนทรงกลม 3 มิติ">
+                    <button type="button" class="canvas-dock-btn fs-only-btn" id="fsViewModeToggleBtn" aria-pressed="false" aria-label="สลับมุมมองภายนอก / จากศูนย์กลาง" data-tooltip="สลับมุมมองภายนอก / จากศูนย์กลาง">👁</button>
+                    <button type="button" class="canvas-dock-btn" id="zoomOutBtn" aria-label="ซูมออก" data-tooltip="ซูมออก" data-tooltip-kbd="-">−</button>
+                    <button type="button" class="canvas-dock-btn" id="zoomInBtn" aria-label="ซูมเข้า" data-tooltip="ซูมเข้า" data-tooltip-kbd="+">+</button>
+                    <button type="button" class="canvas-dock-btn" id="resetCamBtn" aria-label="รีเซ็ตมุมกล้องเริ่มต้น" data-tooltip="รีเซ็ตมุมกล้อง" data-tooltip-kbd="0">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                    </button>
+                    <span class="canvas-dock-sep" aria-hidden="true"></span>
+                    <button type="button" class="canvas-dock-btn" id="sphereRewindBtn" aria-pressed="false" aria-label="เร่งเวลาย้อนกลับ" data-tooltip="เร่งเวลาย้อนกลับ (กดซ้ำเพิ่มความเร็ว)">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="11 19 2 12 11 5 11 19"></polygon><polygon points="22 19 13 12 22 5 22 19"></polygon></svg>
+                    </button>
+                    <button type="button" class="canvas-dock-btn" id="spherePlayBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" data-tooltip="เดินเวลา / หยุดเวลา"></button>
+                    <button type="button" class="canvas-dock-btn" id="sphereForwardBtn" aria-pressed="false" aria-label="เร่งเวลาไปข้างหน้า" data-tooltip="เร่งเวลาไปข้างหน้า (กดซ้ำเพิ่มความเร็ว)">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="13 19 22 12 13 5 13 19"></polygon><polygon points="2 19 11 12 2 5 2 19"></polygon></svg>
+                    </button>
+                    <button type="button" class="canvas-rate-pill" id="sphereTimeRateBadge" aria-label="ความเร็วเวลาปัจจุบัน (คลิกเพื่อรีเซ็ตเป็น 1x)" data-tooltip="ความเร็วเวลาปัจจุบัน • คลิกเพื่อรีเซ็ตเป็น 1×">1×</button>
+                    <span class="canvas-dock-sep" aria-hidden="true"></span>
+                    <button type="button" class="canvas-dock-btn" id="sphereFullscreenBtn" aria-pressed="false" aria-label="เต็มจอทรงกลม 3 มิติ" data-tooltip="เปิด/ปิดเต็มจอทรงกลม 3 มิติ" data-tooltip-kbd="F">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="legend-bar">
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #10b981;"></span>
+                  ระนาบขอบฟ้า &amp; จุดเหนือศีรษะ (Z)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #38bdf8;"></span>
+                  เส้นศูนย์สูตรฟ้า &amp; ขั้วฟ้า (NCP/SCP)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #fb923c;"></span>
+                  เส้นสุริยวิถี &amp; ดวงอาทิตย์ (☀)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #cbd5e1; border-radius: 50%;"></span>
+                  ดวงจันทร์ (🌙)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #2dd4bf;"></span>
+                  สามเหลี่ยมทรงกลม (P-Z-X) &amp; HA
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #f59e0b;"></span>
+                  มุม Az / Alt
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #a78bfa;"></span>
+                  ระยะจุดเหนือศีรษะ (z = 90° − Alt)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #fde047; border-radius: 50%;"></span>
+                  วัตถุเป้าหมาย
+                </span>
+              </div>
+            </div>
+
+            <div class="card sphere-extras-card">
+              <!-- Sun & Moon Quick Summary Strips -->
+              <div class="solar-lunar-grid">
+                <div class="celestial-strip" aria-label="ตำแหน่งดวงอาทิตย์และพิกัดสุริยวิถี">
+                  <div class="strip-head">
+                    <span class="sun-title">☀ ดวงอาทิตย์ (Sun)</span>
+                    <span class="field-hint" id="valSunStatus">เหนือขอบฟ้า</span>
+                  </div>
+                  <div class="strip-metrics">
+                    <div class="sun-metric">
+                      <span class="sun-metric-label">สุริยวิถี (λ☉, β☉)</span>
+                      <span class="sun-metric-val" id="valSunEcl">λ 0.00° • β 0.00°</span>
+                    </div>
+                    <div class="sun-metric">
+                      <span class="sun-metric-label">ศูนย์สูตร (α☉, δ☉)</span>
+                      <span class="sun-metric-val" id="valSunEq">00h 00m • +0.00°</span>
+                    </div>
+                    <div class="sun-metric">
+                      <span class="sun-metric-label">ขอบฟ้า (Az☉, Alt☉)</span>
+                      <span class="sun-metric-val" id="valSunHoriz">Az 0.0° • Alt +0.0°</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="celestial-strip" aria-label="ตำแหน่งดวงจันทร์และข้างขึ้นข้างแรม">
+                  <div class="strip-head">
+                    <span class="moon-title">🌙 ดวงจันทร์ (Moon)</span>
+                    <span class="field-hint" id="valMoonPhaseBadge">ข้างขึ้น • 50%</span>
+                  </div>
+                  <div class="strip-metrics">
+                    <div class="sun-metric">
+                      <span class="sun-metric-label">สุริยวิถี (λ☾, β☾)</span>
+                      <span class="sun-metric-val" id="valMoonEcl">λ 0.0° • β +0.0°</span>
+                    </div>
+                    <div class="sun-metric">
+                      <span class="sun-metric-label">ศูนย์สูตร (α☾, δ☾)</span>
+                      <span class="sun-metric-val" id="valMoonEq">00h 00m • +0.0°</span>
+                    </div>
+                    <div class="sun-metric">
+                      <span class="sun-metric-label">ขอบฟ้า (Az☾, Alt☾)</span>
+                      <span class="sun-metric-val" id="valMoonHoriz">Az 0.0° • Alt +0.0°</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dynamic Spherical Triangle Panel -->
+              <div class="sph-tri-panel" id="sphTrianglePanel" aria-label="ข้อมูลสามเหลี่ยมทรงกลมดาราศาสตร์แบบไดนามิก">
+                <div class="sph-tri-header">
+                  <span>△ สามเหลี่ยมทรงกลมดาราศาสตร์ (P–Z–X) สำหรับคำนวณพิกัด (Dynamic)</span>
+                  <span class="field-hint">P = ขั้วฟ้าเหนือ • Z = จุดเหนือศีรษะ • X = วัตถุเป้าหมาย</span>
+                </div>
+                <div class="sph-tri-grid">
+                  <div class="sph-tri-item">
+                    <span class="sph-tri-label">ด้าน <span class="math-inline" data-latex="PZ = 90^\circ - \varphi">PZ (90° − φ</span> โคละติจูด)</span>
+                    <span class="sph-tri-val" id="valSidePZ">76.24°</span>
+                  </div>
+                  <div class="sph-tri-item">
+                    <span class="sph-tri-label">ด้าน <span class="math-inline" data-latex="PX = 90^\circ - \delta">PX (90° − δ</span> ระยะเชิงขั้ว)</span>
+                    <span class="sph-tri-val" id="valSidePX">82.59°</span>
+                  </div>
+                  <div class="sph-tri-item">
+                    <span class="sph-tri-label">ด้าน <span class="math-inline" data-latex="ZX = 90^\circ - \mathrm{Alt}_0">ZX (90° − Alt₀</span> เปลี่ยนตามเวลา)</span>
+                    <span class="sph-tri-val" id="valSideZX" style="color: var(--accent-amber);">0.00°</span>
+                  </div>
+                  <div class="sph-tri-item">
+                    <span class="sph-tri-label">มุมชั่วโมง <span class="math-inline" data-latex="H">H</span> (HA) &amp; มุมที่ขั้วฟ้า <span class="math-inline" data-latex="\angle P">∠P</span></span>
+                    <span class="sph-tri-val" id="valAnglePHa" style="color: var(--accent-cyan);">00h 00m • ∠P 0.0°</span>
+                  </div>
+                  <div class="sph-tri-item">
+                    <span class="sph-tri-label">มุมที่จุดเหนือศีรษะ <span class="math-inline" data-latex="\angle Z">∠Z</span> &amp; มุม <span class="math-inline" data-latex="\angle X\;(q)">∠X (q)</span></span>
+                    <span class="sph-tri-val" id="valAngleZQ">∠Z 0.0° • q 0.0°</span>
+                  </div>
+                </div>
+                <div class="sph-tri-law" id="valSphLawFormula" data-latex="\cos(ZX) = \cos(PZ)\cos(PX) + \sin(PZ)\sin(PX)\cos(H)">
+                  cos(ZX) = cos(PZ)·cos(PX) + sin(PZ)·sin(PX)·cos(H)
+                </div>
+              </div>
+            </div>
+
+            <div class="details-card-stack">
+            <!-- 4 Celestial Coordinate Systems Matrix (On-Demand Disclosure) -->
+            <details class="card card-disclosure" id="disclosureCoords">
+              <summary class="disclosure-summary">
+                <span class="disclosure-title">
+                  <span class="dot-indicator" style="background: var(--accent-cyan);"></span>
+                  เปรียบเทียบพิกัดทั้ง 4 ระบบ (วัตถุเป้าหมายปัจจุบัน)
+                </span>
+                <span class="field-hint" id="visZoneBadgeHint">โซนการมองเห็น: ขึ้น-ตกปกติ</span>
+              </summary>
+              <div class="disclosure-body">
+                <div class="coord-matrix-grid">
+                  <div class="coord-sys-box">
+                    <div class="coord-sys-name"><span>1. ศูนย์สูตรฟ้า (Equatorial)</span><span>α, δ</span></div>
+                    <div class="coord-sys-val" id="matEqVal">—</div>
+                  </div>
+                  <div class="coord-sys-box">
+                    <div class="coord-sys-name"><span>2. ขอบฟ้า (Horizontal)</span><span>Az, Alt</span></div>
+                    <div class="coord-sys-val" id="matHorizVal">—</div>
+                  </div>
+                  <div class="coord-sys-box">
+                    <div class="coord-sys-name"><span>3. สุริยวิถี (Ecliptic)</span><span>λ, β</span></div>
+                    <div class="coord-sys-val" id="matEclVal">—</div>
+                  </div>
+                  <div class="coord-sys-box">
+                    <div class="coord-sys-name"><span>4. ดาราจักร (Galactic J2000)</span><span>l, b</span></div>
+                    <div class="coord-sys-val" id="matGalVal">—</div>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <!-- Calculation Breakdown & Spherical Trig Formulas (On-Demand Disclosure) -->
+            <details class="card card-disclosure" id="disclosureParams">
+              <summary class="disclosure-summary">
+                <span class="disclosure-title">รายละเอียดตัวแปรระหว่างการแปลงพิกัด &amp; สมการ</span>
+                <span class="field-hint" id="tableRefractModeHint">แสดงเทียบทั้งมุมเรขาคณิตและการหักเหบรรยากาศ</span>
+              </summary>
+              <div class="disclosure-body">
+              <div class="params-table-wrap">
+                <table class="params-table">
+                  <thead>
+                    <tr>
+                      <th>ปริมาณทางดาราศาสตร์</th>
+                      <th>สัญลักษณ์</th>
+                      <th style="text-align:right;">ค่าในหน่วยเวลา / มุม</th>
+                      <th style="text-align:right;">ค่าองศาทศนิยม</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr id="rowJd">
+                      <td>วันจูเลียน (Julian Date)</td>
+                      <td><span class="math-inline" data-latex="\mathrm{JD}">JD</span></td>
+                      <td class="num" id="valJdNote">UTC+7</td>
+                      <td class="num" id="valJd">—</td>
+                    </tr>
+                    <tr id="rowGmst">
+                      <td>เวลาดาราคติกรีนิช (GMST)</td>
+                      <td><span class="math-inline" data-latex="\mathrm{GMST}">GMST</span></td>
+                      <td class="num" id="valGmstHms">—</td>
+                      <td class="num" id="valGmstDeg">—</td>
+                    </tr>
+                    <tr>
+                      <td>เวลาดาราคติท้องถิ่น (Local Sidereal Time)</td>
+                      <td><span class="math-inline" data-latex="\mathrm{LST}">LST</span></td>
+                      <td class="num" id="valLstHms">—</td>
+                      <td class="num" id="valLstDeg">—</td>
+                    </tr>
+                    <tr>
+                      <td>มุมชั่วโมง (Hour Angle = LST − α)</td>
+                      <td><span class="math-inline" data-latex="H = \mathrm{LST} - \alpha">HA (H)</span></td>
+                      <td class="num" id="valHaHms">—</td>
+                      <td class="num" id="valHaDeg">—</td>
+                    </tr>
+                    <tr>
+                      <td>ระยะเชิงมุมจากจุดเหนือศีรษะเรขาคณิต</td>
+                      <td><span class="math-inline" data-latex="z_0 = 90^\circ - \mathrm{Alt}_0">z₀ = 90° − Alt₀</span></td>
+                      <td class="num" id="valZdDms">—</td>
+                      <td class="num" id="valZdDeg">—</td>
+                    </tr>
+                    <tr>
+                      <td>มุมหักเหของชั้นบรรยากาศ (Sæmundsson / Bennett)</td>
+                      <td><span class="math-inline" data-latex="\Delta R">ΔR</span></td>
+                      <td class="num" id="valRefractionArcmin">0.0'</td>
+                      <td class="num" id="valRefractionDeg">+0.0000°</td>
+                    </tr>
+                    <tr >
+                      <td>มุมพารัลแลกติก (Parallactic Angle)</td>
+                      <td><span class="math-inline" data-latex="q">q</span></td>
+                      <td class="num">ทิศขั้วฟ้าเทียบจุด Z</td>
+                      <td class="num" id="valParaDeg">0.00°</td>
+                    </tr>
+                    <tr >
+                      <td>มวลอากาศสัมพัทธ์ (Relative Airmass)</td>
+                      <td><span class="math-inline" data-latex="X \approx \sec z">X ≈ sec(z)</span></td>
+                      <td class="num" id="valAirmassNote">—</td>
+                      <td class="num" id="valAirmass">1.000</td>
+                    </tr>
+                    <tr id="rowPrecession" >
+                      <td>พิกัดหลังแก้การส่ายแกนโลก (Precession)</td>
+                      <td><span class="math-inline" data-latex="\alpha,\;\delta\;(\text{Epoch})">α, δ (Epoch)</span></td>
+                      <td class="num" id="valPrecRa">—</td>
+                      <td class="num" id="valPrecDec">—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <details class="step-accordion" id="stepByStepDetails">
+                <summary>วิธีแทนค่าสมการทีละขั้น (สดตามค่าปัจจุบัน)</summary>
+                <div class="step-accordion-body" id="stepByStepBody"></div>
+              </details>
+
+              <div class="formula-box">
+                <strong>สมการตรีโกณมิติทรงกลม &amp; การหักเหบรรยากาศ:</strong>
+                <div class="formula-code" data-latex-display="true" data-latex="\begin{aligned} H &= (\mathrm{LST} - \alpha) \bmod 360^\circ \\ \sin(\mathrm{Alt}_0) &= \sin\delta\sin\varphi + \cos\delta\cos\varphi\cos H \\ \mathrm{Az} &= \operatorname{atan2}\!\big(-\cos\delta\sin H,\; \sin\delta\cos\varphi - \cos\delta\sin\varphi\cos H\big) \bmod 360^\circ \\ \Delta R\;(\text{ลิปดา}) &= \dfrac{1.02}{\tan\!\left(\mathrm{Alt}_0 + \dfrac{10.3}{\mathrm{Alt}_0 + 5.11}\right)^\circ}, \quad \mathrm{Alt}_{\text{ปรากฏ}} = \mathrm{Alt}_0 + \dfrac{\Delta R}{60} \end{aligned}">H = (LST - α) mod 360°
+sin(Alt₀) = sin(δ)·sin(φ) + cos(δ)·cos(φ)·cos(H)
+Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H)) mod 360°
+ΔR (ลิปดา) = 1.02 / tan((Alt₀ + 10.3 / (Alt₀ + 5.11))°)   [เมื่อเปิดแก้การหักเห: Alt_ปรากฏ = Alt₀ + ΔR/60]</div>
+              </div>
+              </div>
+            </details>
+
+            <!-- Angular Separation & Position Angle Calculator (On-Demand Disclosure) -->
+            <details class="card card-disclosure" id="disclosureSep">
+              <summary class="disclosure-summary">
+                <span class="disclosure-title">
+                  <span class="dot-indicator" style="background: var(--accent-violet);"></span>
+                  คำนวณระยะห่างเชิงมุมระหว่างวัตถุ 2 ดวง (θ &amp; PA)
+                </span>
+                <span class="field-hint">Angular Separation</span>
+              </summary>
+              <div class="disclosure-body">
+              <div style="margin-bottom: var(--space-3);">
+                <label class="chk-label">
+                  <input type="checkbox" id="chkShowSepArc3D">
+                  วาดส่วนโค้งเชื่อมบนทรงกลม 3 มิติ
+                </label>
+              </div>
+
+              <div class="two-col" style="margin-bottom: var(--space-3);">
+                <div>
+                  <div class="field-label-row"><label class="field-label" for="sepObjASelect">วัตถุดวงที่ 1 (จุดเริ่มต้น A)</label></div>
+                  <select id="sepObjASelect" class="select-control"></select>
+                </div>
+                <div>
+                  <div class="field-label-row"><label class="field-label" for="sepObjBSelect">วัตถุดวงที่ 2 (ปลายทาง B)</label></div>
+                  <select id="sepObjBSelect" class="select-control"></select>
+                </div>
+              </div>
+
+              <div class="coord-matrix-grid">
+                <div class="coord-sys-box">
+                  <div class="coord-sys-name"><span>ระยะห่างเชิงมุมบนวงกลมใหญ่ (θ)</span></div>
+                  <div class="coord-sys-val" id="sepAngleVal">—</div>
+                </div>
+                <div class="coord-sys-box">
+                  <div class="coord-sys-name"><span>มุมทิศสัมพัทธ์จาก A → B (PA)</span><span>0°=N, 90°=E</span></div>
+                  <div class="coord-sys-val" id="sepPaVal">—</div>
+                </div>
+                <div class="coord-sys-box">
+                  <div class="coord-sys-name"><span>สมการวงกลมใหญ่</span></div>
+                  <div class="coord-sys-val" style="font-size: 0.78rem; color: var(--ink-secondary);" data-latex="\cos\theta = \sin\delta_1\sin\delta_2 + \cos\delta_1\cos\delta_2\cos(\alpha_1 - \alpha_2)">cos θ = sin δ₁ sin δ₂ + cos δ₁ cos δ₂ cos(α₁ − α₂)</div>
+                </div>
+              </div>
+              </div>
+            </details>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- TAB 2: ALL-SKY 2D OVERHEAD STAR CHART & 5 NAKED-EYE PLANETS -->
+        <section id="panelAllSky" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnAllSky">
+          <div class="stack">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <span class="dot-indicator" style="background: var(--accent-cyan);"></span>
+                  แผนที่ดาว 2 มิติ<span class="title-sub-hide-sm"> (Interactive Sky Chart • แบบ Heavens-Above)</span>
+                </h2>
+                <div class="allsky-head-actions">
+                  <div class="seg-switch" role="group" aria-label="โหมดสีท้องฟ้าแผนที่ดาว">
+                    <button type="button" class="seg-btn active" id="skyModeDarkBtn">พื้นมืด • ดาวสว่าง</button>
+                    <button type="button" class="seg-btn" id="skyModeWhiteBtn">พื้นขาว • ดาวดำ</button>
+                  </div>
+
+                  <button type="button" class="btn btn-compact" id="allSkyLayersBtn" popovertarget="allSkyLayersPopover" data-tooltip="ตั้งค่าเส้นกลุ่มดาวและโชติมาตรจำกัด">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                      <polyline points="2 17 12 22 22 17"></polyline>
+                      <polyline points="2 12 12 17 22 12"></polyline>
+                    </svg>
+                    <span>ชั้นข้อมูล</span>
+                    <span class="layer-count-badge" id="allSkyLayersBadge">9</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="allSkyLayersPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay" aria-label="ตั้งค่าชั้นข้อมูลแผนที่ดาว 2 มิติ">
+                <div class="layers-popover-head">
+                  <span class="layers-popover-title">ชั้นข้อมูลแผนที่ดาว 2 มิติ</span>
+                  <button type="button" class="btn btn-icon-sm" popovertarget="allSkyLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างชั้นข้อมูล">✕</button>
+                </div>
+                <div class="layers-popover-grid">
+                  <label class="chk-label">
+                    <input type="checkbox" id="chkSkyConstLines" checked>
+                    เส้นเชื่อมกลุ่มดาว
+                  </label>
+                  <label class="chk-label">
+                    <input type="checkbox" id="chkSkyConstNames" checked>
+                    ชื่อกลุ่มดาว
+                  </label>
+                  <label class="chk-label">
+                    <input type="checkbox" id="chkSkyStarNames" checked>
+                    ชื่อดาวฤกษ์
+                  </label>
+                  <label class="chk-label">
+                    <input type="checkbox" id="chkSkyGrid" checked>
+                    กริดขอบฟ้า (Alt/Az)
+                  </label>
+                  <label class="chk-label">
+                    <input type="checkbox" id="chkSkyMeridian" checked>
+                    เส้นเมอริเดียน
+                  </label>
+                  <label class="chk-label">
+                    <input type="checkbox" id="chkSkyCardinals" checked>
+                    ทิศ / มุมทิศ (N-E-S-W)
+                  </label>
+                  <label class="chk-label">
+                    <input type="checkbox" id="chkSkyEq" checked>
+                    เส้นศูนย์สูตรฟ้า
+                  </label>
+                  <label class="chk-label">
+                    <input type="checkbox" id="chkSkyEcl" checked>
+                    เส้นสุริยวิถี
+                  </label>
+                  <label class="chk-label">
+                    <input type="checkbox" id="chkSkySolar" checked>
+                    ดวงอาทิตย์ / จันทร์ / ดาวเคราะห์
+                  </label>
+                </div>
+                <div class="layers-popover-foot">
+                  <label class="field-label" for="skyMagLimitSelect">โชติมาตรจำกัด (Vmag)</label>
+                  <select id="skyMagLimitSelect" class="select-control sphere-mini-select" aria-label="เลือกโชติมาตรจำกัดของดาวที่แสดง">
+                    <option value="2.5">Mag ≤ 2.5 (ดาวสว่างมาก)</option>
+                    <option value="3.5">Mag ≤ 3.5 (ในเมือง)</option>
+                    <option value="4.5">Mag ≤ 4.5 (มาตรฐาน)</option>
+                    <option value="6.0" selected>ทั้งหมด (ครบ 88 กลุ่มดาว)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="allsky-wrap">
+                <div class="stage-shell allsky-stage-shell" id="allSkyStageShell">
+                  <div id="skyInspectChip" class="sky-inspect-chip stage-info-bar"></div>
+                  <div class="allsky-stage" id="allSkyStage">
+                    <canvas id="allSkyCanvas" aria-label="แผนที่ดาววงกลม 2 มิติแบบเงยหน้ามองฟ้า"></canvas>
+                  </div>
+                  <div class="stage-control-bar" id="allSkyControlBar">
+                    <span class="stage-control-hint">คลิกหรือแตะวัตถุบนแผนที่เพื่อดูข้อมูล</span>
+                    <div class="canvas-float-dock stage-dock-inline" role="group" aria-label="ควบคุมเวลาและเต็มจอบนแผนที่ดาว 2 มิติ">
+                      <button type="button" class="canvas-dock-btn" id="allSkyRewindBtn" aria-pressed="false" aria-label="เร่งเวลาย้อนกลับ" data-tooltip="เร่งเวลาย้อนกลับ (กดซ้ำเพิ่มความเร็ว)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="11 19 2 12 11 5 11 19"></polygon><polygon points="22 19 13 12 22 5 22 19"></polygon></svg>
+                      </button>
+                      <button type="button" class="canvas-dock-btn" id="allSkyPlayBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" data-tooltip="เดินเวลา / หยุดเวลา"></button>
+                      <button type="button" class="canvas-dock-btn" id="allSkyForwardBtn" aria-pressed="false" aria-label="เร่งเวลาไปข้างหน้า" data-tooltip="เร่งเวลาไปข้างหน้า (กดซ้ำเพิ่มความเร็ว)">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="13 19 22 12 13 5 13 19"></polygon><polygon points="2 19 11 12 2 5 2 19"></polygon></svg>
+                      </button>
+                      <button type="button" class="canvas-rate-pill" id="allSkyTimeRateBadge" aria-label="ความเร็วเวลาปัจจุบัน (คลิกเพื่อรีเซ็ตเป็น 1x)" data-tooltip="ความเร็วเวลาปัจจุบัน • คลิกเพื่อรีเซ็ตเป็น 1×">1×</button>
+                      <span class="canvas-dock-sep" aria-hidden="true"></span>
+                      <button type="button" class="canvas-dock-btn" id="allSkyFullscreenBtn" aria-pressed="false" aria-label="เต็มจอแผนที่ดาว 2 มิติ" data-tooltip="เปิด/ปิดเต็มจอแผนที่ดาว 2 มิติ">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="legend-bar">
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #64748b;"></span>
+                  สเกลรอบขอบฟ้า 0°–359° (ฉายภาพ Stereographic • N บน • E ซ้าย)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #38bdf8;"></span>
+                  เส้นศูนย์สูตรฟ้า &amp; เส้นเชื่อมครบทั้ง 88 กลุ่มดาวมาตรฐาน IAU
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #fb923c;"></span>
+                  เส้นสุริยวิถี &amp; ดวงอาทิตย์ (☀)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #94a3b8; border-radius: 50%;"></span>
+                  ขนาดจุดดาวแปรผันตามโชติมาตรปรากฏ (Vmag)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #eab308; border-radius: 50%;"></span>
+                  วัตถุเป้าหมายที่เลือก
+                </span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <span class="dot-indicator" style="background: #f472b6;"></span>
+                  ตำแหน่งดาวเคราะห์หลัก 5 ดวง (มองเห็นด้วยตาเปล่า • วงโคจรเคปเลอร์ JPL)
+                </h2>
+                <span class="field-hint">คลิกการ์ดดาวเคราะห์เพื่อเลือกเป็นเป้าหมายหลัก</span>
+              </div>
+              <div class="planet-status-grid" id="planetStatusGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: RISE / TRANSIT / SET, MOON PHASE, ANALEMMA & REFRACTION -->
+        <section id="panelAnalysis" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnAnalysis">
+          <div class="stack">
+
+            <!-- Section A: Rise, Transit, Set + 24-Hour Altitude Curve -->
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <span class="dot-indicator" style="background: var(--accent-amber);"></span>
+                  เวลาขึ้น – ผ่านเมอริเดียน – ตก และกราฟมุมเงยรอบวัน (<span id="rtsTargetNameLabel">Betelgeuse</span>)
+                </h2>
+                <span class="field-hint" id="rtsDateTzHint">เวลาท้องถิ่น</span>
+              </div>
+
+              <div class="rts-cards-grid">
+                <div class="rts-event-card">
+                  <div class="rts-event-label">🌅 เวลาขึ้น (Rise Time)</div>
+                  <div class="rts-event-time" id="rtsRiseTime">—</div>
+                  <div class="rts-event-detail" id="rtsRiseAz">มุมทิศขึ้น: —</div>
+                </div>
+                <div class="rts-event-card">
+                  <div class="rts-event-label">☀️ ผ่านเมอริเดียนบน (Transit)</div>
+                  <div class="rts-event-time" id="rtsTransitTime">—</div>
+                  <div class="rts-event-detail" id="rtsTransitAlt">มุมเงยสูงสุด: —</div>
+                </div>
+                <div class="rts-event-card">
+                  <div class="rts-event-label">🌇 เวลาตก (Set Time)</div>
+                  <div class="rts-event-time" id="rtsSetTime">—</div>
+                  <div class="rts-event-detail" id="rtsSetAz">มุมทิศตก: —</div>
+                </div>
+                <div class="rts-event-card">
+                  <div class="rts-event-label">⏱ สถานะการมองเห็นบนท้องฟ้า</div>
+                  <div class="rts-event-time" id="rtsDayLength" style="font-size: 1.15rem;">—</div>
+                  <div class="rts-event-detail" id="rtsCircumpolarNote">—</div>
+                </div>
+              </div>
+
+              <div class="chart-box">
+                <canvas id="diurnalChartCanvas" aria-label="กราฟมุมเงยตลอด 24 ชั่วโมง"></canvas>
+              </div>
+
+              <!-- Solar Twilight Times (Civil -6°, Nautical -12°, Astronomical -18°) -->
+              <div class="twilight-box" aria-label="ช่วงเวลาแสงสนธยาของดวงอาทิตย์">
+                <h3 class="twilight-title">
+                  <span>🌌 ช่วงเวลาแสงสนธยา (Twilight Times ของดวงอาทิตย์วันนี้)</span>
+                  <span class="field-hint">เช้า (เริ่มสว่าง) / เย็น (เริ่มมืด)</span>
+                </h3>
+                <div class="twilight-grid">
+                  <div class="twilight-item">
+                    <div class="twilight-item-name">สนธยาพลเรือน (Civil, Alt☉ = −6°)</div>
+                    <div class="twilight-item-times" id="twilightCivil">— / —</div>
+                  </div>
+                  <div class="twilight-item">
+                    <div class="twilight-item-name">สนธยาเดินเรือ (Nautical, Alt☉ = −12°)</div>
+                    <div class="twilight-item-times" id="twilightNautical">— / —</div>
+                  </div>
+                  <div class="twilight-item">
+                    <div class="twilight-item-name">สนธยาดาราศาสตร์ (Astro, Alt☉ = −18°)</div>
+                    <div class="twilight-item-times" id="twilightAstro">— / —</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section B: Moon Phase + Atmospheric Refraction Comparison -->
+            <div class="analysis-two-col">
+              <!-- Moon Position & Phase Visual Card -->
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">
+                    <span class="dot-indicator" style="background: var(--accent-violet);"></span>
+                    ตำแหน่งดวงจันทร์ &amp; เฟสข้างขึ้น-ข้างแรม
+                  </h2>
+                  <button type="button" class="btn" id="selectMoonTargetBtn" style="padding: 4px 10px; font-size: 0.78rem;">
+                    เลือกดวงจันทร์เป็นเป้าหมาย
+                  </button>
+                </div>
+
+                <div class="moon-visual-row">
+                  <div class="moon-svg-frame" aria-hidden="true">
+                    <svg id="moonPhaseSvg" width="88" height="88" viewBox="-48 -48 96 96">
+                      <circle cx="0" cy="0" r="40" fill="#1e293b" stroke="#475569" stroke-width="1.2"></circle>
+                      <g id="moonPhaseGroup">
+                        <path id="moonLitPath" d="" fill="#f8fafc"></path>
+                      </g>
+                    </svg>
+                  </div>
+                  <div style="flex: 1; min-width: 170px;">
+                    <h3 class="moon-phase-title" id="moonPhaseNameFull">ข้างขึ้น</h3>
+                    <div style="font-size: 0.85rem; color: var(--ink-secondary); margin-bottom: 6px;">
+                      ความสว่างปรากฏ: <strong id="moonIllumPct" style="font-family: var(--mono);">0.0%</strong> •
+                      อายุดวงจันทร์: <strong id="moonAgeDays" style="font-family: var(--mono);">0.0</strong> วัน
+                    </div>
+                    <div class="field-hint" id="moonElongationInfo">มุมห่างจากดวงอาทิตย์ (Elongation): 0.0°</div>
+                    <div class="field-hint" id="moonTiltInfo" style="margin-top: 2px;">มุมเอียงเสี้ยวเทียบจุดเหนือศีรษะ (↑ Z): 0.0°</div>
+                  </div>
+                </div>
+
+                <div class="params-table-wrap">
+                  <table class="params-table">
+                    <tbody>
+                      <tr>
+                        <td>พิกัดสุริยวิถีดวงจันทร์ (λ☾, β☾)</td>
+                        <td class="num" id="moonTblEcl">—</td>
+                      </tr>
+                      <tr>
+                        <td>พิกัดศูนย์สูตรฟ้าดวงจันทร์ (α☾, δ☾)</td>
+                        <td class="num" id="moonTblEq">—</td>
+                      </tr>
+                      <tr>
+                        <td>พิกัดขอบฟ้าดวงจันทร์ (Az☾, Alt☾)</td>
+                        <td class="num" id="moonTblHoriz">—</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Atmospheric Refraction Detailed Card -->
+              <div class="card">
+                <div class="card-header">
+                  <h2 class="card-title">
+                    <span class="dot-indicator" style="background: var(--accent-emerald);"></span>
+                    เปรียบเทียบการหักเหของชั้นบรรยากาศ
+                  </h2>
+                  <label class="chk-label">
+                    <input type="checkbox" id="chkRefractionTab2">
+                    ใช้ค่ามุมเงยปรากฏ
+                  </label>
+                </div>
+
+                <div class="refract-compare-grid">
+                  <div class="refract-stat">
+                    <div class="sun-metric-label">มุมเงยเรขาคณิตจริง (Alt₀)</div>
+                    <div class="sun-metric-val" id="refGeomVal" style="font-size: 1.15rem;">+0.000°</div>
+                  </div>
+                  <div class="refract-stat">
+                    <div class="sun-metric-label">มุมยกตัวจากบรรยากาศ (ΔR)</div>
+                    <div class="sun-metric-val" id="refDeltaVal" style="font-size: 1.15rem; color: var(--accent-cyan);">+0.0'</div>
+                  </div>
+                  <div class="refract-stat">
+                    <div class="sun-metric-label">มุมเงยปรากฏแก่ผู้สังเกต (Alt_app)</div>
+                    <div class="sun-metric-val" id="refAppVal" style="font-size: 1.15rem; color: var(--accent-emerald);">+0.000°</div>
+                  </div>
+                </div>
+
+                <p style="margin: 8px 0 0; font-size: 0.83rem; color: var(--ink-secondary); line-height: 1.6;">
+                  ชั้นบรรยากาศโลกทำให้ลำแสงจากดาวเบนโค้งลงเข้าหาผู้สังเกต ส่งผลให้วัตถุปรากฏสูงกว่าตำแหน่งเรขาคณิตจริง โดยเฉพาะบริเวณใกล้ขอบฟ้า (ที่ขอบฟ้าปรากฏ <span class="math-inline" data-latex="\mathrm{Alt}_{\mathrm{app}} = 0^\circ">Alt_app = 0°</span> หรือ <span class="math-inline" data-latex="\mathrm{Alt}_0 \approx -0.57^\circ">Alt₀ ≈ −0.57°</span> แสงจะถูกยกตัวขึ้นประมาณ <code>34 ลิปดา</code> และที่ <span class="math-inline" data-latex="\mathrm{Alt}_0 = 0^\circ">Alt₀ = 0°</span> จะยกตัวขึ้นประมาณ <code>29 ลิปดา</code> ตามสูตร Sæmundsson)
+                </p>
+              </div>
+            </div>
+
+            <!-- Section C: Solar Analemma (Figure-8 across 365 days at fixed clock time) -->
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <span class="dot-indicator" style="background: #fb923c;"></span>
+                  แผนภาพ Analemma ของดวงอาทิตย์ตลอดทั้งปี (Equation of Time vs Declination)
+                </h2>
+                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                  <span class="field-hint" id="analemmaLiveBadge">EoT: +0.0 นาที • δ☉: +0.0°</span>
+                  <button type="button" class="btn" id="setNoonAnalemmaBtn" style="padding: 4px 10px; font-size: 0.78rem;">
+                    ตั้งเวลา 12:00 น.
+                  </button>
+                  <button type="button" class="btn" id="playAnalemmaBtn" style="padding: 4px 10px; font-size: 0.78rem;">
+                    ▶ เดินเวลาทีละ 1 วัน
+                  </button>
+                </div>
+              </div>
+
+              <div class="chart-box tall">
+                <canvas id="analemmaChartCanvas" aria-label="กราฟรูปเลขแปด Analemma ของดวงอาทิตย์ตลอดปี"></canvas>
+              </div>
+            </div>
+
+            <!-- Section D: Astronomical Time Scales Lab -->
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <span class="dot-indicator" style="background: var(--accent-cyan);"></span>
+                  ห้องทดลองเปรียบเทียบมาตราเวลาทางดาราศาสตร์ (Time Scales Lab)
+                </h2>
+                <span class="field-hint" id="timeLabLonBadge">ลองจิจูดอ้างอิงเขตเวลา: 105.00°E</span>
+              </div>
+
+              <div class="coord-matrix-grid">
+                <div class="coord-sys-box">
+                  <div class="coord-sys-name"><span>1. เวลามาตรฐานเขตเวลา (T_std)</span><span>นาฬิกาทั่วไป</span></div>
+                  <div class="coord-sys-val" id="timeLabStd">—</div>
+                  <div class="field-hint" id="timeLabStdSub" style="margin-top:4px;">—</div>
+                </div>
+                <div class="coord-sys-box">
+                  <div class="coord-sys-name"><span>2. เวลาสุริยคติปานกลางท้องถิ่น (LMT)</span><span>แก้ Δλ</span></div>
+                  <div class="coord-sys-val" id="timeLabLmt">—</div>
+                  <div class="field-hint" id="timeLabLmtSub" style="margin-top:4px;">—</div>
+                </div>
+                <div class="coord-sys-box">
+                  <div class="coord-sys-name"><span>3. เวลาสุริยคติปรากฏจริง (LAST)</span><span>นาฬิกาแดด</span></div>
+                  <div class="coord-sys-val" id="timeLabLast">—</div>
+                  <div class="field-hint" id="timeLabLastSub" style="margin-top:4px;">—</div>
+                </div>
+                <div class="coord-sys-box">
+                  <div class="coord-sys-name"><span>4. เวลาดาราคติท้องถิ่น (LST)</span><span>มุมชั่วโมง ♈</span></div>
+                  <div class="coord-sys-val" id="timeLabLst">—</div>
+                  <div class="field-hint" id="timeLabLstSub" style="margin-top:4px;">1 วันดาราคติ ≈ <span class="math-inline" data-latex="23^{\mathrm{h}}\,56^{\mathrm{m}}\,04.1^{\mathrm{s}}">23h 56m 04.1s</span></div>
+                </div>
+              </div>
+
+              <div class="formula-box" style="margin-top: var(--space-3);">
+                <strong>ความสัมพันธ์ระหว่างมาตราเวลา:</strong>
+                <div class="formula-code" data-latex-display="true" data-latex="\begin{aligned} \lambda_{\mathrm{std}} &= 15^\circ \times \mathrm{UTC}_{\mathrm{offset}} & &\implies \mathrm{LMT} = T_{\mathrm{std}} + 4\;\text{นาที} \times (\lambda_{\text{ผู้สังเกต}} - \lambda_{\mathrm{std}}) \\ \mathrm{LAST} &= \mathrm{LMT} + \mathrm{EoT} & &\implies \text{ดวงอาทิตย์จริงผ่านเมอริเดียนบนเมื่อ } \mathrm{LAST} = 12{:}00{:}00 \\ \mathrm{LST} &= \mathrm{GMST} + \lambda_{\text{ผู้สังเกต}} & &\implies \text{วัตถุที่มี } \alpha = \mathrm{LST} \text{ จะผ่านเมอริเดียนบน } (H = 0^{\mathrm{h}}) \end{aligned}">λ_std = 15° × (UTC Offset)      →   LMT = T_std + 4 นาที × (λ_ผู้สังเกต − λ_std)
+LAST  = LMT + Equation_of_Time   →   ดวงอาทิตย์จริงผ่านเมอริเดียนบนเมื่อ LAST = 12:00:00
+LST   = GMST + λ_ผู้สังเกต       →   วัตถุที่มี α = LST จะกำลังผ่านเมอริเดียนบนพอดี (HA = 0h)</div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- TAB 4: INTERACTIVE GUIDED LESSONS -->
+        <section id="panelLessons" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnLessons">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">
+                <span class="dot-indicator" style="background: var(--accent-emerald);"></span>
+                บทเรียนทรงกลมท้องฟ้าแบบโต้ตอบ (ตั้งแต่พื้นฐานสู่ระดับขั้นสูง)
+              </h2>
+              <span class="field-hint">กดปุ่มจำลองในแต่ละบทเพื่อตั้งค่าและดูภาพเรขาคณิตบนทรงกลม 3 มิติทันที</span>
+            </div>
+
+            <div class="lessons-layout">
+              <div class="lesson-nav-list" id="lessonNavList" role="tablist" aria-label="รายการบทเรียน"></div>
+              <div class="card lesson-body" id="lessonContentCard" role="tabpanel" style="background: var(--surface-subtle); box-shadow: none;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: PRACTICE SUITE (CALCULATION PROBLEMS & BLIND SKY CHART) -->
+        <section id="panelPractice" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnPractice">
+          <div class="stack">
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <span class="dot-indicator" style="background: var(--accent-amber);"></span>
+                  แบบฝึกหัดที่ 1: โจทย์คำนวณพิกัดทรงกลมฟ้าและเวลา (สุ่มโจทย์ใหม่ได้ไม่จำกัด)
+                </h2>
+                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                  <select id="quizLevelSelect" class="select-control sphere-mini-select" aria-label="เลือกระดับความยากโจทย์คำนวณ">
+                    <option value="basic">ระดับพื้นฐาน (ขั้วฟ้า • เมอริเดียน • มุมชั่วโมง)</option>
+                    <option value="advanced" selected>ระดับขั้นสูง (สามเหลี่ยมทรงกลม • ระยะเชิงมุม • โซนดาว)</option>
+                  </select>
+                  <button type="button" class="btn btn-primary" id="newCalcQuizBtn">สุ่มโจทย์ข้อใหม่</button>
+                </div>
+              </div>
+
+              <div class="quiz-prompt-box" id="calcQuizPrompt">—</div>
+
+              <div class="quiz-answer-row">
+                <div class="input-unit-wrap" style="width: 190px;">
+                  <input type="number" id="calcQuizInput" aria-label="คำตอบตัวเลขแบบฝึกหัด" class="input-control" step="0.01" placeholder="พิมพ์คำตอบตัวเลข">
+                  <span class="unit-tag" id="calcQuizUnitTag">°</span>
+                </div>
+                <button type="button" class="btn btn-primary" id="checkCalcQuizBtn">ตรวจคำตอบ</button>
+                <button type="button" class="btn" id="simCalcQuiz3DBtn">จำลองโจทย์ข้อนี้บนทรงกลม 3 มิติ →</button>
+              </div>
+
+              <div id="calcQuizFeedback" class="quiz-feedback hidden"></div>
+
+              <details class="step-accordion" id="calcQuizSolutionDetails" style="margin-top: var(--space-3);">
+                <summary>ดูเฉลยและวิธีแทนค่าสมการทีละขั้น</summary>
+                <div class="step-accordion-body">
+                  <div class="step-block">
+                    <div class="step-block-title" id="calcQuizSolTitle">แนวคิดและขั้นตอนการคำนวณ</div>
+                    <div class="step-block-math" id="calcQuizSolMath">—</div>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <span class="dot-indicator" style="background: var(--accent-violet);"></span>
+                  แบบฝึกหัดที่ 2: อ่านแผนที่ดาวใบ้ 2 มิติ (วิเคราะห์ทิศ ซีกโลก และละติจูดผู้สังเกต)
+                </h2>
+                <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                  <button type="button" class="btn" id="blindChartThemeBtn">สลับพื้นขาว/พื้นมืด</button>
+                  <button type="button" class="btn btn-primary" id="newBlindChartBtn">สุ่มแผนที่ดาวใบ้ชุดใหม่</button>
+                </div>
+              </div>
+
+              <div class="blind-chart-grid">
+                <div>
+                  <div class="allsky-stage white-mode" id="blindSkyStage" style="width: 100%;">
+                    <canvas id="blindSkyCanvas" aria-label="แผนที่ดาวใบ้สำหรับฝึกวิเคราะห์ทิศและละติจูด"></canvas>
+                  </div>
+                  <div class="field-hint" id="blindChartGivenHint" style="margin-top: 8px; text-align: center;">
+                    แผนที่ดาวแบบเงยหน้ามองฟ้า (ซ่อนอักษรทิศรอบขอบวง)
+                  </div>
+                </div>
+
+                <div>
+                  <div class="field-group">
+                    <div class="field-label">คำถามข้อ 1: ผู้สังเกตอยู่ในซีกโลกใด และทิศเหนือ (N) อยู่ที่ด้านใดของแผนที่นี้?</div>
+                    <div class="mc-options" id="blindQ1Options"></div>
+                  </div>
+
+                  <div class="field-group">
+                    <div class="field-label">คำถามข้อ 2: จากระดับความสูงของขั้วฟ้าและกลุ่มดาวรอบขั้ว ผู้สังเกตอยู่ที่ละติจูดประมาณเท่าใด?</div>
+                    <div class="mc-options" id="blindQ2Options"></div>
+                  </div>
+
+                  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top: var(--space-3);">
+                    <button type="button" class="btn btn-primary" id="checkBlindChartBtn">ตรวจคำตอบแผนที่ดาวใบ้</button>
+                    <button type="button" class="btn" id="revealBlindLabelsBtn">เฉลยทิศและเส้นช่วยดูบนภาพ</button>
+                  </div>
+
+                  <div id="blindChartFeedback" class="quiz-feedback hidden"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <dialog id="guideDialog" class="guide-dialog" closedby="any" aria-labelledby="guideDialogTitle">
+    <div class="guide-dialog-header">
+      <h1 id="guideDialogTitle">วิธีใช้งานทรงกลมท้องฟ้า 3 มิติ &amp; โปรแกรมแปลงพิกัด</h1>
+      <form method="dialog">
+        <button type="submit" class="btn btn-icon-sm" aria-label="ปิดหน้าต่างคู่มือ">✕</button>
+      </form>
+    </div>
+
+    <div class="guide-dialog-body">
+      <article class="guide-step">
+        <h2>1. สำรวจทรงกลม 3 มิติ (ภายนอก &amp; จากศูนย์กลาง)</h2>
+        <p>
+          สลับมุมมองระหว่าง <strong>ภายนอก</strong> และ <strong>จากศูนย์กลาง</strong> (เหมือนยืนเงยหน้ามองฟ้าจริง พร้อมปุ่มลัดทิศ N/E/S/W/Z)
+          ลากเมาส์หรือใช้นิ้วหมุน/กวาดสายตา ซูมด้วย <strong>+ / −</strong> และกดปุ่ม <strong>เต็มจอ (F)</strong> สำหรับสอนหน้าชั้นเรียน
+        </p>
+      </article>
+
+      <article class="guide-step">
+        <h2>2. กลุ่มดาว 3 มิติ พรีเซ็ต &amp; ระยะจุดเหนือศีรษะ (z)</h2>
+        <p>
+          กดปุ่ม <strong>กลุ่มดาว</strong> เพื่อเปิด/ปิดกลุ่มดาวสำคัญ 12 กลุ่มทีละกลุ่ม แยกเปิด/ปิดเส้นเชื่อม ชื่อกลุ่มดาว และชื่อดาวได้อิสระ
+          ส่วนปุ่ม <strong>ชั้นข้อมูล</strong> ใช้ปรับส่วนโค้ง Az/Alt กับระยะจุดเหนือศีรษะ <strong>z</strong> (ลากถึง Z) และเปลี่ยนตำแหน่งแถบพิกัด
+        </p>
+      </article>
+
+      <article class="guide-step">
+        <h2>3. ควบคุมเวลาเร่ง–ย้อนกลับ &amp; แชร์ลิงก์</h2>
+        <p>
+          ใช้ปุ่ม <strong>⏪ / ▶ / ⏩</strong> เพื่อเร่งเวลาไปข้างหน้าหรือย้อนกลับ (1×–8×, คลิกป้ายความเร็วเพื่อรีเซ็ต หรือกด <strong>Space</strong> เพื่อเล่น/หยุด)
+          และกดปุ่ม <strong>แชร์ลิงก์</strong> ด้านบนเพื่อคัดลอก URL พร้อมพิกัด เวลา และมุมมองปัจจุบัน
+        </p>
+      </article>
+
+      <article class="guide-step">
+        <h2>4. สำรวจครบ 5 แท็บการเรียนรู้</h2>
+        <p>
+          ใช้แท็บ <strong>แผนที่ดาว 2 มิติ</strong> สำหรับเงยหน้ามองฟ้าครบ 88 กลุ่มดาว, <strong>เวลา &amp; วงโคจร</strong> ดูกราฟขึ้น-ตก/เฟสดวงจันทร์/Analemma,
+          <strong>บทเรียนโต้ตอบ</strong> และ <strong>แบบฝึกหัด</strong> ที่ส่งโจทย์ไปจำลองบนทรงกลม 3 มิติได้ในคลิกเดียว
+        </p>
+      </article>
+    </div>
+
+    <div class="guide-dialog-footer">
+      <form method="dialog">
+        <button type="submit" class="btn btn-primary" autofocus>เข้าใจแล้ว</button>
+      </form>
+    </div>
+  </dialog>
+
+  <div id="appToast" class="app-toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <div id="appTooltip" class="app-tooltip" popover="hint" role="tooltip" data-placement="top">
+    <span id="appTooltipText" class="app-tooltip-text"></span>
+    <kbd id="appTooltipKbd" class="app-tooltip-kbd" hidden></kbd>
+  </div>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
+  <script defer src="./js/math-render.js?v=12"></script>
+  <script defer src="./js/catalogs.js?v=12"></script>
+  <script defer src="./js/astronomy.js?v=12"></script>
+  <script defer src="./js/sphere3d.js?v=12"></script>
+  <script defer src="./js/charts.js?v=12"></script>
+  <script defer src="./js/lessons-quiz.js?v=12"></script>
+  <script defer src="./js/tooltip.js?v=12"></script>
+  <script defer src="./js/app.js?v=12"></script>
+</body>
+</html>

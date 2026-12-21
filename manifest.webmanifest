@@ -1,0 +1,20 @@
+{
+  "name": "ทรงกลมท้องฟ้า 3 มิติ & แปลงพิกัดดาราศาสตร์",
+  "short_name": "ทรงกลมท้องฟ้า",
+  "description": "โปรแกรมจำลองทรงกลมท้องฟ้า 3 มิติ และแปลงพิกัดศูนย์สูตรฟ้าเป็นพิกัดขอบฟ้า ใช้งานได้แม้ออฟไลน์",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

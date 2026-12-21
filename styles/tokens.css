@@ -1,0 +1,55 @@
+:root {
+  --bg: #f6f6f3;
+  --surface: #ffffff;
+  --surface-subtle: #f2f2ee;
+  --border: #e5e5df;
+  --border-strong: #d3d3cb;
+  --ink: #121211;
+  --ink-secondary: #4a4a45;
+  --muted: #5f5f57;
+  --brand: #18181b;
+  --brand-hover: #2c2c31;
+  --brand-soft: #ecece7;
+  --brand-ink: #ffffff;
+  --accent-cyan: #0369a1;
+  --accent-amber: #9a3412;
+  --accent-emerald: #047857;
+  --accent-violet: #6d28d9;
+  --danger: #b91c1c;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(18, 18, 17, 0.04);
+  --shadow-md: 0 10px 30px rgba(18, 18, 17, 0.08);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --font: "IBM Plex Sans Thai", "Sarabun", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root[data-theme="dark"] {
+  --bg: #09090b;
+  --surface: #111114;
+  --surface-subtle: #18181c;
+  --border: #25252b;
+  --border-strong: #35353e;
+  --ink: #f4f4f5;
+  --ink-secondary: #c4c4cc;
+  --muted: #868692;
+  --brand: #f4f4f5;
+  --brand-hover: #e4e4e7;
+  --brand-soft: #222228;
+  --brand-ink: #09090b;
+  --accent-cyan: #38bdf8;
+  --accent-amber: #f59e0b;
+  --accent-emerald: #34d399;
+  --accent-violet: #a78bfa;
+  --danger: #f87171;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.55);
+}

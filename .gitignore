@@ -1,0 +1,26 @@
+# AI agent & local configurations
+.agents/
+.agent/
+_agents/
+.gemini/
+.claude/
+.cursor/
+
+# Secrets & environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies, build outputs & caches
+node_modules/
+dist/
+.cache/
+*.log
+*.tmp
+
+# OS & editor temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

@@ -1,0 +1,825 @@
+(function (root) {
+  'use strict';
+
+  function createChartsRenderer(deps) {
+    const {
+      state,
+      el,
+      astro,
+      catalogs,
+      drawLabelPill,
+      setConversionDirection,
+      updateStarMetaUI,
+      renderOutputs
+    } = deps;
+
+    const {
+      DEG2RAD,
+      clamp,
+      utcMsFromParts,
+      mod360,
+      pad2,
+      formatHms,
+      compassShort,
+      eclipticToEq,
+      eqToHorizVector,
+      galacticToEqJ2000,
+      gmstFromJd,
+      precessJ2000ToDate,
+      solarCoordsAtJd
+    } = astro;
+
+    const {
+      SKY_STARS,
+      CONSTELLATIONS
+    } = catalogs;
+
+    let last2DHitItems = [];
+    let analemmaChartCacheYear = null;
+    let analemmaChartCachePts = null;
+    const constVertexKeys = new Set();
+    CONSTELLATIONS.forEach((con) => {
+      (con.stars || []).forEach((k) => constVertexKeys.add(k));
+      (con.lines || []).forEach(([k1, k2]) => { constVertexKeys.add(k1); constVertexKeys.add(k2); });
+    });
+
+  function drawAllSkyChart() {
+    const canvas = el.allSkyCanvas;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = Math.round(Math.min(rect.width, rect.height));
+    const bsize = Math.round(size * dpr);
+    if (canvas.width !== bsize || canvas.height !== bsize) {
+      canvas.width = bsize;
+      canvas.height = bsize;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(bsize / size, bsize / size);
+    ctx.clearRect(0, 0, size, size);
+    last2DHitItems = [];
+
+    const isWhite = state.skyColorMode === 'white';
+    const cx = size * 0.5;
+    const cy = size * 0.5;
+    const R_outer = size * 0.480;
+    const R = size * 0.432;
+
+    // Clean minimal matte background (obsidian in dark mode, pure paper white in white mode)
+    ctx.fillStyle = isWhite ? '#ffffff' : '#07090e';
+    ctx.fillRect(0, 0, size, size);
+
+    // Minimalist Graduated Azimuth Ring Bezel (between R and R_outer)
+    ctx.beginPath();
+    ctx.arc(cx, cy, R_outer, 0, Math.PI * 2);
+    ctx.fillStyle = isWhite ? '#fafaf9' : '#0b0e16';
+    ctx.fill();
+    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = isWhite ? '#d4d4d8' : '#272c3a';
+    ctx.stroke();
+
+    // Sky dome disc inside R
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    if (isWhite) {
+      ctx.fillStyle = '#ffffff';
+    } else {
+      const domeGrad = ctx.createRadialGradient(cx, cy, R * 0.04, cx, cy, R);
+      domeGrad.addColorStop(0, '#0d1220');
+      domeGrad.addColorStop(0.82, '#080b13');
+      domeGrad.addColorStop(1, '#05070c');
+      ctx.fillStyle = domeGrad;
+    }
+    ctx.fill();
+
+    // Conformal Stereographic Overhead Projection (matches Heavens-Above):
+    // Preserves true constellation shapes & angles everywhere, even near the horizon!
+    // Looking UP at sky: North (Az=0°) = Top, East (Az=90°) = LEFT, South (Az=180°) = Bottom, West (Az=270°) = RIGHT
+    function projAllSky(azDeg, altDeg) {
+      const zRad = ((90 - clamp(altDeg, -45, 90)) / 2) * DEG2RAD;
+      const r = R * Math.tan(zRad);
+      const azR = azDeg * DEG2RAD;
+      return {
+        px: cx - r * Math.sin(azR),
+        py: cy - r * Math.cos(azR)
+      };
+    }
+
+    // Minimal collision tracker for clean, non-overlapping 2D chart labels
+    const placedBoxes = [];
+    function tryReserveBox(x, y, w, h, pad) {
+      const p = pad || 2;
+      const x1 = x - p, y1 = y - p, x2 = x + w + p, y2 = y + h + p;
+      for (let i = 0; i < placedBoxes.length; i++) {
+        const b = placedBoxes[i];
+        if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) return false;
+      }
+      placedBoxes.push({ x1, y1, x2, y2 });
+      return true;
+    }
+
+    // Draw refined 1°, 5°, and 10° tick marks & optional cardinal/degree numbers around bezel
+    for (let deg = 0; deg < 360; deg += 1) {
+      const azR = deg * DEG2RAD;
+      const isCardinal = deg % 90 === 0;
+      const isTen = deg % 10 === 0;
+      const isFive = deg % 5 === 0;
+      const tickLen = isCardinal ? 5.5 : (isTen ? 5 : (isFive ? 3.2 : 1.8));
+
+      const x1 = cx - R * Math.sin(azR);
+      const y1 = cy - R * Math.cos(azR);
+      const x2 = cx - (R + tickLen) * Math.sin(azR);
+      const y2 = cy - (R + tickLen) * Math.cos(azR);
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = isWhite
+        ? (isTen ? '#27272a' : 'rgba(39, 39, 42, 0.35)')
+        : (isTen ? '#64748b' : 'rgba(100, 116, 139, 0.32)');
+      ctx.lineWidth = isTen ? 0.95 : 0.55;
+      ctx.stroke();
+
+      if (isTen && state.skyShowCardinals) {
+        const labelR = (R + R_outer) * 0.5 + 1.2;
+        const lx = cx - labelR * Math.sin(azR);
+        const ly = cy - labelR * Math.cos(azR);
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(-azR);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (isCardinal) {
+          const cMap = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
+          ctx.font = `700 ${Math.max(11, Math.round(size * 0.022))}px "IBM Plex Sans Thai", sans-serif`;
+          ctx.fillStyle = isWhite ? '#09090b' : '#f4f4f5';
+          ctx.fillText(cMap[deg], 0, 0);
+        } else {
+          ctx.font = `500 ${Math.max(8, Math.round(size * 0.0145))}px "IBM Plex Mono", monospace`;
+          ctx.fillStyle = isWhite ? '#71717a' : '#64748b';
+          ctx.fillText(String(deg), 0, 0);
+        }
+        ctx.restore();
+      }
+    }
+
+    // Clip celestial layers inside Horizon circle R
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.clip();
+
+    // 1. Optional Horizon Alt/Az Grid (whisper-thin hairline circles)
+    if (state.skyShowGrid) {
+      [30, 60].forEach((alt) => {
+        const rRing = R * Math.tan(((90 - alt) / 2) * DEG2RAD);
+        ctx.beginPath();
+        ctx.arc(cx, cy, rRing, 0, Math.PI * 2);
+        ctx.strokeStyle = isWhite ? 'rgba(24, 24, 27, 0.09)' : 'rgba(148, 163, 184, 0.13)';
+        ctx.lineWidth = 0.7;
+        ctx.setLineDash([2, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = isWhite ? 'rgba(113, 113, 122, 0.6)' : 'rgba(148, 163, 184, 0.42)';
+        ctx.font = '500 8.5px "IBM Plex Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`${alt}°`, cx + 4, cy - rRing - 2);
+      });
+
+      ctx.strokeStyle = isWhite ? 'rgba(24, 24, 27, 0.07)' : 'rgba(148, 163, 184, 0.10)';
+      ctx.lineWidth = 0.65;
+      for (let a = 0; a < 180; a += 45) {
+        if (a === 0 && state.skyShowMeridian) continue;
+        const ar = a * DEG2RAD;
+        ctx.beginPath();
+        ctx.moveTo(cx - R * Math.sin(ar), cy - R * Math.cos(ar));
+        ctx.lineTo(cx + R * Math.sin(ar), cy + R * Math.cos(ar));
+        ctx.stroke();
+      }
+
+      // Subtle Zenith '+'
+      ctx.strokeStyle = isWhite ? 'rgba(24, 24, 27, 0.35)' : 'rgba(226, 232, 240, 0.35)';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(cx - 4, cy); ctx.lineTo(cx + 4, cy);
+      ctx.moveTo(cx, cy - 4); ctx.lineTo(cx, cy + 4);
+      ctx.stroke();
+    }
+
+    // 1b. Optional Local Meridian Line (North -> Zenith -> South)
+    if (state.skyShowMeridian) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - R);
+      ctx.lineTo(cx, cy + R);
+      ctx.strokeStyle = isWhite ? 'rgba(24, 24, 27, 0.36)' : 'rgba(226, 232, 240, 0.28)';
+      ctx.lineWidth = 0.95;
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 2. Optional Celestial Equator
+    if (state.skyShowEq) {
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 180; i++) {
+        const ra = (i / 180) * 360;
+        const hv = eqToHorizVector(ra, 0, state.lstDeg, state.latDeg);
+        if (hv.altDeg >= 0) {
+          const p = projAllSky(hv.azDeg, hv.altDeg);
+          if (!started) { ctx.moveTo(p.px, p.py); started = true; }
+          else ctx.lineTo(p.px, p.py);
+        } else {
+          started = false;
+        }
+      }
+      ctx.strokeStyle = isWhite ? 'rgba(3, 105, 161, 0.45)' : 'rgba(56, 189, 248, 0.38)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
+    }
+
+    // 3. Optional Ecliptic
+    if (state.skyShowEcl) {
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 180; i++) {
+        const lam = (i / 180) * 360;
+        const eq = eclipticToEq(lam, 0, state.obliquityDeg);
+        const hv = eqToHorizVector(eq.raDeg, eq.decDeg, state.lstDeg, state.latDeg);
+        if (hv.altDeg >= 0) {
+          const p = projAllSky(hv.azDeg, hv.altDeg);
+          if (!started) { ctx.moveTo(p.px, p.py); started = true; }
+          else ctx.lineTo(p.px, p.py);
+        } else {
+          started = false;
+        }
+      }
+      ctx.strokeStyle = isWhite ? 'rgba(180, 83, 9, 0.50)' : 'rgba(251, 146, 60, 0.48)';
+      ctx.lineWidth = 1.05;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Project only needed stars in SKY_STARS (within mag limit or constellation vertex)
+    const projectedStars = {};
+    const needLines = state.skyShowConstLines;
+    Object.keys(SKY_STARS).forEach((key) => {
+      const st = SKY_STARS[key];
+      const isConstVertex = needLines && constVertexKeys.has(key);
+      if (st.mag > state.skyMagLimit && !isConstVertex) return;
+      const c = state.usePrecession ? precessJ2000ToDate(st.ra, st.dec, state.jd) : { raDeg: st.ra, decDeg: st.dec };
+      const hv = eqToHorizVector(c.raDeg, c.decDeg, state.lstDeg, state.latDeg);
+      const p = projAllSky(hv.azDeg, hv.altDeg);
+      projectedStars[key] = { ...st, key, azDeg: hv.azDeg, altDeg: hv.altDeg, px: p.px, py: p.py };
+    });
+
+    // 4. Optional Constellation Stick Figures (precision hairline strokes + highlighted constellation)
+    if (state.skyShowConstLines) {
+      CONSTELLATIONS.forEach((con) => {
+        const isHi = state.highlightedConstName && con.name === state.highlightedConstName;
+        ctx.strokeStyle = isHi
+          ? (isWhite ? '#0284c7' : '#38bdf8')
+          : (isWhite ? 'rgba(24, 24, 27, 0.22)' : 'rgba(148, 163, 184, 0.26)');
+        ctx.lineWidth = isHi ? 1.65 : 0.85;
+        con.lines.forEach(([k1, k2]) => {
+          const s1 = projectedStars[k1];
+          const s2 = projectedStars[k2];
+          if (!s1 || !s2) return;
+          if (s1.altDeg < -5 && s2.altDeg < -5) return;
+          ctx.beginPath();
+          ctx.moveTo(s1.px, s1.py);
+          ctx.lineTo(s2.px, s2.py);
+          ctx.stroke();
+        });
+      });
+    }
+
+    // 5. Plot All Stars Scaled by Visual Magnitude (Vmag) within chosen Mag Limit
+    const visibleStars = Object.keys(projectedStars)
+      .map((k) => projectedStars[k])
+      .filter((s) => s.altDeg >= 0 && s.mag <= state.skyMagLimit)
+      .sort((a, b) => a.mag - b.mag);
+
+    visibleStars.forEach((s) => {
+      const rDot = clamp(4.2 - s.mag * 0.72, 1.05, 5.0);
+      ctx.beginPath();
+      ctx.arc(s.px, s.py, rDot, 0, Math.PI * 2);
+      ctx.fillStyle = isWhite ? '#09090b' : '#f4f4f5';
+      ctx.fill();
+      last2DHitItems.push({ kind: 'skystar', key: s.key, px: s.px, py: s.py, azDeg: s.azDeg, altDeg: s.altDeg });
+    });
+
+    // 6. Optional Sun, Moon & 5 Naked-Eye Planets (prioritized labels)
+    const haloStroke = isWhite ? 'rgba(255, 255, 255, 0.9)' : 'rgba(7, 9, 14, 0.9)';
+    function drawCleanSkyText(text, x, y, color, fontSpec, align) {
+      ctx.font = fontSpec;
+      ctx.textAlign = align || 'left';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(text).width;
+      const th = 11;
+      const bx = align === 'center' ? x - tw * 0.5 : x;
+      const by = y - th * 0.5;
+      if (!tryReserveBox(bx, by, tw, th, 2)) return;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = haloStroke;
+      ctx.strokeText(text, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+    }
+
+    if (state.skyShowSolar) {
+      state.planets.forEach((pl) => {
+        if (pl.altDeg < 0) return;
+        const p = projAllSky(pl.azDeg, pl.altDeg);
+        last2DHitItems.push({ kind: 'preset', id: pl.id, label: `${pl.sym} ${pl.name}`, px: p.px, py: p.py, azDeg: pl.azDeg, altDeg: pl.altDeg });
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = isWhite ? '#ffffff' : pl.color;
+        ctx.fill();
+        ctx.strokeStyle = isWhite ? '#09090b' : '#09090b';
+        ctx.lineWidth = isWhite ? 1.6 : 1.1;
+        ctx.stroke();
+        if (state.skyShowStarNames) {
+          drawCleanSkyText(`${pl.sym} ${pl.shortName}`, p.px + 6.5, p.py, isWhite ? '#9a3412' : pl.color, '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
+        }
+      });
+
+      if (state.moonAltDeg >= 0) {
+        const pm = projAllSky(state.moonAzDeg, state.moonAltDeg);
+        last2DHitItems.push({ kind: 'preset', id: 'moon', label: `🌙 ดวงจันทร์ (${(state.moonIllumFrac * 100).toFixed(0)}%)`, px: pm.px, py: pm.py, azDeg: state.moonAzDeg, altDeg: state.moonAltDeg });
+        ctx.beginPath();
+        ctx.arc(pm.px, pm.py, 6.8, 0, Math.PI * 2);
+        ctx.fillStyle = isWhite ? '#d4d4d8' : '#e4e4e7';
+        ctx.fill();
+        ctx.strokeStyle = isWhite ? '#18181b' : '#a78bfa';
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+        if (state.skyShowStarNames) {
+          drawCleanSkyText(`Moon ${(state.moonIllumFrac * 100).toFixed(0)}%`, pm.px + 9.5, pm.py, isWhite ? '#3f3f46' : '#ddd6fe', '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
+        }
+      }
+
+      if (state.sunAltDeg >= 0) {
+        const ps = projAllSky(state.sunAzDeg, state.sunAltDeg);
+        last2DHitItems.push({ kind: 'preset', id: 'sun', label: '☀ ดวงอาทิตย์ (Sun)', px: ps.px, py: ps.py, azDeg: state.sunAzDeg, altDeg: state.sunAltDeg });
+        ctx.beginPath();
+        ctx.arc(ps.px, ps.py, 7.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#fde047';
+        ctx.fill();
+        ctx.strokeStyle = isWhite ? '#b45309' : '#f97316';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        if (state.skyShowStarNames) {
+          drawCleanSkyText('Sun', ps.px + 9.5, ps.py, isWhite ? '#b45309' : '#fdba74', '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
+        }
+      }
+    }
+
+    // 7. Optional Bright Star Names (collision-free, brightest prioritized)
+    if (state.skyShowStarNames) {
+      visibleStars.forEach((s) => {
+        if (!s.name) return;
+        const rDot = clamp(4.2 - s.mag * 0.72, 1.05, 5.0);
+        drawCleanSkyText(
+          s.name,
+          s.px + rDot + 3.5,
+          s.py,
+          isWhite ? '#27272a' : 'rgba(228, 228, 231, 0.84)',
+          '500 9px "IBM Plex Sans Thai", sans-serif',
+          'left'
+        );
+      });
+    }
+
+    // 8. Optional Constellation Names (collision-free, concise minimal labels)
+    if (state.skyShowConstNames) {
+      CONSTELLATIONS.forEach((con) => {
+        let sumX = 0, sumY = 0, count = 0;
+        con.stars.forEach((k) => {
+          const s = projectedStars[k];
+          if (s && s.altDeg >= 3) {
+            sumX += s.px; sumY += s.py; count += 1;
+          }
+        });
+        if (count >= 2) {
+          const shortCon = con.name.split(' (')[0];
+          drawCleanSkyText(
+            shortCon,
+            sumX / count,
+            (sumY / count) - 9,
+            isWhite ? 'rgba(63, 63, 70, 0.72)' : 'rgba(148, 163, 184, 0.68)',
+            '600 8.5px "IBM Plex Sans Thai", sans-serif',
+            'center'
+          );
+        }
+      });
+    }
+
+    // 9. Highlighted Selected Target Reticle (if above horizon and not hidden)
+    if (!state.targetHidden && state.altDeg >= 0) {
+      const pt = projAllSky(state.azDeg, state.altDeg);
+      ctx.beginPath();
+      ctx.arc(pt.px, pt.py, 9.5, 0, Math.PI * 2);
+      ctx.strokeStyle = isWhite ? '#b45309' : '#fde047';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // Crisp Horizon inner border ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = isWhite ? '#18181b' : '#3f4758';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function renderPlanetCards() {
+    el.planetStatusGrid.replaceChildren();
+    const isDark = state.theme === 'dark';
+    state.planets.forEach((pl) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'planet-mini-card';
+      if (!state.targetHidden && state.convDir === 'eq2horiz' && state.selectedStarId === pl.id) {
+        card.style.borderColor = 'var(--accent-cyan)';
+      }
+      const above = pl.altDeg >= 0;
+
+      const head = document.createElement('div');
+      head.className = 'planet-mini-head';
+      const titleSpan = document.createElement('span');
+      titleSpan.style.color = isDark ? pl.color : (pl.lightColor || 'var(--ink)');
+      titleSpan.textContent = `${pl.sym} ${pl.name}`;
+
+      const statusSpan = document.createElement('span');
+      statusSpan.className = `status-pill ${above ? 'up' : 'down'}`;
+      statusSpan.style.fontSize = '0.68rem';
+      statusSpan.textContent = above ? 'เหนือขอบฟ้า' : 'ใต้ขอบฟ้า';
+      head.append(titleSpan, statusSpan);
+
+      const line1 = document.createElement('div');
+      line1.style.fontFamily = 'var(--mono)';
+      line1.style.fontSize = '0.76rem';
+      line1.style.color = 'var(--ink-secondary)';
+      line1.textContent = `Az ${pl.azDeg.toFixed(1)}° (${compassShort(pl.azDeg)}) • Alt ${pl.altDeg >= 0 ? '+' : ''}${pl.altDeg.toFixed(1)}°`;
+
+      const line2 = document.createElement('div');
+      line2.style.fontFamily = 'var(--mono)';
+      line2.style.fontSize = '0.73rem';
+      line2.style.color = 'var(--muted)';
+      line2.style.marginTop = '2px';
+      const line2Text = `α ${formatHms(pl.raDeg)} • δ ${pl.decDeg >= 0 ? '+' : ''}${pl.decDeg.toFixed(1)}° • ${pl.distAu.toFixed(2)} AU`;
+      if (window.SphericalMath && typeof window.SphericalMath.setHmsRichText === 'function') {
+        window.SphericalMath.setHmsRichText(line2, line2Text);
+      } else {
+        line2.textContent = line2Text;
+      }
+
+      card.append(head, line1, line2);
+      card.addEventListener('click', () => {
+        state.targetHidden = false;
+        state.customInspectVmag = null;
+        setConversionDirection('eq2horiz');
+        state.selectedStarId = pl.id;
+        el.starPresetSelect.value = pl.id;
+        updateStarMetaUI();
+        renderOutputs();
+      });
+      el.planetStatusGrid.appendChild(card);
+    });
+  }
+
+  // ==========================================================
+  // Tab 2 Charts: 24-Hour Altitude Curve & Solar Analemma
+  // ==========================================================
+  function drawDiurnalChart(rts) {
+    const canvas = el.diurnalChartCanvas;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(rect.width);
+    const h = Math.round(rect.height);
+    const bw = Math.round(w * dpr);
+    const bh = Math.round(h * dpr);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(bw / w, bh / h);
+    ctx.clearRect(0, 0, w, h);
+
+    const padL = 44, padR = 18, padT = 18, padB = 28;
+    const pw = w - padL - padR;
+    const ph = h - padT - padB;
+
+    const xOfHr = (hr) => padL + (hr / 24) * pw;
+    const yOfAlt = (alt) => padT + ((90 - alt) / 180) * ph;
+
+    // Above-horizon sky tint
+    const yZero = yOfAlt(0);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+    ctx.fillRect(padL, padT, pw, yZero - padT);
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.lineWidth = 1;
+    [-60, -30, 0, 30, 60].forEach((a) => {
+      const y = yOfAlt(a);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + pw, y);
+      ctx.stroke();
+      ctx.fillStyle = a === 0 ? '#34d399' : '#94a3b8';
+      ctx.font = '600 11px monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${a > 0 ? '+' : ''}${a}°`, padL - 6, y);
+    });
+
+    // Horizon bold line
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padL, yZero);
+    ctx.lineTo(padL + pw, yZero);
+    ctx.stroke();
+
+    [0, 3, 6, 9, 12, 15, 18, 21, 24].forEach((hr) => {
+      const x = xOfHr(hr);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + ph);
+      ctx.stroke();
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`${pad2(hr === 24 ? 0 : hr)}:00`, x, padT + ph + 6);
+    });
+
+    // Altitude curve
+    ctx.beginPath();
+    rts.samples.forEach((pt, idx) => {
+      const x = xOfHr(pt.hLocal);
+      const y = yOfAlt(pt.altDisp);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Current clock time marker (synced even in Direct LST mode)
+    let curHr;
+    if (state.timeMode === 'lst' && rts && rts.lst0Deg !== undefined) {
+      curHr = mod360(state.lstDeg - rts.lst0Deg) / (15 * 1.00273790935);
+      if (curHr >= 24) curHr = curHr % 24;
+    } else {
+      const partsTime = (state.timeStr || '21:00:00').split(':').map(Number);
+      curHr = (partsTime[0] || 0) + (partsTime[1] || 0) / 60 + (partsTime[2] || 0) / 3600;
+    }
+    const xNow = xOfHr(curHr);
+    const yNow = yOfAlt(state.altDeg);
+
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.6)';
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(xNow, padT);
+    ctx.lineTo(xNow, padT + ph);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.beginPath();
+    ctx.arc(xNow, yNow, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = state.altDeg >= 0 ? '#fde047' : '#f87171';
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawAnalemmaChart() {
+    const canvas = el.analemmaChartCanvas;
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(rect.width);
+    const h = Math.round(rect.height);
+    const bw = Math.round(w * dpr);
+    const bh = Math.round(h * dpr);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(bw / w, bh / h);
+    ctx.clearRect(0, 0, w, h);
+
+    const partsDate = (state.dateStr || '2025-01-15').split('-').map(Number);
+    const Y = partsDate[0] || 2025;
+    if (analemmaChartCacheYear !== Y || !analemmaChartCachePts) {
+      const jan1UtcMs = utcMsFromParts(Y, 0, 1, 12, 0, 0);
+      const jdJan1 = jan1UtcMs / 86400000 + 2440587.5;
+      const cachedPts = [];
+      for (let day = 0; day <= 365; day += 2) {
+        const jd = jdJan1 + day;
+        const sun = solarCoordsAtJd(jd);
+        let diff = sun.meanLon - sun.raDeg;
+        if (diff > 180) diff -= 360;
+        if (diff < -180) diff += 360;
+        const eot = diff * 4; // minutes
+        cachedPts.push({ eot, dec: sun.decDeg, day });
+      }
+      analemmaChartCacheYear = Y;
+      analemmaChartCachePts = cachedPts;
+    }
+    const pts = analemmaChartCachePts;
+
+    // Standard vertical Analemma range
+    const eotLo = -20;
+    const eotHi = 20;
+    const decLo = -26;
+    const decHi = 26;
+
+    const padL = 56, padR = 24, padT = 22, padB = 42;
+    const pw = w - padL - padR;
+    const ph = h - padT - padB;
+
+    const xOfEot = (eot) => padL + ((eot - eotLo) / (eotHi - eotLo)) * pw;
+    const yOfDec = (dec) => padT + ((decHi - dec) / (decHi - decLo)) * ph;
+
+    // Horizontal declination grid lines
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.lineWidth = 1;
+    [-20, -10, 0, 10, 20].forEach((dVal) => {
+      const y = yOfDec(dVal);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + pw, y);
+      ctx.stroke();
+
+      ctx.fillStyle = dVal === 0 ? '#10b981' : '#94a3b8';
+      ctx.font = '600 11px monospace';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${dVal >= 0 ? '+' : ''}${dVal}°`, padL - 6, y);
+    });
+
+    // Celestial Equator (Declination = 0)
+    const yZeroDec = yOfDec(0);
+    ctx.strokeStyle = 'rgba(16, 185, 129, 0.38)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(padL, yZeroDec);
+    ctx.lineTo(padL + pw, yZeroDec);
+    ctx.stroke();
+
+    // Vertical Equation of Time grid lines
+    [-15, -10, -5, 0, 5, 10, 15].forEach((eVal) => {
+      const x = xOfEot(eVal);
+      ctx.strokeStyle = eVal === 0 ? 'rgba(148, 163, 184, 0.34)' : 'rgba(148, 163, 184, 0.13)';
+      ctx.lineWidth = eVal === 0 ? 1.2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + ph);
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`${eVal >= 0 ? '+' : ''}${eVal}m`, x, padT + ph + 5);
+    });
+
+    // Axis Titles
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '600 11px "Sarabun", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('Equation of Time (นาที • บวก = ดวงอาทิตย์เร็วกว่านาฬิกา)', padL + pw / 2, h - 4);
+
+    ctx.save();
+    ctx.translate(14, padT + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Declination δ (°)', 0, 0);
+    ctx.restore();
+
+    // Vertical Analemma figure-8 curve
+    ctx.beginPath();
+    pts.forEach((p, idx) => {
+      const x = xOfEot(p.eot);
+      const y = yOfDec(p.dec);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // 4 Seasonal Milestones (Solstices & Equinoxes)
+    const milestones = [
+      { m: 2, d: 20, label: 'วสันตวิษุวัต (20 มี.ค.)', dx: -68, dy: 0, color: '#6ee7b7' },
+      { m: 5, d: 21, label: 'ครีษมายัน (21 มิ.ย.)', dx: 74, dy: -2, color: '#fdba74' },
+      { m: 8, d: 23, label: 'ศารทวิษุวัต (23 ก.ย.)', dx: 68, dy: 0, color: '#6ee7b7' },
+      { m: 11, d: 21, label: 'เหมายัน (21 ธ.ค.)', dx: 74, dy: 2, color: '#93c5fd' }
+    ];
+
+    milestones.forEach((ms) => {
+      const msJd = utcMsFromParts(Y, ms.m, ms.d, 12, 0, 0) / 86400000 + 2440587.5;
+      const msSun = solarCoordsAtJd(msJd);
+      let dMs = msSun.meanLon - msSun.raDeg;
+      if (dMs > 180) dMs -= 360;
+      if (dMs < -180) dMs += 360;
+      const mx = xOfEot(dMs * 4);
+      const my = yOfDec(msSun.decDeg);
+
+      ctx.beginPath();
+      ctx.arc(mx, my, 3.8, 0, Math.PI * 2);
+      ctx.fillStyle = ms.color;
+      ctx.fill();
+
+      drawLabelPill(
+        ctx,
+        ms.label,
+        clamp(mx + ms.dx, padL + 62, w - padR - 62),
+        clamp(my + ms.dy, padT + 12, padT + ph - 12),
+        ms.color,
+        0.78
+      );
+    });
+
+    // Current Sun state on Analemma
+    const curPartsDate = (state.dateStr || '2025-01-15').split('-').map(Number);
+    const curY = curPartsDate[0] || 2025;
+    const curM = (curPartsDate[1] || 1) - 1;
+    const curD = curPartsDate[2] || 15;
+    const curLocalMs = utcMsFromParts(curY, curM, curD, 12, 0, 0);
+    const curJd = curLocalMs / 86400000 + 2440587.5;
+    const curSun = solarCoordsAtJd(curJd);
+
+    let diffCur = curSun.meanLon - curSun.raDeg;
+    if (diffCur > 180) diffCur -= 360;
+    if (diffCur < -180) diffCur += 360;
+    const curEot = diffCur * 4;
+
+    el.analemmaLiveBadge.textContent =
+      `EoT: ${curEot >= 0 ? '+' : ''}${curEot.toFixed(1)} นาที • δ☉: ${curSun.decDeg >= 0 ? '+' : ''}${curSun.decDeg.toFixed(1)}°`;
+
+    const sx = xOfEot(curEot);
+    const sy = yOfDec(curSun.decDeg);
+
+    ctx.beginPath();
+    ctx.arc(sx, sy, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fef08a';
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#f97316';
+    ctx.stroke();
+
+    drawLabelPill(
+      ctx,
+      `☀ วันนี้ (${state.dateStr}) • EoT ${curEot >= 0 ? '+' : ''}${curEot.toFixed(1)}m`,
+      clamp(sx, padL + 88, w - padR - 88),
+      clamp(sy - 18, padT + 14, padT + ph - 14),
+      '#fde047',
+      0.9
+    );
+
+    ctx.restore();
+  }
+
+
+    return {
+      drawAllSkyChart,
+      renderPlanetCards,
+      drawDiurnalChart,
+      drawAnalemmaChart,
+      getLast2DHitItems: () => last2DHitItems
+    };
+  }
+
+  const api = { createChartsRenderer };
+  root.SphericalCharts = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : window);
