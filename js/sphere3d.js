@@ -235,7 +235,8 @@
     const w = m.width + 10;
     const h = 20;
 
-    let finalY = py;
+    const minY = h / 2 + 16;
+    let finalY = Math.max(minY, py);
     const overlaps = (yTest) => {
       const x1 = px - w / 2 - 2;
       const y1 = yTest - h / 2 - 1;
@@ -251,12 +252,14 @@
     if (overlaps(finalY)) {
       const offsets = [22, -22, 44, -44, 66, -66];
       for (let i = 0; i < offsets.length; i++) {
-        if (!overlaps(py + offsets[i])) {
-          finalY = py + offsets[i];
+        const candidateY = Math.max(minY, py + offsets[i]);
+        if (!overlaps(candidateY)) {
+          finalY = candidateY;
           break;
         }
       }
     }
+    finalY = Math.max(minY, finalY);
     activePlacedLabels.push({
       x1: px - w / 2 - 2,
       y1: finalY - h / 2 - 1,

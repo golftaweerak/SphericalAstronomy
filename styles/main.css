@@ -4195,3 +4195,233 @@ html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-ma
   font-weight: 700 !important;
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12), inset 0 0 0 1px rgba(2, 132, 199, 0.34) !important;
 }
+
+/* ==========================================================================
+   Option A: Mobile Bottom Tab Bar + Clean 1-Row Topbar + Compact Canvas Bar
+   - Paint frosted glass on .gg-topbar::before on mobile so position:fixed
+     bottom tab bar anchors directly to viewport bottom (no containing block).
+   ========================================================================== */
+.gg-tab-icon,
+.gg-tab-label-mobile {
+  display: none;
+}
+
+@media (max-width: 1099px), (max-height: 599px) {
+  header.app-header.gg-topbar {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 60 !important;
+    height: auto !important;
+    min-height: 56px !important;
+    flex-wrap: nowrap !important;
+    padding: calc(8px + env(safe-area-inset-top)) 14px 8px !important;
+    gap: 8px !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    transform: none !important;
+    filter: none !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+  }
+
+  header.app-header.gg-topbar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--gg-glass-bg);
+    backdrop-filter: var(--gg-backdrop);
+    -webkit-backdrop-filter: var(--gg-backdrop);
+    border-bottom: 1px solid var(--gg-glass-border);
+    pointer-events: none;
+  }
+
+  .gg-topbar .gg-topbar-left {
+    flex: 1 1 auto !important;
+    min-width: 0;
+  }
+
+  .gg-topbar .gg-main-tabs {
+    position: fixed !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    z-index: 65 !important;
+    order: initial !important;
+    flex: none !important;
+    width: auto !important;
+    max-width: none !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 2px !important;
+    padding: 5px 4px !important;
+    border-radius: 20px !important;
+    background: rgba(11, 18, 34, 0.90) !important;
+    backdrop-filter: blur(26px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+    overflow: visible !important;
+  }
+
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-main-tabs {
+    background: rgba(255, 255, 255, 0.92) !important;
+    border-color: rgba(15, 23, 42, 0.12) !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14) !important;
+  }
+
+  .gg-topbar .gg-main-tabs .tab-btn {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    min-height: 46px !important;
+    padding: 6px 2px !important;
+    border-radius: 14px !important;
+    white-space: nowrap !important;
+  }
+
+  .gg-tab-icon {
+    display: block !important;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+
+  .gg-tab-label-mobile {
+    display: block !important;
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .gg-tab-label-desktop {
+    display: none !important;
+  }
+
+  html.gg-embed-mode .gg-topbar .gg-main-tabs,
+  :fullscreen .gg-topbar .gg-main-tabs,
+  .stage-pseudo-fullscreen .gg-topbar .gg-main-tabs,
+  body.stage-pseudo-fullscreen .gg-topbar .gg-main-tabs {
+    display: none !important;
+  }
+
+  main.container.gg-workspace-main {
+    padding: 10px 12px calc(86px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 639px) {
+  .gg-topbar .gg-topbar-right {
+    gap: 6px !important;
+  }
+
+  .gg-topbar .gg-icon-btn {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  #sidebarToggleBtn {
+    width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+  }
+
+  .gg-brand-title {
+    font-size: 0.94rem !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .sphere-toolbar .card-title {
+    display: none !important;
+  }
+
+  .sphere-toolbar-row {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    grid-template-areas:
+      "view layers"
+      "presets presets" !important;
+    align-items: center;
+    gap: 6px 8px !important;
+  }
+
+  .sphere-view-switch {
+    grid-area: view;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .sphere-view-switch .seg-btn {
+    padding: 5px 8px !important;
+    font-size: 0.74rem !important;
+  }
+
+  .sphere-toolbar-actions {
+    grid-area: layers;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .sphere-toolbar-row > .sphere-toolbar-main > .seg-switch:not(#sphereViewModeSwitch),
+  .sphere-toolbar-main > .seg-switch:last-child {
+    grid-area: presets;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    white-space: nowrap !important;
+    width: 100%;
+  }
+
+  .sphere-toolbar-main > .seg-switch:last-child::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sphere-toolbar-main > .seg-switch:last-child .seg-btn {
+    flex: 0 0 auto !important;
+    padding: 5px 7px !important;
+    font-size: 0.70rem !important;
+  }
+
+  .legend-bar {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px 10px !important;
+    padding: 8px 10px !important;
+    overflow: visible !important;
+  }
+
+  .legend-bar .legend-item {
+    display: inline-flex !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    white-space: normal !important;
+    font-size: 0.70rem !important;
+    line-height: 1.32 !important;
+    min-width: 0;
+  }
+
+  .legend-bar .legend-swatch {
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 440px) {
+  #sphereConstBtn > span:not(.layer-count-badge),
+  #sphereLayersBtn > span:not(.layer-count-badge) {
+    display: none !important;
+  }
+
+  #sphereConstBtn,
+  #sphereLayersBtn {
+    padding: 5px 7px !important;
+    gap: 4px !important;
+  }
+}

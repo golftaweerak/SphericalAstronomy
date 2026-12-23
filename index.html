@@ -12,8 +12,8 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=17">
-  <link rel="stylesheet" href="./styles/main.css?v=17">
+  <link rel="stylesheet" href="./styles/tokens.css?v=19">
+  <link rel="stylesheet" href="./styles/main.css?v=19">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=4">
 </head>
 <body>
@@ -49,19 +49,29 @@
 
     <nav class="main-tabs gg-main-tabs" role="tablist" aria-label="เมนูหลัก">
       <button type="button" class="tab-btn" role="tab" id="tabBtnGui" aria-selected="true" aria-controls="panelGui">
-        ทรงกลม 3 มิติ
+        <svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse><path d="M12 3v18"></path></svg>
+        <span class="gg-tab-label-desktop">ทรงกลม 3 มิติ</span>
+        <span class="gg-tab-label-mobile">3 มิติ</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnAllSky" aria-selected="false" aria-controls="panelAllSky">
-        แผนที่ดาว 2 มิติ
+        <svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+        <span class="gg-tab-label-desktop">แผนที่ดาว 2 มิติ</span>
+        <span class="gg-tab-label-mobile">แผนที่</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnAnalysis" aria-selected="false" aria-controls="panelAnalysis">
-        เวลา &amp; วงโคจร
+        <svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>
+        <span class="gg-tab-label-desktop">เวลา &amp; วงโคจร</span>
+        <span class="gg-tab-label-mobile">เวลา</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnLessons" aria-selected="false" aria-controls="panelLessons">
-        บทเรียนโต้ตอบ
+        <svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+        <span class="gg-tab-label-desktop">บทเรียนโต้ตอบ</span>
+        <span class="gg-tab-label-mobile">บทเรียน</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnPractice" aria-selected="false" aria-controls="panelPractice">
-        แบบฝึกหัด
+        <svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+        <span class="gg-tab-label-desktop">แบบฝึกหัด</span>
+        <span class="gg-tab-label-mobile">แบบฝึก</span>
       </button>
     </nav>
 
@@ -1534,14 +1544,14 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
   </div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-  <script defer src="./js/math-render.js?v=17"></script>
-  <script defer src="./js/catalogs.js?v=17"></script>
-  <script defer src="./js/astronomy.js?v=17"></script>
-  <script defer src="./js/sphere3d.js?v=17"></script>
-  <script defer src="./js/charts.js?v=17"></script>
-  <script defer src="./js/lessons-quiz.js?v=17"></script>
-  <script defer src="./js/tooltip.js?v=17"></script>
-  <script defer src="./js/app.js?v=17"></script>
+  <script defer src="./js/math-render.js?v=19"></script>
+  <script defer src="./js/catalogs.js?v=19"></script>
+  <script defer src="./js/astronomy.js?v=19"></script>
+  <script defer src="./js/sphere3d.js?v=19"></script>
+  <script defer src="./js/charts.js?v=19"></script>
+  <script defer src="./js/lessons-quiz.js?v=19"></script>
+  <script defer src="./js/tooltip.js?v=19"></script>
+  <script defer src="./js/app.js?v=19"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js';
