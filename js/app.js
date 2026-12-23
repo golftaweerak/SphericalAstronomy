@@ -1059,9 +1059,9 @@
 
     const refArcmin = state.refractionDeg * 60;
     if (state.useRefraction) {
-      el.refractionQuickHint.textContent = `เปิดอยู่ (+${refArcmin.toFixed(1)} ลิปดา)`;
+      el.refractionQuickHint.textContent = `กำลังใช้งาน (+${refArcmin.toFixed(1)} ลิปดา)`;
     } else {
-      el.refractionQuickHint.textContent = 'ปิดอยู่ (แสดงมุมเงยเรขาคณิต)';
+      el.refractionQuickHint.textContent = 'ไม่ได้ใช้งาน (แสดงมุมเงยเรขาคณิต)';
     }
 
     // Primary KPIs (adapt cleanly for Forward Eq->Horiz vs Reverse Horiz->Eq)
@@ -1163,12 +1163,12 @@
       el.precessionQuickHint.textContent = 'วัตถุระบบสุริยะ/โหมดย้อนกลับใช้ยุคปัจจุบัน';
       el.rowPrecession.classList.add('hidden');
     } else if (state.usePrecession) {
-      el.precessionQuickHint.textContent = `เปิดอยู่ (J2000 → ยุคปี ${obsYear})`;
+      el.precessionQuickHint.textContent = `กำลังใช้งาน (J2000 → ยุคปี ${obsYear})`;
       el.rowPrecession.classList.remove('hidden');
       setHmsText(el.valPrecRa, formatHms(state.effRaDeg));
       el.valPrecDec.textContent = formatSignedDms(state.effDecDeg);
     } else {
-      el.precessionQuickHint.textContent = 'ปิดอยู่ (ใช้พิกัด J2000 โดยตรง)';
+      el.precessionQuickHint.textContent = 'ไม่ได้ใช้งาน (ใช้พิกัด J2000 โดยตรง)';
       el.rowPrecession.classList.add('hidden');
     }
 

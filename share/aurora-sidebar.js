@@ -6,6 +6,13 @@
 const THEME_KEYS = ['selectedTheme', 'quiz_theme', 'gg_theme'];
 const COLOR_MODE_KEYS = ['gg_color_mode', 'theme', 'color-theme'];
 
+export function isNightVisionSupported() {
+  const nvBtn = document.getElementById('nightVisionBtn');
+  if (!nvBtn) return false;
+  if (nvBtn.hidden || nvBtn.getAttribute('data-disable-night-vision') === 'true') return false;
+  return true;
+}
+
 export function syncSharedThemeFromStorage() {
   const root = document.documentElement;
 
@@ -15,7 +22,12 @@ export function syncSharedThemeFromStorage() {
     root.classList.add('gg-embed-mode');
   }
 
-  // 2. ซิงก์โหมดสว่าง/มืด (ไม่แตะต้องถ้าเปิดโหมดไฟฉายแดง night-vision อยู่)
+  // 2. หากหน้านั้นไม่รองรับ Night-Vision (เช่น แล็บที่ 2–3) ให้ปลดเฉพาะ attribute บน DOM โดยไม่ลบค่าใน localStorage ของ Planisphere
+  if (!isNightVisionSupported() && root.getAttribute('data-theme') === 'night-vision') {
+    root.removeAttribute('data-theme');
+  }
+
+  // 3. ซิงก์โหมดสว่าง/มืด (ไม่แตะต้องถ้าเปิดโหมดไฟฉายแดง night-vision อยู่บนหน้าที่รองรับ)
   if (root.getAttribute('data-theme') !== 'night-vision') {
     let savedMode = null;
     for (const key of COLOR_MODE_KEYS) {
@@ -28,7 +40,7 @@ export function syncSharedThemeFromStorage() {
     root.setAttribute('data-color-mode', savedMode || 'dark');
   }
 
-  // 3. ซิงก์เฉดสีแสง Aurora จากธีมร้านค้าเว็บคลัง (ถ้ามี)
+  // 4. ซิงก์เฉดสีแสง Aurora จากธีมร้านค้าเว็บคลัง (ถ้ามี)
   for (const key of THEME_KEYS) {
     const raw = localStorage.getItem(key);
     if (raw) {
@@ -188,31 +200,35 @@ export function initAuroraSidebar({
 const LAB_SWITCHER_CONFIG = [
   {
     id: 'hub',
-    label: '🏠 รวมแล็บ',
+    label: 'รวมแล็บ',
+    iconSvg: '<svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>',
     hubHref: '../',
     standaloneHref: 'https://golftaweerak.github.io/GGieSimulations/',
     standaloneReady: false
   },
   {
     id: 'planisphere',
-    label: '🌌 แผนที่ดาว',
+    label: 'แผนที่ดาว',
+    iconSvg: '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>',
     hubHref: '../planisphere/',
     standaloneHref: 'https://golftaweerak.github.io/planisphere/',
     standaloneReady: true
   },
   {
     id: 'spherical',
-    label: '🌐 ทรงกลมฟ้า',
+    label: 'ทรงกลมฟ้า',
+    iconSvg: '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse><path d="M12 3v18"></path></svg>',
     hubHref: '../spherical-astronomy/',
     standaloneHref: 'https://golftaweerak.github.io/SphericalAstronomy/',
     standaloneReady: true
   },
   {
     id: 'stellar',
-    label: '⭐ ดาวฤกษ์',
+    label: 'ดาวฤกษ์',
+    iconSvg: '<svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M19.07 4.93l-1.77 1.77M6.7 17.3l-1.77 1.77"></path></svg>',
     hubHref: '../stellar-properties/',
     standaloneHref: 'https://golftaweerak.github.io/stellar-properties/',
-    standaloneReady: false
+    standaloneReady: true
   }
 ];
 
@@ -251,7 +267,8 @@ function renderLabSwitcher(container, currentLab, sidebar) {
     <nav class="gg-lab-switcher" aria-label="สลับห้องทดลองเสมือน">
       ${visibleLabs.map((lab) => `
         <a class="gg-lab-link" href="${lab.href}" ${lab.id === currentLab ? 'aria-current="page"' : ''}>
-          ${lab.label}
+          ${lab.iconSvg}
+          <span>${lab.label}</span>
         </a>
       `).join('')}
     </nav>

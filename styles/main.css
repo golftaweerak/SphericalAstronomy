@@ -4094,3 +4094,104 @@ body {
 #sidebarToggleBtn {
   white-space: nowrap;
 }
+
+/* Hide Night-Vision button on Spherical Astronomy (Planisphere-only policy) */
+#nightVisionBtn[hidden],
+#nightVisionBtn[data-disable-night-vision="true"] {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Clean UI Redesign: 3-Tab Sidebar, Collapsed P-Z-X Triangle & Light Mode Active Tab Fix
+   ========================================================================== */
+.sph-sidebar-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sph-sb-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.78);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 7px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.sph-sb-tab:hover {
+  color: #f8fafc;
+}
+
+.sph-sb-tab.active,
+.sph-sb-tab[aria-selected="true"] {
+  background: rgba(56, 189, 248, 0.22);
+  color: #e0f2fe;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.42);
+}
+
+.sph-sb-stack[data-active-sb-tab="obs"] .sph-sb-card-obj,
+.sph-sb-stack[data-active-sb-tab="obs"] .sph-sb-card-adv,
+.sph-sb-stack[data-active-sb-tab="obj"] .sph-sb-card-obs,
+.sph-sb-stack[data-active-sb-tab="obj"] .sph-sb-card-adv,
+.sph-sb-stack[data-active-sb-tab="adv"] .sph-sb-card-obs,
+.sph-sb-stack[data-active-sb-tab="adv"] .sph-sb-card-obj {
+  display: none !important;
+}
+
+.sph-tri-disclosure {
+  margin-top: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.sph-tri-disclosure > .disclosure-summary {
+  padding: 10px 14px;
+}
+
+/* Light Mode crisp active Topbar tab & Sidebar sub-tabs */
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .sph-sidebar-tabs {
+  background: rgba(226, 232, 240, 0.90) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .sph-sb-tab {
+  color: #334155 !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .sph-sb-tab.active,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .sph-sb-tab[aria-selected="true"] {
+  background: #ffffff !important;
+  color: #0369a1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10), inset 0 0 0 1px rgba(2, 132, 199, 0.30) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-main-tabs {
+  background: rgba(226, 232, 240, 0.90) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-main-tabs .tab-btn {
+  color: #334155 !important;
+  background: transparent !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-main-tabs .tab-btn[aria-selected="true"] {
+  background: #ffffff !important;
+  color: #0369a1 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12), inset 0 0 0 1px rgba(2, 132, 199, 0.34) !important;
+}

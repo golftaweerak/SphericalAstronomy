@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="th" data-color-mode="dark">
 <head>
   <meta charset="utf-8">
@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=14">
-  <link rel="stylesheet" href="./styles/main.css?v=14">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=3">
+  <link rel="stylesheet" href="./styles/tokens.css?v=17">
+  <link rel="stylesheet" href="./styles/main.css?v=17">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=4">
 </head>
 <body>
   <!-- Red-only luminance color matrix for Night Vision mode -->
@@ -36,7 +36,7 @@
         <span id="sidebarToggleText" class="gg-hide-mobile">ตั้งค่า</span>
       </button>
 
-      <a href="./" class="gg-brand-title gg-brand-link">
+      <a href="./" class="gg-brand-title gg-brand-link" title="กลับหน้ารวมห้องทดลอง">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gg-brand-svg">
           <circle cx="12" cy="12" r="9"></circle>
           <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse>
@@ -66,7 +66,7 @@
     </nav>
 
     <div class="gg-topbar-right header-actions">
-      <button type="button" id="nightVisionBtn" class="gg-icon-btn btn-toggle" aria-pressed="false" aria-label="โหมดไฟฉายสีแดง" data-tooltip="โหมดไฟฉายสีแดง" data-tooltip-pos="bottom">
+      <button type="button" id="nightVisionBtn" class="gg-icon-btn btn-toggle" hidden data-disable-night-vision="true" aria-hidden="true" tabindex="-1" aria-pressed="false" aria-label="โหมดไฟฉายสีแดง">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
           <circle cx="12" cy="12" r="3"></circle>
@@ -98,13 +98,12 @@
         </svg>
       </button>
 
-      <button type="button" class="gg-menu-pill" id="openGuideBtn" aria-label="เปิดคู่มือวิธีใช้งาน" data-tooltip="เปิดคู่มือวิธีใช้งาน &amp; คีย์ลัด" data-tooltip-pos="bottom">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <button type="button" class="gg-icon-btn" id="openGuideBtn" aria-label="เปิดคู่มือวิธีใช้งานและคีย์ลัด" title="วิธีใช้งานและคีย์ลัด" data-tooltip="วิธีใช้งานและคีย์ลัด" data-tooltip-pos="bottom">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
           <path d="M12 17h.01"></path>
         </svg>
-        <span class="gg-hide-mobile">วิธีใช้</span>
       </button>
     </div>
   </header>
@@ -125,14 +124,22 @@
         <div class="gg-aurora-surface">
           <div class="gg-aurora-glow" aria-hidden="true"></div>
           <div class="gg-sidebar-header">
-            <h2 class="gg-sidebar-title">⚙️ ตั้งค่าพิกัด เมือง &amp; เวลา</h2>
+            <h2 class="gg-sidebar-title">
+              <svg class="gg-svg-icon gg-anim-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"></path></svg>
+              <span>ตั้งค่าพิกัด เมือง &amp; เวลา</span>
+            </h2>
             <button type="button" id="sidebarCloseBtn" class="gg-icon-btn" style="width:34px;height:34px;" aria-label="พับเก็บแถบตั้งค่า">✕</button>
           </div>
 
           <div class="gg-sidebar-body">
-            <div class="stack">
+            <div class="sph-sidebar-tabs" role="tablist" aria-label="หมวดหมู่การตั้งค่า">
+              <button type="button" class="sph-sb-tab active" role="tab" id="sphSbTabObs" aria-selected="true" data-sph-sb-tab="obs">พิกัด &amp; เวลา</button>
+              <button type="button" class="sph-sb-tab" role="tab" id="sphSbTabObj" aria-selected="false" data-sph-sb-tab="obj">วัตถุท้องฟ้า</button>
+              <button type="button" class="sph-sb-tab" role="tab" id="sphSbTabAdv" aria-selected="false" data-sph-sb-tab="adv">ขั้นสูง</button>
+            </div>
+            <div class="stack sph-sb-stack" data-active-sb-tab="obs">
           <!-- Card 1: Target Object & Coordinate Direction (Equatorial <-> Horizontal) -->
-          <div class="card">
+          <div class="card sph-sb-card-obj">
             <div class="card-header">
               <h2 class="card-title" id="card1TitleText">
                 <span class="dot-indicator" style="background: var(--accent-cyan);"></span>
@@ -296,15 +303,15 @@
           </div>
 
           <!-- Card 2: Observer Location, Time, Speed & Atmospheric Refraction -->
-          <div class="card">
+          <div class="card sph-sb-card-obs">
             <div class="card-header">
               <h2 class="card-title">
                 <span class="dot-indicator" style="background: var(--accent-emerald);"></span>
-                2. ผู้สังเกต เวลา &amp; บรรยากาศ
+                ผู้สังเกต &amp; เวลา
               </h2>
               <div class="seg-switch" role="group" aria-label="โหมดการกำหนดเวลา">
                 <button type="button" class="seg-btn active" id="timeModeClockBtn">วัน-เวลา</button>
-                <button type="button" class="seg-btn" id="timeModeLstBtn">ป้อน LST ตรง</button>
+                <button type="button" class="seg-btn" id="timeModeLstBtn">กำหนดค่า LST</button>
               </div>
             </div>
 
@@ -331,8 +338,9 @@
                     <option value="sydney">ซิดนีย์ ออสเตรเลีย (33.87°S, UTC+10)</option>
                   </optgroup>
                 </select>
-                <button type="button" class="btn" id="gpsBtn" title="ดึงละติจูดและลองจิจูดปัจจุบันจากอุปกรณ์" style="white-space: nowrap; padding: 8px 10px;">
-                  📍 GPS
+                <button type="button" class="btn" id="gpsBtn" title="ดึงละติจูดและลองจิจูดปัจจุบันจากอุปกรณ์" style="white-space: nowrap; padding: 8px 10px; display: inline-flex; align-items: center; gap: 4px;">
+                  <svg class="gg-svg-icon gg-anim-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                  <span>GPS</span>
                 </button>
               </div>
             </div>
@@ -407,8 +415,8 @@
                 <div class="sim-speed-bar">
                   <button type="button" class="btn icon-play-btn" id="playTimeBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" title="เดินเวลา / หยุดเวลา"></button>
                   <select id="simSpeedSelect" class="select-control" aria-label="ความเร็วการเดินเวลา">
-                    <option value="normal" selected>สปีด: รายนาที (18 นาที/วิ)</option>
-                    <option value="fast">สปีด: เร็ว (2 ชม./วิ)</option>
+                    <option value="normal" selected>ความเร็ว: รายนาที (18 นาที/วินาที)</option>
+                    <option value="fast">ความเร็ว: เร็ว (2 ชม./วินาที)</option>
                     <option value="sidereal_day">ก้าวทีละ 1 วัน (ดู Analemma)</option>
                   </select>
                 </div>
@@ -433,11 +441,21 @@
               </div>
             </div>
 
+          </div>
+
+          <div class="card sph-sb-card-adv">
+            <div class="card-header">
+              <h2 class="card-title">
+                <span class="dot-indicator" style="background: var(--accent-amber);"></span>
+                ตัวเลือกการคำนวณขั้นสูง
+              </h2>
+            </div>
+
             <!-- Atmospheric Refraction Switch -->
             <div class="refraction-box">
               <div>
-                <div class="field-label" style="font-size: 0.84rem;">แก้ค่าการหักเหบรรยากาศ</div>
-                <div class="field-hint" id="refractionQuickHint">ปิดอยู่ (แสดงมุมเงยเรขาคณิต)</div>
+                <div class="field-label" style="font-size: 0.84rem;">คิดผลหักเหของบรรยากาศ</div>
+                <div class="field-hint" id="refractionQuickHint">ไม่ได้ใช้งาน (แสดงมุมเงยเรขาคณิต)</div>
               </div>
               <label class="chk-label">
                 <input type="checkbox" id="chkRefraction">
@@ -448,7 +466,7 @@
             <!-- Axial Precession Switch (J2000 -> Epoch of Date) -->
             <div class="refraction-box" style="margin-top: var(--space-2);">
               <div>
-                <div class="field-label" style="font-size: 0.84rem;">แก้การส่ายแกนโลก (Precession)</div>
+                <div class="field-label" style="font-size: 0.84rem;">คำนึงถึงการส่ายของแกนโลก</div>
                 <div class="field-hint" id="precessionQuickHint">ปรับพิกัดดาว J2000 → ปีปัจจุบัน</div>
               </div>
               <label class="chk-label">
@@ -456,7 +474,6 @@
                 เปิดใช้
               </label>
             </div>
-
           </div>
           </div>
 
@@ -519,11 +536,11 @@
                       <span>ทรงกลมท้องฟ้า<span class="title-short-hide-xs">จำลอง</span> 3 มิติ<span class="title-sub-hide-sm"> (Interactive Celestial Sphere)</span></span>
                     </h2>
                     <div class="seg-switch sphere-view-switch" id="sphereViewModeSwitch" role="group" aria-label="สลับมุมมองทรงกลมท้องฟ้า 3 มิติ">
-                      <button type="button" class="seg-btn active" id="viewModeOutsideBtn" aria-pressed="true" data-tooltip="มองทรงกลมท้องฟ้าจากภายนอก">ภายนอก</button>
-                      <button type="button" class="seg-btn" id="viewModeInsideBtn" aria-pressed="false" data-tooltip="ยืนที่ศูนย์กลางทรงกลม เงยหน้ามองท้องฟ้าจริง">จากศูนย์กลาง</button>
+                      <button type="button" class="seg-btn active" id="viewModeOutsideBtn" aria-pressed="true" data-tooltip="มองทรงกลมท้องฟ้าจากภายนอก">มุมมองภายนอก</button>
+                      <button type="button" class="seg-btn" id="viewModeInsideBtn" aria-pressed="false" data-tooltip="ยืนที่ศูนย์กลางทรงกลม เงยหน้ามองท้องฟ้าจริง">มุมมองผู้สังเกต</button>
                     </div>
                     <div class="seg-switch" role="group" aria-label="โหมดมุมมองด่วนทรงกลม 3 มิติ">
-                      <button type="button" class="seg-btn active" id="viewPresetCleanBtn" data-tooltip="แสดงเฉพาะเส้นขอบฟ้า สุริยวิถี และทางเดินดาว">สะอาดตา</button>
+                      <button type="button" class="seg-btn active" id="viewPresetCleanBtn" data-tooltip="แสดงเฉพาะเส้นขอบฟ้า สุริยวิถี และทางเดินดาว">มุมมองพื้นฐาน</button>
                       <button type="button" class="seg-btn" id="viewPresetTriBtn" data-tooltip="เน้นสามเหลี่ยมทรงกลม P-Z-X และมุมชั่วโมง">สามเหลี่ยม P-Z-X</button>
                       <button type="button" class="seg-btn" id="viewPresetSolarBtn" data-tooltip="เน้นสุริยวิถี ดวงอาทิตย์ ดวงจันทร์ และดาวเคราะห์">ระบบสุริยะ</button>
                       <button type="button" class="seg-btn" id="viewPresetAllBtn" data-tooltip="แสดงดาวฤกษ์สว่าง 13 ดวงและดาวเคราะห์ครบ">ดาวทั้งหมด</button>
@@ -658,13 +675,18 @@
                     <button type="button" class="inside-dir-btn" data-compass="S" title="หันไปทางทิศใต้ (S)">S</button>
                     <button type="button" class="inside-dir-btn" data-compass="W" title="หันไปทางทิศตะวันตก (W)">W</button>
                     <button type="button" class="inside-dir-btn" data-compass="Z" title="เงยขึ้นจุดเหนือศีรษะ (Zenith)">Z</button>
-                    <button type="button" class="inside-dir-btn is-target" data-compass="target" title="หันกล้องไปที่ดาวเป้าหมาย">🎯 เป้าหมาย</button>
+                    <button type="button" class="inside-dir-btn is-target" data-compass="target" title="หันกล้องไปที่ดาวเป้าหมาย" style="display:inline-flex;align-items:center;gap:4px;">
+                      <svg class="gg-svg-icon" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
+                      <span>เป้าหมาย</span>
+                    </button>
                   </div>
                 </div>
                 <div class="stage-control-bar" id="sphereControlBar">
                   <div class="canvas-overlay-hint stage-control-hint" id="sphereControlHint">ลากเพื่อหมุน • คลิกวัตถุเพื่อเลือก • เลื่อนซูม</div>
                   <div class="canvas-float-dock stage-dock-inline" role="group" aria-label="ควบคุมมุมมองและเวลาบนทรงกลม 3 มิติ">
-                    <button type="button" class="canvas-dock-btn fs-only-btn" id="fsViewModeToggleBtn" aria-pressed="false" aria-label="สลับมุมมองภายนอก / จากศูนย์กลาง" data-tooltip="สลับมุมมองภายนอก / จากศูนย์กลาง">👁</button>
+                    <button type="button" class="canvas-dock-btn fs-only-btn" id="fsViewModeToggleBtn" aria-pressed="false" aria-label="สลับมุมมองภายนอก / จากศูนย์กลาง" data-tooltip="สลับมุมมองภายนอก / จากศูนย์กลาง">
+                      <svg class="gg-svg-icon" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </button>
                     <button type="button" class="canvas-dock-btn" id="zoomOutBtn" aria-label="ซูมออก" data-tooltip="ซูมออก" data-tooltip-kbd="-">−</button>
                     <button type="button" class="canvas-dock-btn" id="zoomInBtn" aria-label="ซูมเข้า" data-tooltip="ซูมเข้า" data-tooltip-kbd="+">+</button>
                     <button type="button" class="canvas-dock-btn" id="resetCamBtn" aria-label="รีเซ็ตมุมกล้องเริ่มต้น" data-tooltip="รีเซ็ตมุมกล้อง" data-tooltip-kbd="0">
@@ -769,38 +791,44 @@
                 </div>
               </div>
 
-              <!-- Dynamic Spherical Triangle Panel -->
-              <div class="sph-tri-panel" id="sphTrianglePanel" aria-label="ข้อมูลสามเหลี่ยมทรงกลมดาราศาสตร์แบบไดนามิก">
-                <div class="sph-tri-header">
-                  <span>△ สามเหลี่ยมทรงกลมดาราศาสตร์ (P–Z–X) สำหรับคำนวณพิกัด (Dynamic)</span>
-                  <span class="field-hint">P = ขั้วฟ้าเหนือ • Z = จุดเหนือศีรษะ • X = วัตถุเป้าหมาย</span>
+              <!-- Dynamic Spherical Triangle Panel (collapsed by default for clean canvas focus) -->
+              <details class="card-disclosure sph-tri-disclosure">
+                <summary class="disclosure-summary">
+                  <span class="disclosure-title">สามเหลี่ยมทรงกลมดาราศาสตร์ (P–Z–X)</span>
+                  <span class="field-hint">คลิกเพื่อดูวิธีแทนค่าสมการ</span>
+                </summary>
+                <div class="sph-tri-panel" id="sphTrianglePanel" aria-label="ข้อมูลสามเหลี่ยมทรงกลมดาราศาสตร์แบบไดนามิก" style="margin-top:0;border:none;background:transparent;">
+                  <div class="sph-tri-header">
+                    <span>สามเหลี่ยมทรงกลมดาราศาสตร์ (P–Z–X)</span>
+                    <span class="field-hint">P = ขั้วฟ้าเหนือ • Z = จุดเหนือศีรษะ • X = วัตถุเป้าหมาย</span>
+                  </div>
+                  <div class="sph-tri-grid">
+                    <div class="sph-tri-item">
+                      <span class="sph-tri-label">ด้าน <span class="math-inline" data-latex="PZ = 90^\circ - \varphi">PZ (90° − φ</span> โคละติจูด)</span>
+                      <span class="sph-tri-val" id="valSidePZ">76.24°</span>
+                    </div>
+                    <div class="sph-tri-item">
+                      <span class="sph-tri-label">ด้าน <span class="math-inline" data-latex="PX = 90^\circ - \delta">PX (90° − δ</span> ระยะเชิงขั้ว)</span>
+                      <span class="sph-tri-val" id="valSidePX">82.59°</span>
+                    </div>
+                    <div class="sph-tri-item">
+                      <span class="sph-tri-label">ด้าน <span class="math-inline" data-latex="ZX = 90^\circ - \mathrm{Alt}_0">ZX (90° − Alt₀</span> เปลี่ยนตามเวลา)</span>
+                      <span class="sph-tri-val" id="valSideZX" style="color: var(--accent-amber);">0.00°</span>
+                    </div>
+                    <div class="sph-tri-item">
+                      <span class="sph-tri-label">มุมชั่วโมง <span class="math-inline" data-latex="H">H</span> (HA) &amp; มุมที่ขั้วฟ้า <span class="math-inline" data-latex="\angle P">∠P</span></span>
+                      <span class="sph-tri-val" id="valAnglePHa" style="color: var(--accent-cyan);">00h 00m • ∠P 0.0°</span>
+                    </div>
+                    <div class="sph-tri-item">
+                      <span class="sph-tri-label">มุมที่จุดเหนือศีรษะ <span class="math-inline" data-latex="\angle Z">∠Z</span> &amp; มุม <span class="math-inline" data-latex="\angle X\;(q)">∠X (q)</span></span>
+                      <span class="sph-tri-val" id="valAngleZQ">∠Z 0.0° • q 0.0°</span>
+                    </div>
+                  </div>
+                  <div class="sph-tri-law" id="valSphLawFormula" data-latex="\cos(ZX) = \cos(PZ)\cos(PX) + \sin(PZ)\sin(PX)\cos(H)">
+                    cos(ZX) = cos(PZ)·cos(PX) + sin(PZ)·sin(PX)·cos(H)
+                  </div>
                 </div>
-                <div class="sph-tri-grid">
-                  <div class="sph-tri-item">
-                    <span class="sph-tri-label">ด้าน <span class="math-inline" data-latex="PZ = 90^\circ - \varphi">PZ (90° − φ</span> โคละติจูด)</span>
-                    <span class="sph-tri-val" id="valSidePZ">76.24°</span>
-                  </div>
-                  <div class="sph-tri-item">
-                    <span class="sph-tri-label">ด้าน <span class="math-inline" data-latex="PX = 90^\circ - \delta">PX (90° − δ</span> ระยะเชิงขั้ว)</span>
-                    <span class="sph-tri-val" id="valSidePX">82.59°</span>
-                  </div>
-                  <div class="sph-tri-item">
-                    <span class="sph-tri-label">ด้าน <span class="math-inline" data-latex="ZX = 90^\circ - \mathrm{Alt}_0">ZX (90° − Alt₀</span> เปลี่ยนตามเวลา)</span>
-                    <span class="sph-tri-val" id="valSideZX" style="color: var(--accent-amber);">0.00°</span>
-                  </div>
-                  <div class="sph-tri-item">
-                    <span class="sph-tri-label">มุมชั่วโมง <span class="math-inline" data-latex="H">H</span> (HA) &amp; มุมที่ขั้วฟ้า <span class="math-inline" data-latex="\angle P">∠P</span></span>
-                    <span class="sph-tri-val" id="valAnglePHa" style="color: var(--accent-cyan);">00h 00m • ∠P 0.0°</span>
-                  </div>
-                  <div class="sph-tri-item">
-                    <span class="sph-tri-label">มุมที่จุดเหนือศีรษะ <span class="math-inline" data-latex="\angle Z">∠Z</span> &amp; มุม <span class="math-inline" data-latex="\angle X\;(q)">∠X (q)</span></span>
-                    <span class="sph-tri-val" id="valAngleZQ">∠Z 0.0° • q 0.0°</span>
-                  </div>
-                </div>
-                <div class="sph-tri-law" id="valSphLawFormula" data-latex="\cos(ZX) = \cos(PZ)\cos(PX) + \sin(PZ)\sin(PX)\cos(H)">
-                  cos(ZX) = cos(PZ)·cos(PX) + sin(PZ)·sin(PX)·cos(H)
-                </div>
-              </div>
+              </details>
             </div>
 
             <div class="details-card-stack">
@@ -912,7 +940,7 @@
               </div>
 
               <details class="step-accordion" id="stepByStepDetails">
-                <summary>วิธีแทนค่าสมการทีละขั้น (สดตามค่าปัจจุบัน)</summary>
+                <summary>วิธีแทนค่าสมการทีละขั้น (ตามค่าปัจจุบัน)</summary>
                 <div class="step-accordion-body" id="stepByStepBody"></div>
               </details>
 
@@ -1135,22 +1163,22 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
 
               <div class="rts-cards-grid">
                 <div class="rts-event-card">
-                  <div class="rts-event-label">🌅 เวลาขึ้น (Rise Time)</div>
+                  <div class="rts-event-label" style="display:inline-flex;align-items:center;gap:5px;"><svg class="gg-svg-icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"></path></svg><span>เวลาขึ้น (Rise Time)</span></div>
                   <div class="rts-event-time" id="rtsRiseTime">—</div>
                   <div class="rts-event-detail" id="rtsRiseAz">มุมทิศขึ้น: —</div>
                 </div>
                 <div class="rts-event-card">
-                  <div class="rts-event-label">☀️ ผ่านเมอริเดียนบน (Transit)</div>
+                  <div class="rts-event-label" style="display:inline-flex;align-items:center;gap:5px;"><svg class="gg-svg-icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg><span>ผ่านเมอริเดียนบน (Transit)</span></div>
                   <div class="rts-event-time" id="rtsTransitTime">—</div>
                   <div class="rts-event-detail" id="rtsTransitAlt">มุมเงยสูงสุด: —</div>
                 </div>
                 <div class="rts-event-card">
-                  <div class="rts-event-label">🌇 เวลาตก (Set Time)</div>
+                  <div class="rts-event-label" style="display:inline-flex;align-items:center;gap:5px;"><svg class="gg-svg-icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M16 6l-4 4-4-4M16 18a4 4 0 0 0-8 0"></path></svg><span>เวลาตก (Set Time)</span></div>
                   <div class="rts-event-time" id="rtsSetTime">—</div>
                   <div class="rts-event-detail" id="rtsSetAz">มุมทิศตก: —</div>
                 </div>
                 <div class="rts-event-card">
-                  <div class="rts-event-label">⏱ สถานะการมองเห็นบนท้องฟ้า</div>
+                  <div class="rts-event-label" style="display:inline-flex;align-items:center;gap:5px;"><svg class="gg-svg-icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 15"></polyline></svg><span>สถานะการมองเห็นบนท้องฟ้า</span></div>
                   <div class="rts-event-time" id="rtsDayLength" style="font-size: 1.15rem;">—</div>
                   <div class="rts-event-detail" id="rtsCircumpolarNote">—</div>
                 </div>
@@ -1506,40 +1534,50 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
   </div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-  <script defer src="./js/math-render.js?v=14"></script>
-  <script defer src="./js/catalogs.js?v=14"></script>
-  <script defer src="./js/astronomy.js?v=14"></script>
-  <script defer src="./js/sphere3d.js?v=14"></script>
-  <script defer src="./js/charts.js?v=14"></script>
-  <script defer src="./js/lessons-quiz.js?v=14"></script>
-  <script defer src="./js/tooltip.js?v=14"></script>
-  <script defer src="./js/app.js?v=14"></script>
+  <script defer src="./js/math-render.js?v=17"></script>
+  <script defer src="./js/catalogs.js?v=17"></script>
+  <script defer src="./js/astronomy.js?v=17"></script>
+  <script defer src="./js/sphere3d.js?v=17"></script>
+  <script defer src="./js/charts.js?v=17"></script>
+  <script defer src="./js/lessons-quiz.js?v=17"></script>
+  <script defer src="./js/tooltip.js?v=17"></script>
+  <script defer src="./js/app.js?v=17"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js';
 
+    // Lightweight 3-tab Sidebar switcher (preserves all DOM IDs)
+    const sbStack = document.querySelector('.sph-sb-stack');
+    const sbTabs = Array.from(document.querySelectorAll('.sph-sb-tab[data-sph-sb-tab]'));
+    sbTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-sph-sb-tab');
+        if (sbStack && key) sbStack.setAttribute('data-active-sb-tab', key);
+        sbTabs.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+      });
+    });
+
     const root = document.documentElement;
-    const nvBtn = document.getElementById('nightVisionBtn');
     const colorBtn = document.getElementById('ggColorModeBtn');
     const themeMeta = document.querySelector('meta[name="theme-color"]');
 
     function syncThemeColorMeta() {
       if (!themeMeta) return;
-      if (root.getAttribute('data-theme') === 'night-vision') {
-        themeMeta.setAttribute('content', '#050000');
-      } else if (root.getAttribute('data-color-mode') === 'light') {
+      if (root.getAttribute('data-color-mode') === 'light') {
         themeMeta.setAttribute('content', '#f8fafc');
       } else {
         themeMeta.setAttribute('content', '#060b19');
       }
     }
 
-    // Restore saved Night-Vision state before sidebar init
-    try {
-      if (localStorage.getItem('gg_night_vision') === '1') {
-        root.setAttribute('data-theme', 'night-vision');
-      }
-    } catch (_e) {}
+    // Night-Vision Red is disabled on Spherical Astronomy (preserve localStorage for Planisphere)
+    if (root.getAttribute('data-theme') === 'night-vision') {
+      root.removeAttribute('data-theme');
+    }
 
     const sidebarCtrl = initAuroraSidebar({
       sidebarId: 'converterSidebar',
@@ -1551,29 +1589,11 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
       currentLab: 'spherical'
     });
     window.__ggSidebarCtrl = sidebarCtrl;
-
-    function syncNvBtnUI() {
-      const isNv = root.getAttribute('data-theme') === 'night-vision';
-      if (nvBtn) nvBtn.setAttribute('aria-pressed', String(isNv));
-      syncThemeColorMeta();
-    }
-    syncNvBtnUI();
-
-    nvBtn?.addEventListener('click', () => {
-      const nextNv = root.getAttribute('data-theme') !== 'night-vision';
-      if (nextNv) {
-        root.setAttribute('data-theme', 'night-vision');
-      } else {
-        root.removeAttribute('data-theme');
-      }
-      try { localStorage.setItem('gg_night_vision', nextNv ? '1' : '0'); } catch (_e) {}
-      syncNvBtnUI();
-    });
+    syncThemeColorMeta();
 
     colorBtn?.addEventListener('click', () => {
       toggleColorMode();
-      try { localStorage.setItem('gg_night_vision', '0'); } catch (_e) {}
-      syncNvBtnUI();
+      syncThemeColorMeta();
     });
 
     document.getElementById('converterSidebar')?.addEventListener('transitionend', (e) => {
