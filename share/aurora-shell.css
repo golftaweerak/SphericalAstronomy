@@ -1,0 +1,494 @@
+/* ==========================================================================
+   GGieSimulations — Shared Deep-Frosted Aurora Glass Shell (v2 Mobile-Polished)
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&display=swap');
+
+:root {
+  --gg-font-heading: 'Kanit', 'IBM Plex Sans Thai', system-ui, sans-serif;
+  --gg-font-body: 'IBM Plex Sans Thai', system-ui, sans-serif;
+
+  /* Dark Space Aurora */
+  --gg-bg-page: #060b19;
+  --gg-glass-bg: rgba(13, 20, 38, 0.66);
+  --gg-glass-surface: rgba(30, 41, 59, 0.42);
+  --gg-glass-hover: rgba(51, 65, 85, 0.58);
+  --gg-glass-border: rgba(148, 163, 184, 0.18);
+  --gg-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+  --gg-glass-shadow: 0 24px 54px -12px rgba(2, 6, 23, 0.72);
+  --gg-backdrop: blur(34px) saturate(180%);
+
+  --gg-text-main: #f8fafc;
+  --gg-text-muted: #94a3b8;
+  --gg-accent: #38bdf8;
+  --gg-accent-strong: #06b6d4;
+
+  --gg-orb-1: rgba(56, 189, 248, 0.22);
+  --gg-orb-2: rgba(99, 102, 241, 0.20);
+  --gg-orb-3: rgba(16, 185, 129, 0.12);
+
+  --gg-sidebar-width: 344px;
+  --gg-header-height: 56px;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) {
+  --gg-bg-page: #f8fafc;
+  --gg-glass-bg: rgba(255, 255, 255, 0.78);
+  --gg-glass-surface: rgba(241, 245, 249, 0.82);
+  --gg-glass-hover: rgba(226, 232, 240, 0.92);
+  --gg-glass-border: rgba(15, 23, 42, 0.12);
+  --gg-glass-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+  --gg-glass-shadow: 0 16px 38px -12px rgba(15, 23, 42, 0.14);
+  --gg-text-main: #0f172a;
+  --gg-text-muted: #475569;
+  --gg-accent: #0284c7;
+  --gg-accent-strong: #0369a1;
+  --gg-orb-1: rgba(56, 189, 248, 0.14);
+  --gg-orb-2: rgba(129, 140, 248, 0.12);
+  --gg-orb-3: rgba(45, 212, 191, 0.10);
+}
+
+html[data-gg-theme="sakura"] { --gg-orb-1: rgba(244, 114, 182, 0.26); --gg-orb-2: rgba(192, 132, 252, 0.20); --gg-accent: #f472b6; }
+html[data-gg-theme="forest"] { --gg-orb-1: rgba(52, 211, 153, 0.26); --gg-orb-2: rgba(20, 184, 166, 0.20); --gg-accent: #34d399; }
+html[data-gg-theme="sunset"] { --gg-orb-1: rgba(251, 146, 60, 0.26); --gg-orb-2: rgba(244, 63, 94, 0.20); --gg-accent: #fb923c; }
+
+[data-theme="night-vision"],
+html[data-theme="night-vision"] {
+  --gg-bg-page: #050000;
+  --gg-glass-bg: rgba(24, 4, 4, 0.84);
+  --gg-glass-surface: rgba(42, 8, 8, 0.72);
+  --gg-glass-hover: rgba(68, 12, 12, 0.82);
+  --gg-glass-border: rgba(220, 38, 38, 0.34);
+  --gg-glass-highlight: inset 0 1px 0 0 rgba(239, 68, 68, 0.16);
+  --gg-text-main: #fca5a5;
+  --gg-text-muted: #dc2626;
+  --gg-accent: #ef4444;
+  --gg-accent-strong: #b91c1c;
+  --gg-orb-1: rgba(185, 28, 28, 0.26);
+  --gg-orb-2: rgba(127, 29, 29, 0.22);
+  --gg-orb-3: transparent;
+}
+
+/* ==========================================================================
+   1. Responsive Topbar (ไม่ชนกันบนจอมือถือ 100%)
+   ========================================================================== */
+.gg-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  height: var(--gg-header-height);
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.85rem !important;
+  background: var(--gg-glass-bg) !important;
+  backdrop-filter: var(--gg-backdrop) !important;
+  -webkit-backdrop-filter: var(--gg-backdrop) !important;
+  border-bottom: 1px solid var(--gg-glass-border) !important;
+  box-shadow: var(--gg-glass-highlight) !important;
+  font-family: var(--gg-font-body);
+}
+
+.gg-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.gg-topbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.38rem;
+  flex-shrink: 0;
+}
+
+.gg-menu-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 38px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--gg-glass-border);
+  background: var(--gg-glass-surface);
+  color: var(--gg-text-main);
+  font-family: var(--gg-font-heading);
+  font-size: 0.86rem;
+  font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  box-shadow: var(--gg-glass-highlight);
+}
+.gg-menu-pill:hover {
+  background: var(--gg-glass-hover);
+  border-color: var(--gg-accent);
+}
+
+.gg-brand-title {
+  font-family: var(--gg-font-heading);
+  font-size: clamp(0.95rem, 2.2vw, 1.12rem);
+  font-weight: 600;
+  background: linear-gradient(135deg, var(--gg-text-main) 25%, var(--gg-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* บนจอใหญ่ ให้ชื่อเว็บลอยอยู่กึ่งกลางหน้าจออย่างสมมาตร */
+@media (min-width: 768px) {
+  .gg-brand-center {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: auto;
+  }
+}
+
+/* บนจอมือถือ ยุบปุ่มเมนูเป็นวงกลมและซ่อนปุ่มซ้ำเพื่อความโล่ง */
+@media (max-width: 639px) {
+  .gg-hide-mobile {
+    display: none !important;
+  }
+  #ggSidebarToggleBtn.gg-menu-pill {
+    width: 38px;
+    padding: 0;
+  }
+}
+
+.gg-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--gg-glass-border);
+  background: var(--gg-glass-surface);
+  color: var(--gg-text-main);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.gg-icon-btn:hover {
+  background: var(--gg-glass-hover);
+  border-color: var(--gg-accent);
+}
+
+/* ==========================================================================
+   2. Floating Aurora Glass Sidebar (โปร่งสบาย ไม่แน่น)
+   ========================================================================== */
+.gg-sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 74;
+  background: rgba(2, 6, 23, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+.gg-sidebar-backdrop.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.gg-aurora-sidebar {
+  position: fixed;
+  top: 10px;
+  bottom: 10px;
+  left: 10px;
+  z-index: 75;
+  width: var(--gg-sidebar-width);
+  max-width: calc(100vw - 20px);
+  transform: translate3d(calc(-100% - 24px), 0, 0);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  pointer-events: none;
+}
+.gg-aurora-sidebar.is-open {
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+}
+
+.gg-aurora-surface {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 22px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--gg-glass-bg);
+  backdrop-filter: var(--gg-backdrop);
+  -webkit-backdrop-filter: var(--gg-backdrop);
+  border: 1px solid var(--gg-glass-border);
+  box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight);
+  color: var(--gg-text-main);
+  font-family: var(--gg-font-body);
+}
+
+.gg-aurora-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 12% 10%, var(--gg-orb-1), transparent 52%),
+    radial-gradient(circle at 88% 48%, var(--gg-orb-2), transparent 55%),
+    radial-gradient(circle at 25% 92%, var(--gg-orb-3), transparent 50%);
+}
+
+.gg-sidebar-header,
+.gg-sidebar-body,
+.gg-sidebar-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.gg-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.05rem;
+  border-bottom: 1px solid var(--gg-glass-border);
+}
+
+.gg-sidebar-title {
+  font-family: var(--gg-font-heading);
+  font-size: 0.98rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.gg-sidebar-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-right: 2px;
+  padding: 0.95rem 0.9rem 1.15rem 1rem;
+}
+
+.gg-sidebar-footer {
+  padding: 0.65rem 0.85rem;
+  border-top: 1px solid var(--gg-glass-border);
+  background: rgba(2, 6, 23, 0.18);
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-sidebar-footer {
+  background: rgba(241, 245, 249, 0.68);
+}
+
+html[data-theme="night-vision"] .gg-sidebar-footer {
+  background: rgba(24, 4, 4, 0.72);
+}
+
+.gg-lab-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem;
+}
+
+.gg-lab-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.44rem 0.62rem;
+  border-radius: 11px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--gg-text-muted);
+  text-decoration: none;
+  background: var(--gg-glass-surface);
+  border: 1px solid transparent;
+}
+.gg-lab-link:hover,
+.gg-lab-link[aria-current="page"] {
+  color: var(--gg-text-main);
+  border-color: var(--gg-accent);
+  background: var(--gg-glass-hover);
+}
+
+.gg-glass-card {
+  background: var(--gg-glass-bg);
+  backdrop-filter: var(--gg-backdrop);
+  -webkit-backdrop-filter: var(--gg-backdrop);
+  border: 1px solid var(--gg-glass-border);
+  box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight);
+  border-radius: 20px;
+}
+
+/* โหมด Standalone เดี่ยว (?standalone=1 หรือซ่อนสลับแล็บอัตโนมัติ) */
+html.gg-embed-mode .gg-topbar,
+html.gg-embed-mode .gg-sidebar-footer,
+.gg-sidebar-footer:empty {
+  display: none !important;
+}
+/* ==========================================================================
+   Mobile Landscape Ergonomics (จอเตี้ยแนวนอน เช่น iPhone หมุนขวาง <= 540px)
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root {
+    --gg-header-height: 42px;
+    --gg-sidebar-width: 296px;
+  }
+
+  .gg-menu-pill {
+    height: 32px;
+    padding: 0 0.68rem;
+    font-size: 0.8rem;
+  }
+
+  .gg-icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .gg-aurora-sidebar {
+    top: calc(var(--gg-header-height) + 6px);
+    bottom: 6px;
+    left: 8px;
+  }
+
+  .gg-sidebar-header {
+    padding: 0.5rem 0.85rem;
+  }
+
+  .gg-sidebar-title {
+    font-size: 0.9rem;
+  }
+
+  .gg-sidebar-body {
+    padding: 0.6rem 0.75rem 0.8rem;
+  }
+
+  /* ซ่อนฟุตเตอร์สลับแล็บชั่วคราวในแนวตะแคงเตี้ย เพื่อให้พื้นที่ไถปรับค่ากว้างขึ้น 100px! */
+  .gg-sidebar-footer {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Custom Minimal Glass Scrollbar (แยก WebKit ออกจาก Firefox เพื่อซ่อนลูกศรบน Edge/Chrome)
+   ========================================================================== */
+@supports not selector(::-webkit-scrollbar) {
+  .gg-sidebar-body,
+  .stage-toolbar,
+  .constellation-list,
+  .dialog-body {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.34) transparent;
+  }
+
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-sidebar-body,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .constellation-list,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .dialog-body {
+    scrollbar-color: rgba(71, 85, 105, 0.28) transparent;
+  }
+
+  html[data-theme="night-vision"] .gg-sidebar-body,
+  html[data-theme="night-vision"] .stage-toolbar,
+  html[data-theme="night-vision"] .constellation-list,
+  html[data-theme="night-vision"] .dialog-body {
+    scrollbar-color: rgba(239, 68, 68, 0.38) transparent;
+  }
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .gg-sidebar-body::-webkit-scrollbar,
+  .stage-toolbar::-webkit-scrollbar,
+  .constellation-list::-webkit-scrollbar,
+  .dialog-body::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .gg-sidebar-body::-webkit-scrollbar-button,
+  .stage-toolbar::-webkit-scrollbar-button,
+  .constellation-list::-webkit-scrollbar-button,
+  .dialog-body::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .gg-sidebar-body::-webkit-scrollbar-track,
+  .stage-toolbar::-webkit-scrollbar-track,
+  .constellation-list::-webkit-scrollbar-track,
+  .dialog-body::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 10px 0;
+  }
+
+  .gg-sidebar-body::-webkit-scrollbar-corner,
+  .stage-toolbar::-webkit-scrollbar-corner,
+  .constellation-list::-webkit-scrollbar-corner,
+  .dialog-body::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .gg-sidebar-body::-webkit-scrollbar-thumb,
+  .stage-toolbar::-webkit-scrollbar-thumb,
+  .constellation-list::-webkit-scrollbar-thumb,
+  .dialog-body::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.34);
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+  }
+
+  .gg-sidebar-body::-webkit-scrollbar-thumb:hover,
+  .stage-toolbar::-webkit-scrollbar-thumb:hover,
+  .constellation-list::-webkit-scrollbar-thumb:hover,
+  .dialog-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.56);
+    background-clip: content-box;
+  }
+
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-sidebar-body::-webkit-scrollbar-thumb,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar::-webkit-scrollbar-thumb,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .constellation-list::-webkit-scrollbar-thumb,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .dialog-body::-webkit-scrollbar-thumb {
+    background: rgba(71, 85, 105, 0.28);
+    background-clip: content-box;
+  }
+
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-sidebar-body::-webkit-scrollbar-thumb:hover,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-toolbar::-webkit-scrollbar-thumb:hover,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .constellation-list::-webkit-scrollbar-thumb:hover,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) .dialog-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(71, 85, 105, 0.48);
+    background-clip: content-box;
+  }
+
+  html[data-theme="night-vision"] .gg-sidebar-body::-webkit-scrollbar-thumb,
+  html[data-theme="night-vision"] .stage-toolbar::-webkit-scrollbar-thumb,
+  html[data-theme="night-vision"] .constellation-list::-webkit-scrollbar-thumb,
+  html[data-theme="night-vision"] .dialog-body::-webkit-scrollbar-thumb {
+    background: rgba(239, 68, 68, 0.38);
+    background-clip: content-box;
+  }
+
+  html[data-theme="night-vision"] .gg-sidebar-body::-webkit-scrollbar-thumb:hover,
+  html[data-theme="night-vision"] .stage-toolbar::-webkit-scrollbar-thumb:hover,
+  html[data-theme="night-vision"] .constellation-list::-webkit-scrollbar-thumb:hover,
+  html[data-theme="night-vision"] .dialog-body::-webkit-scrollbar-thumb:hover {
+    background: rgba(248, 113, 113, 0.58);
+    background-clip: content-box;
+  }
+}
+
+/* สลับแสดงไอคอน ดวงอาทิตย์ / พระจันทร์ ตามโหมดปัจจุบันอัตโนมัติ */
+.gg-theme-icon-sun { display: block; }
+.gg-theme-icon-moon { display: none; }
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-theme-icon-sun { display: none; }
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-theme-icon-moon { display: block; }

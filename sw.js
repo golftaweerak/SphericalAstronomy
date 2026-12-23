@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spherical-astronomy-v12';
+﻿const CACHE_NAME = 'spherical-astronomy-v14';
 
 const PRECACHE_URLS = [
   './',
@@ -14,7 +14,9 @@ const PRECACHE_URLS = [
   './js/lessons-quiz.js',
   './js/tooltip.js',
   './js/app.js',
-  './assets/icon.svg'
+  './assets/icon.svg',
+  './share/aurora-shell.css',
+  './share/aurora-sidebar.js'
 ];
 
 function isCodeAsset(pathname) {
@@ -33,7 +35,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key.startsWith('spherical-') && key !== CACHE_NAME)
           .map((oldKey) => caches.delete(oldKey))
       )
     )

@@ -1,4 +1,4 @@
-* {
+﻿* {
   box-sizing: border-box;
 }
 
@@ -23,7 +23,7 @@ body {
   z-index: 30;
 }
 
-:root[data-theme="dark"] .app-header {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .app-header {
   background: rgba(17, 17, 20, 0.86);
 }
 
@@ -126,7 +126,7 @@ body {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-:root[data-theme="dark"] .tab-btn[aria-selected="true"] {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .tab-btn[aria-selected="true"] {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
@@ -333,7 +333,7 @@ body {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-:root[data-theme="dark"] .seg-btn.active {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .seg-btn.active {
   background: #27272f;
   color: #f4f4f5;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
@@ -462,8 +462,8 @@ body {
   box-shadow: 0 0 0 2px rgba(18, 18, 17, 0.08);
 }
 
-:root[data-theme="dark"] .input-control:focus,
-:root[data-theme="dark"] .select-control:focus {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .input-control:focus,
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .select-control:focus {
   border-color: var(--accent-cyan);
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
 }
@@ -687,7 +687,7 @@ input[type="range"]::-moz-range-thumb {
   border-color: rgba(185, 28, 28, 0.35);
 }
 
-:root[data-theme="dark"] .kpi-box.alt-box.below-horizon {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .kpi-box.alt-box.below-horizon {
   border-color: rgba(248, 113, 113, 0.35);
 }
 
@@ -748,13 +748,13 @@ input[type="range"]::-moz-range-thumb {
   border-color: #fecaca;
 }
 
-:root[data-theme="dark"] .status-pill.up {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .status-pill.up {
   background: rgba(16, 185, 129, 0.14);
   color: #6ee7b7;
   border-color: rgba(16, 185, 129, 0.25);
 }
 
-:root[data-theme="dark"] .status-pill.down {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .status-pill.down {
   background: rgba(248, 113, 113, 0.14);
   color: #fca5a5;
   border-color: rgba(248, 113, 113, 0.25);
@@ -799,7 +799,7 @@ input[type="range"]::-moz-range-thumb {
   cursor: pointer;
 }
 
-:root[data-theme="dark"] .chk-label input {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .chk-label input {
   accent-color: var(--accent-cyan);
 }
 
@@ -1358,7 +1358,7 @@ input[type="range"]::-moz-range-thumb {
   color: var(--surface);
 }
 
-:root[data-theme="dark"] .allsky-toolbar .chk-label:has(input:checked) {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .allsky-toolbar .chk-label:has(input:checked) {
   border-color: var(--ink);
   background: var(--ink);
   color: var(--bg);
@@ -1430,7 +1430,7 @@ input[type="range"]::-moz-range-thumb {
   background: var(--surface-subtle);
 }
 
-:root[data-theme="dark"] .planet-mini-card:hover {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .planet-mini-card:hover {
   border-color: var(--accent-cyan);
 }
 
@@ -1828,7 +1828,7 @@ input[type="range"]::-moz-range-thumb {
 
 .lesson-nav-btn:hover { border-color: var(--border-strong); color: var(--ink); }
 .lesson-nav-btn.active { background: var(--ink); border-color: var(--ink); color: var(--surface); }
-:root[data-theme="dark"] .lesson-nav-btn.active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .lesson-nav-btn.active { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 
 .lesson-badge {
   display: inline-block;
@@ -1863,8 +1863,8 @@ input[type="range"]::-moz-range-thumb {
 .quiz-feedback { margin-top: 12px; padding: 10px 13px; border-radius: var(--radius-sm); font-size: 0.83rem; font-weight: 500; border: 1px solid var(--border); }
 .quiz-feedback.correct { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
 .quiz-feedback.wrong { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
-:root[data-theme="dark"] .quiz-feedback.correct { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.3); }
-:root[data-theme="dark"] .quiz-feedback.wrong { background: rgba(248, 113, 113, 0.14); color: #fca5a5; border-color: rgba(248, 113, 113, 0.3); }
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .quiz-feedback.correct { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.3); }
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .quiz-feedback.wrong { background: rgba(248, 113, 113, 0.14); color: #fca5a5; border-color: rgba(248, 113, 113, 0.3); }
 
 .blind-chart-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 @media (min-width: 860px) { .blind-chart-grid { grid-template-columns: minmax(280px, 390px) minmax(0, 1fr); } }
@@ -1975,7 +1975,7 @@ input[type="range"]::-moz-range-thumb {
   line-height: 1;
 }
 
-:root[data-theme="dark"] .layer-count-badge {
+html[data-color-mode="dark"]:not([data-theme="night-vision"]) .layer-count-badge {
   color: #09090b;
 }
 
@@ -2494,7 +2494,7 @@ button.planet-mini-card:focus-visible,
     overflow: hidden;
   }
 
-  :root[data-theme="dark"] .sphere-stage-shell {
+  html[data-color-mode="dark"]:not([data-theme="night-vision"]) .sphere-stage-shell {
     border-color: #2f2f38;
   }
 
@@ -3384,4 +3384,713 @@ button.planet-mini-card:focus-visible,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ==========================================================================
+   GGieSimulations — Aurora Glass Shell Integration (Lab 2: Spherical Astronomy)
+   Supports Dark / Light (Clean Bright White) / Night-Vision Red (#050000)
+   ========================================================================== */
+
+html,
+body {
+  min-height: 100dvh;
+  background-color: var(--gg-bg-page, var(--bg)) !important;
+  background-image:
+    radial-gradient(circle at 14% 12%, var(--gg-orb-1, rgba(56, 189, 248, 0.2)), transparent 46%),
+    radial-gradient(circle at 86% 18%, var(--gg-orb-2, rgba(99, 102, 241, 0.18)), transparent 48%),
+    radial-gradient(circle at 48% 88%, var(--gg-orb-3, rgba(16, 185, 129, 0.1)), transparent 52%) !important;
+  background-attachment: fixed;
+  color: var(--gg-text-main, var(--ink)) !important;
+}
+
+/* Override legacy sidebar layout so Aurora Floating Sidebar owns transform & blur */
+.mobile-quick-bar {
+  display: none !important;
+}
+
+.gg-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.gg-brand-link .brand-title {
+  margin: 0;
+  font-family: var(--gg-font-heading);
+  font-size: clamp(0.92rem, 1.8vw, 1.08rem);
+  font-weight: 600;
+  background: linear-gradient(135deg, var(--gg-text-main) 25%, var(--gg-accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gg-brand-svg {
+  flex-shrink: 0;
+  color: var(--gg-accent);
+}
+
+/* Topbar + Glass Tabs */
+.gg-topbar {
+  gap: 0.65rem;
+}
+
+.gg-topbar .gg-topbar-left {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.gg-topbar .gg-main-tabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--gg-glass-surface);
+  border: 1px solid var(--gg-glass-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.gg-topbar .gg-main-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.gg-topbar .gg-main-tabs .tab-btn {
+  font-family: var(--gg-font-heading);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: var(--gg-text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.gg-topbar .gg-main-tabs .tab-btn:hover {
+  color: var(--gg-text-main);
+}
+
+.gg-topbar .gg-main-tabs .tab-btn[aria-selected="true"] {
+  background: rgba(56, 189, 248, 0.20);
+  color: var(--gg-text-main);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+}
+
+/* Keep topbar icons aligned & readable */
+.gg-topbar .gg-topbar-right {
+  flex: 0 0 auto;
+}
+
+/* Responsive Topbar for tablets & phones (<1100px): clean 2-row glass bar */
+@media (max-width: 1099px), (max-height: 599px) {
+  .gg-topbar {
+    height: auto !important;
+    min-height: var(--gg-header-height);
+    flex-wrap: wrap;
+    padding: 6px 10px !important;
+    row-gap: 6px;
+  }
+
+  .gg-topbar .gg-topbar-left {
+    flex: 1 1 auto;
+  }
+
+  .gg-topbar .gg-main-tabs {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    justify-content: flex-start;
+    padding: 3px;
+  }
+
+  .gg-topbar .gg-main-tabs .tab-btn {
+    flex: 0 0 auto;
+    padding: 5px 11px;
+    font-size: 0.78rem;
+  }
+}
+
+/* Desktop Landscape: push workspace smoothly beside open Aurora Sidebar */
+main.container.gg-workspace-main {
+  max-width: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 16px 20px 32px !important;
+  transition: padding-left 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.converter-grid {
+  display: block !important;
+  width: 100%;
+}
+
+/* Reset legacy sidebar rules so .gg-aurora-sidebar wins on all breakpoints */
+aside#converterSidebar.converter-sidebar.gg-aurora-sidebar {
+  display: block !important;
+  position: fixed !important;
+  top: calc(var(--gg-header-height) + 10px);
+  bottom: 10px;
+  left: 10px;
+  right: auto;
+  z-index: 75;
+  width: var(--gg-sidebar-width) !important;
+  max-width: calc(100vw - 20px) !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  transform: translate3d(calc(-100% - 24px), 0, 0) !important;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  will-change: transform;
+  pointer-events: none;
+}
+
+aside#converterSidebar.converter-sidebar.gg-aurora-sidebar.is-open {
+  transform: translate3d(0, 0, 0) !important;
+  pointer-events: auto;
+}
+
+/* Mobile drawer sits cleanly over topbar with safe spacing */
+@media (max-width: 1099px), (max-height: 599px) {
+  aside#converterSidebar.converter-sidebar.gg-aurora-sidebar {
+    top: 10px !important;
+    bottom: 10px !important;
+    left: 10px !important;
+  }
+
+  main.container.gg-workspace-main {
+    padding: 12px 12px 28px !important;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 600px) {
+  body.gg-sidebar-open main.container.gg-workspace-main {
+    padding-left: calc(var(--gg-sidebar-width) + 28px) !important;
+  }
+}
+
+/* Ensure legacy backdrop class never blocks clicks when hidden */
+#sidebarBackdrop.sidebar-backdrop.gg-sidebar-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 74;
+  background: rgba(2, 6, 23, 0.38);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+#sidebarBackdrop.sidebar-backdrop.gg-sidebar-backdrop.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Embed mode (?embed=1) */
+html.gg-embed-mode aside#converterSidebar.converter-sidebar.gg-aurora-sidebar {
+  top: 10px !important;
+}
+
+/* Cards inside Aurora Sidebar: equal width, zero nested blur */
+#converterSidebar .gg-sidebar-body > .stack {
+  gap: 0.8rem;
+}
+
+#converterSidebar .gg-sidebar-body .card {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.9rem;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.36);
+  border: 1px solid var(--gg-glass-border);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+#converterSidebar .gg-sidebar-body .input-control,
+#converterSidebar .gg-sidebar-body .select-control {
+  background: rgba(15, 23, 42, 0.45);
+  border-color: var(--gg-glass-border);
+  color: var(--gg-text-main);
+}
+
+/* Workspace cards: Frosted glass depth */
+.workspace-panels .card {
+  background: var(--gg-glass-bg);
+  border-color: var(--gg-glass-border);
+  box-shadow: 0 12px 32px -12px rgba(2, 6, 23, 0.45), var(--gg-glass-highlight);
+  border-radius: 18px;
+}
+
+.workspace-panels .kpi-box {
+  background: var(--gg-glass-bg);
+  border-color: var(--gg-glass-border);
+  box-shadow: 0 10px 26px -12px rgba(2, 6, 23, 0.38), var(--gg-glass-highlight);
+  border-radius: 16px;
+}
+
+/* ==========================================================================
+   Light Mode — Clean Bright White Backdrop & High-Contrast Surfaces
+   (Strictly excluded when [data-theme="night-vision"] is active)
+   ========================================================================== */
+html[data-color-mode="light"]:not([data-theme="night-vision"]) body {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-main-tabs {
+  background: rgba(226, 232, 240, 0.85);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-main-tabs .tab-btn {
+  color: #334155;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-main-tabs .tab-btn[aria-selected="true"] {
+  background: #ffffff;
+  color: #0369a1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) #converterSidebar .gg-sidebar-body .card {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(15, 23, 42, 0.11);
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) #converterSidebar .gg-sidebar-body .input-control,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) #converterSidebar .gg-sidebar-body .select-control,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .input-control,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .select-control {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(15, 23, 42, 0.16);
+  color: #0f172a;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .workspace-panels .card,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .workspace-panels .kpi-box {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(15, 23, 42, 0.11);
+  box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .canvas-stage {
+  background: radial-gradient(circle at 50% 45%, #f8fafc 0%, #eef2f6 68%, #e2e8f0 100%) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .sphere-stage-shell {
+  border-color: rgba(15, 23, 42, 0.16) !important;
+  background: #f8fafc !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .sphere-stage-shell > .stage-info-bar,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .sphere-stage-shell > .stage-control-bar,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .inside-compass-bar {
+  background: rgba(241, 245, 249, 0.92) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  color: #0f172a !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-control-bar .canvas-overlay-hint,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-control-hint,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .inside-heading-chip {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #1e293b !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .canvas-dock-btn,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .canvas-rate-pill,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .inside-dir-btn {
+  background: rgba(255, 255, 255, 0.94) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .canvas-dock-btn:hover,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .inside-dir-btn:hover {
+  background: #e2e8f0 !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .canvas-dock-sep {
+  background: rgba(15, 23, 42, 0.18) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .chart-box {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .layers-popover,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) dialog.guide-dialog {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  color: #0f172a !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-tooltip {
+  background: rgba(255, 255, 255, 0.97) !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+  color: #0f172a !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-tooltip::before {
+  background: rgba(255, 255, 255, 0.97) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-tooltip[data-placement="top"]::before {
+  border-right-color: rgba(15, 23, 42, 0.16) !important;
+  border-bottom-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-tooltip[data-placement="bottom"]::before {
+  border-left-color: rgba(15, 23, 42, 0.16) !important;
+  border-top-color: rgba(15, 23, 42, 0.16) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-tooltip-kbd {
+  background: rgba(241, 245, 249, 0.96) !important;
+  border-color: rgba(15, 23, 42, 0.18) !important;
+  color: #334155 !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .app-toast {
+  background: rgba(15, 23, 42, 0.92) !important;
+  color: #f8fafc !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .seg-btn.active {
+  background: #ffffff !important;
+  color: #0369a1 !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12) !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .btn:not(.btn-primary) {
+  color: #0f172a;
+}
+
+/* ==========================================================================
+   Night-Vision Red Mode — Pure Black-Red (#050000), Zero Non-Red Colors
+   ========================================================================== */
+html[data-theme="night-vision"],
+html[data-theme="night-vision"] body {
+  background-color: #050000 !important;
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(185, 28, 28, 0.16), transparent 46%),
+    radial-gradient(circle at 80% 80%, rgba(127, 29, 29, 0.16), transparent 52%) !important;
+  color: #fca5a5 !important;
+  color-scheme: dark;
+}
+
+html[data-theme="night-vision"] .gg-topbar .gg-main-tabs {
+  background: rgba(22, 3, 3, 0.88) !important;
+  border-color: rgba(220, 38, 38, 0.36) !important;
+}
+
+html[data-theme="night-vision"] .gg-topbar .gg-main-tabs .tab-btn {
+  color: #dc2626 !important;
+}
+
+html[data-theme="night-vision"] .gg-topbar .gg-main-tabs .tab-btn[aria-selected="true"] {
+  background: rgba(185, 28, 28, 0.34) !important;
+  color: #fca5a5 !important;
+  box-shadow: inset 0 0 0 1px rgba(239, 68, 68, 0.58) !important;
+}
+
+html[data-theme="night-vision"] #converterSidebar .gg-sidebar-body .card,
+html[data-theme="night-vision"] .workspace-panels .card,
+html[data-theme="night-vision"] .workspace-panels .kpi-box,
+html[data-theme="night-vision"] .celestial-strip,
+html[data-theme="night-vision"] .sph-tri-panel,
+html[data-theme="night-vision"] .twilight-box,
+html[data-theme="night-vision"] .formula-box,
+html[data-theme="night-vision"] .coord-sys-box,
+html[data-theme="night-vision"] .rts-event-card,
+html[data-theme="night-vision"] .planet-mini-card,
+html[data-theme="night-vision"] .quiz-prompt-box,
+html[data-theme="night-vision"] .mc-option-btn,
+html[data-theme="night-vision"] .layers-popover,
+html[data-theme="night-vision"] dialog.guide-dialog {
+  background: rgba(24, 4, 4, 0.86) !important;
+  border-color: rgba(220, 38, 38, 0.34) !important;
+  color: #fca5a5 !important;
+}
+
+html[data-theme="night-vision"] .input-control,
+html[data-theme="night-vision"] .select-control,
+html[data-theme="night-vision"] .btn:not(.btn-primary),
+html[data-theme="night-vision"] .seg-switch,
+html[data-theme="night-vision"] .canvas-dock-btn,
+html[data-theme="night-vision"] .canvas-rate-pill,
+html[data-theme="night-vision"] .inside-dir-btn,
+html[data-theme="night-vision"] .inside-heading-chip,
+html[data-theme="night-vision"] .canvas-overlay-hint,
+html[data-theme="night-vision"] .stage-control-hint {
+  background: rgba(34, 6, 6, 0.88) !important;
+  border-color: rgba(220, 38, 38, 0.38) !important;
+  color: #fca5a5 !important;
+}
+
+html[data-theme="night-vision"] .btn-primary,
+html[data-theme="night-vision"] .seg-btn.active {
+  background: rgba(185, 28, 28, 0.42) !important;
+  border-color: rgba(239, 68, 68, 0.65) !important;
+  color: #fca5a5 !important;
+}
+
+html[data-theme="night-vision"] .canvas-stage,
+html[data-theme="night-vision"] .chart-box,
+html[data-theme="night-vision"] .sphere-stage-shell,
+html[data-theme="night-vision"] .allsky-stage-shell,
+html[data-theme="night-vision"] .allsky-stage {
+  background: #050000 !important;
+  border-color: rgba(220, 38, 38, 0.38) !important;
+}
+
+html[data-theme="night-vision"] .stage-info-bar,
+html[data-theme="night-vision"] .stage-control-bar,
+html[data-theme="night-vision"] .inside-compass-bar {
+  background: rgba(18, 2, 2, 0.92) !important;
+  border-color: rgba(220, 38, 38, 0.34) !important;
+  color: #fca5a5 !important;
+}
+
+html[data-theme="night-vision"] .dot-indicator,
+html[data-theme="night-vision"] .legend-swatch {
+  background: #dc2626 !important;
+}
+
+html[data-theme="night-vision"] .status-pill.up,
+html[data-theme="night-vision"] .status-pill.down {
+  background: rgba(127, 29, 29, 0.36) !important;
+  border-color: rgba(220, 38, 38, 0.45) !important;
+  color: #fca5a5 !important;
+}
+
+html[data-theme="night-vision"] .sun-title,
+html[data-theme="night-vision"] .moon-title,
+html[data-theme="night-vision"] .kpi-main,
+html[data-theme="night-vision"] .kpi-sub,
+html[data-theme="night-vision"] .card-title,
+html[data-theme="night-vision"] .field-label,
+html[data-theme="night-vision"] .field-hint,
+html[data-theme="night-vision"] .legend-item,
+html[data-theme="night-vision"] strong,
+html[data-theme="night-vision"] code,
+html[data-theme="night-vision"] .params-table td,
+html[data-theme="night-vision"] .params-table th,
+html[data-theme="night-vision"] .step-block-math,
+html[data-theme="night-vision"] .formula-code {
+  color: #fca5a5 !important;
+}
+
+html[data-theme="night-vision"] input[type="range"] {
+  accent-color: #ef4444;
+}
+
+html[data-theme="night-vision"] input[type="checkbox"] {
+  accent-color: #ef4444;
+}
+
+html[data-theme="night-vision"] .app-tooltip,
+html[data-theme="night-vision"] .app-toast {
+  background: rgba(28, 4, 4, 0.96) !important;
+  border-color: rgba(239, 68, 68, 0.5) !important;
+  color: #fca5a5 !important;
+}
+
+html[data-theme="night-vision"] .app-tooltip::before {
+  background: rgba(28, 4, 4, 0.96) !important;
+}
+
+html[data-theme="night-vision"] .layer-count-badge {
+  background: #b91c1c !important;
+  color: #fca5a5 !important;
+}
+
+/* ==========================================================================
+   QA Polish Fixes: Mobile Toggle Visibility & Stage Info Bar Contrast
+   ========================================================================== */
+@media (max-width: 1099px), (max-height: 599px) {
+  #sidebarToggleBtn {
+    display: inline-flex !important;
+    width: 38px;
+    padding: 0;
+  }
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar span,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar strong,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar button {
+  color: #0f172a !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-target,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .hud-target-name {
+  color: #92400e !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-sep {
+  color: #64748b !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-close {
+  background: rgba(15, 23, 42, 0.08) !important;
+  border-color: rgba(15, 23, 42, 0.22) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="night-vision"] .stage-info-bar,
+html[data-theme="night-vision"] .stage-info-bar span,
+html[data-theme="night-vision"] .stage-info-bar strong,
+html[data-theme="night-vision"] .stage-info-bar button,
+html[data-theme="night-vision"] .stage-info-bar .stage-info-target,
+html[data-theme="night-vision"] .stage-info-bar .hud-target-name {
+  color: #fca5a5 !important;
+}
+
+html[data-theme="night-vision"] .stage-info-bar .stage-info-close {
+  background: rgba(127, 29, 29, 0.42) !important;
+  border-color: rgba(239, 68, 68, 0.5) !important;
+  color: #fca5a5 !important;
+}
+
+/* ==========================================================================
+   Polish Pass 2: Blind Chart Fit, Info-Bar Contrast, NV Emoji Filter,
+   Clean 6px Scrollbar (No Windows Arrows), Mobile Body Scroll Lock
+   ========================================================================== */
+#blindSkyStage {
+  box-sizing: border-box;
+}
+
+#blindSkyCanvas,
+#allSkyCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Override inline style.color set by app.js on .stage-info-item inside #cornerCoordHud */
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-item,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-item span,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-item strong {
+  color: #0f172a !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-item:nth-child(2),
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-item:nth-child(2) span,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-item:nth-child(2) strong {
+  color: #92400e !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-item:nth-child(3),
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-item:nth-child(3) span {
+  color: #0369a1 !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-sunmoon,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .stage-info-bar .stage-info-sunmoon span {
+  color: #9a3412 !important;
+}
+
+html[data-theme="night-vision"] .stage-info-bar .stage-info-item,
+html[data-theme="night-vision"] .stage-info-bar .stage-info-item span,
+html[data-theme="night-vision"] .stage-info-bar .stage-info-item strong,
+html[data-theme="night-vision"] .stage-info-bar .stage-info-sunmoon,
+html[data-theme="night-vision"] .stage-info-bar .stage-info-sunmoon span {
+  color: #fca5a5 !important;
+}
+
+/* Filter color emojis in Night-Vision Red so no blue/white/yellow/purple leaks out */
+html[data-theme="night-vision"] .gg-sidebar-title,
+html[data-theme="night-vision"] .gg-lab-link,
+html[data-theme="night-vision"] .rts-event-label,
+html[data-theme="night-vision"] .twilight-title,
+html[data-theme="night-vision"] .sun-title,
+html[data-theme="night-vision"] .moon-title,
+html[data-theme="night-vision"] .inside-dir-btn,
+html[data-theme="night-vision"] #gpsBtn,
+html[data-theme="night-vision"] .stage-info-item,
+html[data-theme="night-vision"] #moonPhaseSvg {
+  filter: url(#nightVisionFilter) !important;
+}
+
+/* Keep ONLY .gg-sidebar-body scrollable; suppress legacy scrollbar-width so WebKit 6px arrowless scrollbar renders cleanly */
+aside#converterSidebar.converter-sidebar.gg-aurora-sidebar {
+  overflow: visible !important;
+  scrollbar-width: auto !important;
+}
+
+#converterSidebar .gg-sidebar-body {
+  overflow-y: auto !important;
+  scrollbar-width: auto;
+}
+
+.gg-topbar-left {
+  min-width: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 1099px), (max-height: 599px) {
+  html:has(body.gg-sidebar-open),
+  body.gg-sidebar-open {
+    overflow: hidden !important;
+  }
+
+  #sidebarBackdrop.sidebar-backdrop.gg-sidebar-backdrop.is-visible {
+    touch-action: none;
+  }
+
+  #sidebarToggleBtn {
+    display: inline-flex !important;
+    width: auto;
+    padding: 0 0.72rem;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  #sidebarToggleBtn {
+    width: 38px;
+    padding: 0;
+  }
+}
+
+/* ==========================================================================
+   Final Mobile Overflow & Landscape Pill Fit Polish
+   ========================================================================== */
+html,
+body {
+  overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+@media (max-width: 639px) {
+  aside#converterSidebar.converter-sidebar.gg-aurora-sidebar {
+    left: 8px !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+}
+
+#sidebarToggleBtn {
+  white-space: nowrap;
 }

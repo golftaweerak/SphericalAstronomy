@@ -43,6 +43,29 @@
       (con.lines || []).forEach(([k1, k2]) => { constVertexKeys.add(k1); constVertexKeys.add(k2); });
     });
 
+  function getChartMode() {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      if (document.documentElement.getAttribute('data-theme') === 'night-vision') return 'night-vision';
+      if (document.documentElement.getAttribute('data-color-mode') === 'light') return 'light';
+    }
+    if (state && (state.theme === 'night-vision' || state.theme === 'light')) return state.theme;
+    return 'dark';
+  }
+
+  function applyNightVisionCanvasFilter(ctx, canvas) {
+    if (!canvas || canvas.width === 0 || canvas.height === 0) return;
+    const tmp = document.createElement('canvas');
+    tmp.width = canvas.width;
+    tmp.height = canvas.height;
+    tmp.getContext('2d').drawImage(canvas, 0, 0);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.filter = 'url(#nightVisionFilter)';
+    ctx.drawImage(tmp, 0, 0);
+    ctx.restore();
+  }
+
   function drawAllSkyChart() {
     const canvas = el.allSkyCanvas;
     const rect = canvas.parentElement.getBoundingClientRect();
@@ -61,7 +84,9 @@
     ctx.clearRect(0, 0, size, size);
     last2DHitItems = [];
 
-    const isWhite = state.skyColorMode === 'white';
+    const chartMode = getChartMode();
+    const isNv = chartMode === 'night-vision';
+    const isWhite = !isNv && state.skyColorMode === 'white';
     const cx = size * 0.5;
     const cy = size * 0.5;
     const R_outer = size * 0.480;
@@ -440,11 +465,16 @@
     ctx.stroke();
 
     ctx.restore();
+    if (isNv) {
+      applyNightVisionCanvasFilter(ctx, canvas);
+    }
   }
 
   function renderPlanetCards() {
     el.planetStatusGrid.replaceChildren();
-    const isDark = state.theme === 'dark';
+    const chartMode = getChartMode();
+    const isDark = chartMode === 'dark';
+    const isNv = chartMode === 'night-vision';
     state.planets.forEach((pl) => {
       const card = document.createElement('button');
       card.type = 'button';
@@ -457,7 +487,7 @@
       const head = document.createElement('div');
       head.className = 'planet-mini-head';
       const titleSpan = document.createElement('span');
-      titleSpan.style.color = isDark ? pl.color : (pl.lightColor || 'var(--ink)');
+      titleSpan.style.color = isNv ? '#fca5a5' : (isDark ? pl.color : (pl.lightColor || 'var(--ink)'));
       titleSpan.textContent = `${pl.sym} ${pl.name}`;
 
       const statusSpan = document.createElement('span');
@@ -516,9 +546,14 @@
     }
 
     const ctx = canvas.getContext('2d');
+    const chartMode = getChartMode();
+    const isLight = chartMode === 'light';
+    const isNv = chartMode === 'night-vision';
+
     ctx.save();
     ctx.scale(bw / w, bh / h);
-    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = isNv ? '#060000' : (isLight ? '#ffffff' : '#090c12');
+    ctx.fillRect(0, 0, w, h);
 
     const padL = 44, padR = 18, padT = 18, padB = 28;
     const pw = w - padL - padR;
@@ -529,11 +564,15 @@
 
     // Above-horizon sky tint
     const yZero = yOfAlt(0);
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+    ctx.fillStyle = isNv
+      ? 'rgba(185, 28, 28, 0.14)'
+      : (isLight ? 'rgba(16, 185, 129, 0.10)' : 'rgba(16, 185, 129, 0.08)');
     ctx.fillRect(padL, padT, pw, yZero - padT);
 
     // Grid lines
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.strokeStyle = isNv
+      ? 'rgba(220, 38, 38, 0.22)'
+      : (isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(148, 163, 184, 0.16)');
     ctx.lineWidth = 1;
     [-60, -30, 0, 30, 60].forEach((a) => {
       const y = yOfAlt(a);
@@ -541,7 +580,9 @@
       ctx.moveTo(padL, y);
       ctx.lineTo(padL + pw, y);
       ctx.stroke();
-      ctx.fillStyle = a === 0 ? '#34d399' : '#94a3b8';
+      ctx.fillStyle = a === 0
+        ? (isNv ? '#ef4444' : (isLight ? '#047857' : '#34d399'))
+        : (isNv ? '#dc2626' : (isLight ? '#475569' : '#94a3b8'));
       ctx.font = '600 11px monospace';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
@@ -549,7 +590,7 @@
     });
 
     // Horizon bold line
-    ctx.strokeStyle = '#10b981';
+    ctx.strokeStyle = isNv ? '#ef4444' : (isLight ? '#047857' : '#10b981');
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(padL, yZero);
@@ -558,12 +599,14 @@
 
     [0, 3, 6, 9, 12, 15, 18, 21, 24].forEach((hr) => {
       const x = xOfHr(hr);
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.strokeStyle = isNv
+        ? 'rgba(220, 38, 38, 0.16)'
+        : (isLight ? 'rgba(15, 23, 42, 0.09)' : 'rgba(148, 163, 184, 0.12)');
       ctx.beginPath();
       ctx.moveTo(x, padT);
       ctx.lineTo(x, padT + ph);
       ctx.stroke();
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = isNv ? '#dc2626' : (isLight ? '#475569' : '#94a3b8');
       ctx.font = '600 11px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
@@ -578,7 +621,7 @@
       if (idx === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = isNv ? '#fca5a5' : (isLight ? '#0284c7' : '#38bdf8');
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
@@ -594,7 +637,9 @@
     const xNow = xOfHr(curHr);
     const yNow = yOfAlt(state.altDeg);
 
-    ctx.strokeStyle = 'rgba(253, 224, 71, 0.6)';
+    ctx.strokeStyle = isNv
+      ? 'rgba(239, 68, 68, 0.7)'
+      : (isLight ? 'rgba(180, 83, 9, 0.65)' : 'rgba(253, 224, 71, 0.6)');
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
     ctx.moveTo(xNow, padT);
@@ -604,9 +649,11 @@
 
     ctx.beginPath();
     ctx.arc(xNow, yNow, 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = state.altDeg >= 0 ? '#fde047' : '#f87171';
+    ctx.fillStyle = isNv
+      ? (state.altDeg >= 0 ? '#fca5a5' : '#991b1b')
+      : (state.altDeg >= 0 ? (isLight ? '#d97706' : '#fde047') : '#dc2626');
     ctx.fill();
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = isNv ? '#050000' : (isLight ? '#0f172a' : '#ffffff');
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
@@ -628,9 +675,14 @@
     }
 
     const ctx = canvas.getContext('2d');
+    const chartMode = getChartMode();
+    const isLight = chartMode === 'light';
+    const isNv = chartMode === 'night-vision';
+
     ctx.save();
     ctx.scale(bw / w, bh / h);
-    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = isNv ? '#060000' : (isLight ? '#ffffff' : '#090c12');
+    ctx.fillRect(0, 0, w, h);
 
     const partsDate = (state.dateStr || '2025-01-15').split('-').map(Number);
     const Y = partsDate[0] || 2025;
@@ -666,7 +718,9 @@
     const yOfDec = (dec) => padT + ((decHi - dec) / (decHi - decLo)) * ph;
 
     // Horizontal declination grid lines
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.strokeStyle = isNv
+      ? 'rgba(220, 38, 38, 0.22)'
+      : (isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(148, 163, 184, 0.16)');
     ctx.lineWidth = 1;
     [-20, -10, 0, 10, 20].forEach((dVal) => {
       const y = yOfDec(dVal);
@@ -675,7 +729,9 @@
       ctx.lineTo(padL + pw, y);
       ctx.stroke();
 
-      ctx.fillStyle = dVal === 0 ? '#10b981' : '#94a3b8';
+      ctx.fillStyle = dVal === 0
+        ? (isNv ? '#ef4444' : (isLight ? '#047857' : '#10b981'))
+        : (isNv ? '#dc2626' : (isLight ? '#475569' : '#94a3b8'));
       ctx.font = '600 11px monospace';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
@@ -684,7 +740,9 @@
 
     // Celestial Equator (Declination = 0)
     const yZeroDec = yOfDec(0);
-    ctx.strokeStyle = 'rgba(16, 185, 129, 0.38)';
+    ctx.strokeStyle = isNv
+      ? 'rgba(239, 68, 68, 0.45)'
+      : (isLight ? 'rgba(4, 120, 87, 0.42)' : 'rgba(16, 185, 129, 0.38)');
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.moveTo(padL, yZeroDec);
@@ -694,14 +752,16 @@
     // Vertical Equation of Time grid lines
     [-15, -10, -5, 0, 5, 10, 15].forEach((eVal) => {
       const x = xOfEot(eVal);
-      ctx.strokeStyle = eVal === 0 ? 'rgba(148, 163, 184, 0.34)' : 'rgba(148, 163, 184, 0.13)';
+      ctx.strokeStyle = eVal === 0
+        ? (isNv ? 'rgba(239, 68, 68, 0.42)' : (isLight ? 'rgba(15, 23, 42, 0.28)' : 'rgba(148, 163, 184, 0.34)'))
+        : (isNv ? 'rgba(220, 38, 38, 0.16)' : (isLight ? 'rgba(15, 23, 42, 0.09)' : 'rgba(148, 163, 184, 0.13)'));
       ctx.lineWidth = eVal === 0 ? 1.2 : 1;
       ctx.beginPath();
       ctx.moveTo(x, padT);
       ctx.lineTo(x, padT + ph);
       ctx.stroke();
 
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = isNv ? '#dc2626' : (isLight ? '#475569' : '#94a3b8');
       ctx.font = '600 11px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
@@ -709,7 +769,7 @@
     });
 
     // Axis Titles
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = isNv ? '#fca5a5' : (isLight ? '#1e293b' : '#cbd5e1');
     ctx.font = '600 11px "Sarabun", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
@@ -731,7 +791,7 @@
       if (idx === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = '#fb923c';
+    ctx.strokeStyle = isNv ? '#ef4444' : (isLight ? '#c2410c' : '#fb923c');
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
@@ -789,10 +849,10 @@
 
     ctx.beginPath();
     ctx.arc(sx, sy, 6.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#fef08a';
+    ctx.fillStyle = isNv ? '#fca5a5' : (isLight ? '#fbbf24' : '#fef08a');
     ctx.fill();
     ctx.lineWidth = 2.2;
-    ctx.strokeStyle = '#f97316';
+    ctx.strokeStyle = isNv ? '#dc2626' : (isLight ? '#b45309' : '#f97316');
     ctx.stroke();
 
     drawLabelPill(
@@ -805,6 +865,9 @@
     );
 
     ctx.restore();
+    if (isNv) {
+      applyNightVisionCanvasFilter(ctx, canvas);
+    }
   }
 
 

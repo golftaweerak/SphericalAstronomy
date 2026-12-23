@@ -1,101 +1,118 @@
-<!doctype html>
-<html lang="th">
+﻿<!doctype html>
+<html lang="th" data-color-mode="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#09090b">
-  <title>โปรแกรมแปลงพิกัดศูนย์สูตรฟ้าเป็นพิกัดขอบฟ้า &amp; ทรงกลมท้องฟ้า 3 มิติ</title>
+  <meta name="theme-color" content="#060b19">
+  <title>ทรงกลมท้องฟ้า 3 มิติ — พิกัดดาราศาสตร์ &amp; แผนที่ฟ้า</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=12">
-  <link rel="stylesheet" href="./styles/main.css?v=12">
+  <link rel="stylesheet" href="./styles/tokens.css?v=14">
+  <link rel="stylesheet" href="./styles/main.css?v=14">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=3">
 </head>
 <body>
+  <!-- Red-only luminance color matrix for Night Vision mode -->
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;">
+    <defs>
+      <filter id="nightVisionFilter" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="0.30 0.59 0.11 0 0
+                  0.00 0.00 0.00 0 0
+                  0.00 0.00 0.00 0 0
+                  0.00 0.00 0.00 1 0" />
+      </filter>
+    </defs>
+  </svg>
 
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="header-left">
-        <button type="button" class="btn" id="sidebarToggleBtn" aria-expanded="true" aria-controls="converterSidebar" title="ซ่อน/แสดงแถบตั้งค่าพิกัดด้านซ้าย" style="padding: 7px 10px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-            <path d="M9 3v18"></path>
-          </svg>
-          <span id="sidebarToggleText">แถบตั้งค่า</span>
-        </button>
+  <header class="app-header gg-topbar">
+    <div class="gg-topbar-left">
+      <button type="button" id="sidebarToggleBtn" class="gg-menu-pill" aria-expanded="true" aria-controls="converterSidebar" title="ซ่อน/แสดงแถบตั้งค่าพิกัดด้านซ้าย">
+        <span>☰</span>
+        <span id="sidebarToggleText" class="gg-hide-mobile">ตั้งค่า</span>
+      </button>
 
-        <div class="brand-group">
-          <div class="brand-icon" aria-hidden="true">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"></circle>
-              <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse>
-              <path d="M12 3v18"></path>
-              <circle cx="16.5" cy="7.5" r="1.6" fill="#fbbf24" stroke="none"></circle>
-            </svg>
-          </div>
-          <div>
-            <h1 class="brand-title">แปลงพิกัดศูนย์สูตรฟ้าเป็นพิกัดขอบฟ้า</h1>
-            <p class="brand-subtitle">Equatorial → Horizontal • ทรงกลมท้องฟ้า 3 มิติ • ดวงอาทิตย์ ดวงจันทร์ &amp; เวลาขึ้น-ตก</p>
-          </div>
-        </div>
-      </div>
+      <a href="./" class="gg-brand-title gg-brand-link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gg-brand-svg">
+          <circle cx="12" cy="12" r="9"></circle>
+          <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse>
+          <path d="M12 3v18"></path>
+          <circle cx="16.5" cy="7.5" r="1.6" fill="currentColor" stroke="none"></circle>
+        </svg>
+        <span class="brand-title">ทรงกลมท้องฟ้า 3 มิติ</span>
+      </a>
+    </div>
 
-      <div class="header-actions">
-        <nav class="main-tabs" role="tablist" aria-label="เมนูหลัก">
-          <button type="button" class="tab-btn" role="tab" id="tabBtnGui" aria-selected="true" aria-controls="panelGui">
-            ทรงกลม 3 มิติ
-          </button>
-          <button type="button" class="tab-btn" role="tab" id="tabBtnAllSky" aria-selected="false" aria-controls="panelAllSky">
-            แผนที่ดาว 2 มิติ
-          </button>
-          <button type="button" class="tab-btn" role="tab" id="tabBtnAnalysis" aria-selected="false" aria-controls="panelAnalysis">
-            เวลา &amp; วงโคจร
-          </button>
-          <button type="button" class="tab-btn" role="tab" id="tabBtnLessons" aria-selected="false" aria-controls="panelLessons">
-            บทเรียนโต้ตอบ
-          </button>
-          <button type="button" class="tab-btn" role="tab" id="tabBtnPractice" aria-selected="false" aria-controls="panelPractice">
-            แบบฝึกหัด
-          </button>
-        </nav>
+    <nav class="main-tabs gg-main-tabs" role="tablist" aria-label="เมนูหลัก">
+      <button type="button" class="tab-btn" role="tab" id="tabBtnGui" aria-selected="true" aria-controls="panelGui">
+        ทรงกลม 3 มิติ
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnAllSky" aria-selected="false" aria-controls="panelAllSky">
+        แผนที่ดาว 2 มิติ
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnAnalysis" aria-selected="false" aria-controls="panelAnalysis">
+        เวลา &amp; วงโคจร
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnLessons" aria-selected="false" aria-controls="panelLessons">
+        บทเรียนโต้ตอบ
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnPractice" aria-selected="false" aria-controls="panelPractice">
+        แบบฝึกหัด
+      </button>
+    </nav>
 
-        <div class="header-util-group">
-          <button type="button" class="btn btn-icon-compact" id="shareLinkBtn" aria-label="คัดลอกลิงก์พิกัดและเวลาปัจจุบัน" data-tooltip="คัดลอกลิงก์พิกัดและเวลาปัจจุบัน (ใช้แนบใบงาน/QR)" data-tooltip-pos="bottom">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="18" cy="5" r="3"></circle>
-              <circle cx="6" cy="12" r="3"></circle>
-              <circle cx="18" cy="19" r="3"></circle>
-              <path d="m8.59 13.51 6.83 3.98m-.01-10.98-6.82 3.98"></path>
-            </svg>
-            <span class="btn-label-hide-md">แชร์ลิงก์</span>
-          </button>
+    <div class="gg-topbar-right header-actions">
+      <button type="button" id="nightVisionBtn" class="gg-icon-btn btn-toggle" aria-pressed="false" aria-label="โหมดไฟฉายสีแดง" data-tooltip="โหมดไฟฉายสีแดง" data-tooltip-pos="bottom">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </button>
 
-          <button type="button" class="btn btn-icon-compact" id="themeToggleBtn" aria-pressed="false" aria-label="สลับโหมดมืด / โหมดสว่าง" data-tooltip="สลับโหมดมืด / โหมดสว่าง" data-tooltip-pos="bottom">
-            <span id="themeToggleIcon" aria-hidden="true">🌙</span>
-            <span id="themeToggleLabel" class="btn-label-hide-md">โหมดมืด</span>
-          </button>
+      <button type="button" id="ggColorModeBtn" class="gg-icon-btn" aria-label="สลับโหมดสว่างหรือมืด" data-tooltip="สลับโหมดสว่าง/มืด" data-tooltip-pos="bottom">
+        <svg class="gg-theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="gg-theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
 
-          <button type="button" class="btn btn-icon-compact" id="openGuideBtn" aria-label="เปิดคู่มือวิธีใช้งาน" data-tooltip="เปิดคู่มือวิธีใช้งาน &amp; คีย์ลัด" data-tooltip-pos="bottom">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-              <path d="M12 17h.01"></path>
-            </svg>
-            <span class="btn-label-hide-md">วิธีใช้</span>
-          </button>
-        </div>
-      </div>
+      <!-- Hidden compatibility shim preserving original IDs referenced by app.js -->
+      <button type="button" id="themeToggleBtn" hidden aria-hidden="true" tabindex="-1">
+        <span id="themeToggleIcon"></span>
+        <span id="themeToggleLabel"></span>
+      </button>
+
+      <button type="button" class="gg-icon-btn" id="shareLinkBtn" aria-label="คัดลอกลิงก์พิกัดและเวลาปัจจุบัน" data-tooltip="คัดลอกลิงก์พิกัดและเวลาปัจจุบัน (ใช้แนบใบงาน/QR)" data-tooltip-pos="bottom">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <path d="m8.59 13.51 6.83 3.98m-.01-10.98-6.82 3.98"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="gg-menu-pill" id="openGuideBtn" aria-label="เปิดคู่มือวิธีใช้งาน" data-tooltip="เปิดคู่มือวิธีใช้งาน &amp; คีย์ลัด" data-tooltip-pos="bottom">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <path d="M12 17h.01"></path>
+        </svg>
+        <span class="gg-hide-mobile">วิธีใช้</span>
+      </button>
     </div>
   </header>
 
-  <main class="container">
-    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <main class="container gg-workspace-main">
+    <div class="sidebar-backdrop gg-sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <div class="mobile-quick-bar">
+    <div class="mobile-quick-bar" aria-hidden="true">
       <button type="button" class="btn" id="mobileOpenSidebarBtn" style="padding: 7px 12px;">
         ⚙ ตั้งค่าพิกัด เมือง &amp; เวลา
       </button>
@@ -104,13 +121,16 @@
 
     <div class="converter-grid">
       <!-- SHARED LEFT SIDEBAR: EQUATORIAL, OBSERVER LOCATION, TIME & REFRACTION -->
-      <aside class="converter-sidebar" id="converterSidebar" aria-label="แถบตั้งค่าพิกัดและเวลา">
-        <div class="sidebar-drawer-header">
-          <strong style="font-size: 0.95rem;">ตั้งค่าพิกัด เมือง &amp; เวลา</strong>
-          <button type="button" class="btn" id="sidebarCloseBtn" style="padding: 5px 10px; font-size: 0.8rem;">✕ ปิดแถบ</button>
-        </div>
+      <aside class="converter-sidebar gg-aurora-sidebar" id="converterSidebar" aria-label="แถบตั้งค่าพิกัดและเวลา">
+        <div class="gg-aurora-surface">
+          <div class="gg-aurora-glow" aria-hidden="true"></div>
+          <div class="gg-sidebar-header">
+            <h2 class="gg-sidebar-title">⚙️ ตั้งค่าพิกัด เมือง &amp; เวลา</h2>
+            <button type="button" id="sidebarCloseBtn" class="gg-icon-btn" style="width:34px;height:34px;" aria-label="พับเก็บแถบตั้งค่า">✕</button>
+          </div>
 
-        <div class="stack">
+          <div class="gg-sidebar-body">
+            <div class="stack">
           <!-- Card 1: Target Object & Coordinate Direction (Equatorial <-> Horizontal) -->
           <div class="card">
             <div class="card-header">
@@ -137,7 +157,7 @@
                 <span class="quick-search-icon" aria-hidden="true">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
                 </span>
-                <input type="text" id="quickSkySearchInput" class="input-control no-unit quick-search-input" placeholder="ค้นหาดาว ดาวเคราะห์ หรือ 88 กลุ่มดาว..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quickSkySearchDropdown" aria-label="ค้นหาชื่อดาวหรือกลุ่มดาว">
+                <input type="text" id="quickSkySearchInput" class="input-control no-unit quick-search-input" placeholder="ค้นหาดาว ดาวเคราะห์ หรือกลุ่มดาว..." autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quickSkySearchDropdown" aria-label="ค้นหาชื่อดาวหรือกลุ่มดาว">
                 <button type="button" id="quickSkySearchClearBtn" class="quick-search-clear hidden" aria-label="ล้างคำค้นหา">✕</button>
                 <div id="quickSkySearchDropdown" class="quick-search-dropdown hidden" role="listbox" aria-label="ผลการค้นหาวัตถุท้องฟ้า"></div>
               </div>
@@ -438,6 +458,9 @@
             </div>
 
           </div>
+          </div>
+
+          <div id="ggLabSwitcherSlot" class="gg-sidebar-footer"></div>
         </div>
       </aside>
 
@@ -493,7 +516,7 @@
                 <div class="sphere-toolbar-row">
                   <div class="sphere-toolbar-main">
                     <h2 class="card-title" style="margin:0;">
-                      ทรงกลมท้องฟ้า<span class="title-short-hide-xs">จำลอง</span> 3 มิติ<span class="title-sub-hide-sm"> (Interactive Celestial Sphere)</span>
+                      <span>ทรงกลมท้องฟ้า<span class="title-short-hide-xs">จำลอง</span> 3 มิติ<span class="title-sub-hide-sm"> (Interactive Celestial Sphere)</span></span>
                     </h2>
                     <div class="seg-switch sphere-view-switch" id="sphereViewModeSwitch" role="group" aria-label="สลับมุมมองทรงกลมท้องฟ้า 3 มิติ">
                       <button type="button" class="seg-btn active" id="viewModeOutsideBtn" aria-pressed="true" data-tooltip="มองทรงกลมท้องฟ้าจากภายนอก">ภายนอก</button>
@@ -1483,13 +1506,81 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
   </div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-  <script defer src="./js/math-render.js?v=12"></script>
-  <script defer src="./js/catalogs.js?v=12"></script>
-  <script defer src="./js/astronomy.js?v=12"></script>
-  <script defer src="./js/sphere3d.js?v=12"></script>
-  <script defer src="./js/charts.js?v=12"></script>
-  <script defer src="./js/lessons-quiz.js?v=12"></script>
-  <script defer src="./js/tooltip.js?v=12"></script>
-  <script defer src="./js/app.js?v=12"></script>
+  <script defer src="./js/math-render.js?v=14"></script>
+  <script defer src="./js/catalogs.js?v=14"></script>
+  <script defer src="./js/astronomy.js?v=14"></script>
+  <script defer src="./js/sphere3d.js?v=14"></script>
+  <script defer src="./js/charts.js?v=14"></script>
+  <script defer src="./js/lessons-quiz.js?v=14"></script>
+  <script defer src="./js/tooltip.js?v=14"></script>
+  <script defer src="./js/app.js?v=14"></script>
+
+  <script type="module">
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js';
+
+    const root = document.documentElement;
+    const nvBtn = document.getElementById('nightVisionBtn');
+    const colorBtn = document.getElementById('ggColorModeBtn');
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+    function syncThemeColorMeta() {
+      if (!themeMeta) return;
+      if (root.getAttribute('data-theme') === 'night-vision') {
+        themeMeta.setAttribute('content', '#050000');
+      } else if (root.getAttribute('data-color-mode') === 'light') {
+        themeMeta.setAttribute('content', '#f8fafc');
+      } else {
+        themeMeta.setAttribute('content', '#060b19');
+      }
+    }
+
+    // Restore saved Night-Vision state before sidebar init
+    try {
+      if (localStorage.getItem('gg_night_vision') === '1') {
+        root.setAttribute('data-theme', 'night-vision');
+      }
+    } catch (_e) {}
+
+    const sidebarCtrl = initAuroraSidebar({
+      sidebarId: 'converterSidebar',
+      toggleBtnId: 'sidebarToggleBtn',
+      closeBtnId: 'sidebarCloseBtn',
+      backdropId: 'sidebarBackdrop',
+      defaultOpenDesktop: true,
+      edgeSwipePx: 24,
+      currentLab: 'spherical'
+    });
+    window.__ggSidebarCtrl = sidebarCtrl;
+
+    function syncNvBtnUI() {
+      const isNv = root.getAttribute('data-theme') === 'night-vision';
+      if (nvBtn) nvBtn.setAttribute('aria-pressed', String(isNv));
+      syncThemeColorMeta();
+    }
+    syncNvBtnUI();
+
+    nvBtn?.addEventListener('click', () => {
+      const nextNv = root.getAttribute('data-theme') !== 'night-vision';
+      if (nextNv) {
+        root.setAttribute('data-theme', 'night-vision');
+      } else {
+        root.removeAttribute('data-theme');
+      }
+      try { localStorage.setItem('gg_night_vision', nextNv ? '1' : '0'); } catch (_e) {}
+      syncNvBtnUI();
+    });
+
+    colorBtn?.addEventListener('click', () => {
+      toggleColorMode();
+      try { localStorage.setItem('gg_night_vision', '0'); } catch (_e) {}
+      syncNvBtnUI();
+    });
+
+    document.getElementById('converterSidebar')?.addEventListener('transitionend', (e) => {
+      if (e.propertyName === 'transform') {
+        window.dispatchEvent(new Event('resize'));
+      }
+    });
+  </script>
 </body>
 </html>

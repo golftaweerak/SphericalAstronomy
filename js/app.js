@@ -1957,48 +1957,132 @@
   // ==========================================================
   // Theme, Sidebar & Tab Switching
   // ==========================================================
-  function applyTheme(themeName) {
-    state.theme = themeName === 'dark' ? 'dark' : 'light';
-    const isDark = state.theme === 'dark';
-    if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
-    else document.documentElement.removeAttribute('data-theme');
-    el.themeToggleBtn.setAttribute('aria-pressed', String(isDark));
-    el.themeToggleIcon.textContent = isDark ? '☀️' : '🌙';
-    el.themeToggleLabel.textContent = isDark ? 'โหมดสว่าง' : 'โหมดมืด';
+  function getVisualMode() {
+    const rootEl = document.documentElement;
+    if (rootEl.getAttribute('data-theme') === 'night-vision') return 'night-vision';
+    if (rootEl.getAttribute('data-color-mode') === 'light') return 'light';
+    return 'dark';
   }
 
-  try {
-    const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
-    if (savedTheme === 'dark' || savedTheme === 'light') applyTheme(savedTheme);
-  } catch (_e) {}
+  let savedSkyColorMode = state.skyColorMode || 'dark';
 
-  el.themeToggleBtn.addEventListener('click', () => {
-    const nextTheme = state.theme === 'dark' ? 'light' : 'dark';
-    applyTheme(nextTheme);
-    try { localStorage.setItem(STORAGE_KEY_THEME, nextTheme); } catch (_e) {}
-    renderOutputs();
+  function syncMoonPhaseSvgPalette(mode) {
+    const svg = document.getElementById('moonPhaseSvg');
+    if (!svg) return;
+    const baseCircle = svg.querySelector('circle');
+    if (mode === 'night-vision') {
+      if (baseCircle) {
+        baseCircle.setAttribute('fill', '#1c0303');
+        baseCircle.setAttribute('stroke', '#991b1b');
+      }
+      if (el.moonLitPath) el.moonLitPath.setAttribute('fill', '#dc2626');
+    } else if (mode === 'light') {
+      if (baseCircle) {
+        baseCircle.setAttribute('fill', '#cbd5e1');
+        baseCircle.setAttribute('stroke', '#475569');
+      }
+      if (el.moonLitPath) el.moonLitPath.setAttribute('fill', '#fef9c3');
+    } else {
+      if (baseCircle) {
+        baseCircle.setAttribute('fill', '#1e293b');
+        baseCircle.setAttribute('stroke', '#475569');
+      }
+      if (el.moonLitPath) el.moonLitPath.setAttribute('fill', '#f8fafc');
+    }
+  }
+
+  function applyTheme(themeName) {
+    const isDark = themeName === 'dark';
+    const rootEl = document.documentElement;
+    if (rootEl.getAttribute('data-theme') !== 'night-vision') {
+      rootEl.setAttribute('data-color-mode', isDark ? 'dark' : 'light');
+    }
+    state.theme = getVisualMode();
+    if (el.themeToggleBtn) {
+      el.themeToggleBtn.setAttribute('aria-pressed', String(isDark));
+    }
+    if (el.themeToggleIcon) el.themeToggleIcon.textContent = isDark ? '☀️' : '🌙';
+    if (el.themeToggleLabel) el.themeToggleLabel.textContent = isDark ? 'โหมดสว่าง' : 'โหมดมืด';
+    syncMoonPhaseSvgPalette(state.theme);
+  }
+
+  // Sync initial visual mode from Aurora Shell (data-color-mode / data-theme="night-vision")
+  state.theme = getVisualMode();
+  if (state.theme === 'light') {
+    state.skyColorMode = 'white';
+    savedSkyColorMode = 'white';
+    el.skyModeDarkBtn?.classList.remove('active');
+    el.skyModeWhiteBtn?.classList.add('active');
+    el.allSkyCanvas?.parentElement?.classList.add('white-mode');
+    el.allSkyStageShell?.classList.add('white-mode');
+  }
+  syncMoonPhaseSvgPalette(state.theme);
+
+  if (el.themeToggleBtn) {
+    el.themeToggleBtn.addEventListener('click', () => {
+      const nextTheme = getVisualMode() === 'dark' ? 'light' : 'dark';
+      document.documentElement.removeAttribute('data-theme');
+      document.documentElement.setAttribute('data-color-mode', nextTheme);
+      try { localStorage.setItem('gg_color_mode', nextTheme); localStorage.setItem(STORAGE_KEY_THEME, nextTheme); } catch (_e) {}
+    });
+  }
+
+  // Watch data-color-mode & data-theme changes from Aurora Shell buttons
+  const themeObserver = new MutationObserver(() => {
+    const prevMode = state.theme;
+    const nextMode = getVisualMode();
+    if (prevMode === nextMode) return;
+    state.theme = nextMode;
+
+    if (nextMode === 'night-vision') {
+      savedSkyColorMode = state.skyColorMode;
+      el.allSkyCanvas?.parentElement?.classList.remove('white-mode');
+      el.allSkyStageShell?.classList.remove('white-mode');
+    } else if (prevMode === 'night-vision') {
+      const targetSky = nextMode === 'light' ? 'white' : 'dark';
+      state.skyColorMode = savedSkyColorMode || targetSky;
+      const isW = state.skyColorMode === 'white';
+      el.skyModeDarkBtn?.classList.toggle('active', !isW);
+      el.skyModeWhiteBtn?.classList.toggle('active', isW);
+      el.allSkyCanvas?.parentElement?.classList.toggle('white-mode', isW);
+      el.allSkyStageShell?.classList.toggle('white-mode', isW);
+    } else {
+      const isW = nextMode === 'light';
+      state.skyColorMode = isW ? 'white' : 'dark';
+      savedSkyColorMode = state.skyColorMode;
+      el.skyModeDarkBtn?.classList.toggle('active', !isW);
+      el.skyModeWhiteBtn?.classList.toggle('active', isW);
+      el.allSkyCanvas?.parentElement?.classList.toggle('white-mode', isW);
+      el.allSkyStageShell?.classList.toggle('white-mode', isW);
+    }
+
+    syncMoonPhaseSvgPalette(nextMode);
+    if (el.themeToggleBtn) {
+      el.themeToggleBtn.setAttribute('aria-pressed', String(nextMode === 'dark'));
+    }
+    requestAnimationFrame(() => renderOutputs());
+  });
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-color-mode', 'data-theme']
   });
 
   function closeMobileSidebar() {
     document.body.classList.remove('mobile-sidebar-open');
+    const isDesktop = window.matchMedia('(min-width: 1100px) and (min-height: 600px)').matches;
+    if (!isDesktop && window.__ggSidebarCtrl) {
+      window.__ggSidebarCtrl.setOpen(false);
+    }
     if (el.mobileOpenSidebarBtn) el.mobileOpenSidebarBtn.setAttribute('aria-expanded', 'false');
   }
 
-  function toggleSidebar() {
-    const isMobile = window.matchMedia('(max-width: 1023px)').matches;
-    if (isMobile) {
-      document.body.classList.toggle('mobile-sidebar-open');
-    } else {
-      const collapsed = document.body.classList.toggle('sidebar-collapsed');
-      el.sidebarToggleBtn.setAttribute('aria-expanded', String(!collapsed));
-      requestAnimationFrame(() => renderOutputs());
-    }
+  // Sidebar open/close/backdrop events are managed by share/aurora-sidebar.js (no duplicate listeners)
+  if (el.mobileOpenSidebarBtn) {
+    el.mobileOpenSidebarBtn.addEventListener('click', () => {
+      window.__ggSidebarCtrl?.setOpen(true);
+      el.mobileOpenSidebarBtn.setAttribute('aria-expanded', 'true');
+    });
   }
-
-  el.sidebarToggleBtn.addEventListener('click', toggleSidebar);
-  el.mobileOpenSidebarBtn.addEventListener('click', () => { document.body.classList.add('mobile-sidebar-open'); el.mobileOpenSidebarBtn.setAttribute('aria-expanded', 'true'); });
-  el.sidebarCloseBtn.addEventListener('click', closeMobileSidebar);
-  el.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
 
   function switchTab(which) {
     state.activeTab = which;

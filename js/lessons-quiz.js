@@ -655,26 +655,31 @@
   function drawBlindSkyChart() {
     if (!activeBlindScenario) return;
     const canvas = el.blindSkyCanvas;
-    const rect = el.blindSkyStage.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
+    const stageRect = el.blindSkyStage.getBoundingClientRect();
+    const w = el.blindSkyStage.clientWidth || Math.round(stageRect.width);
+    const h = el.blindSkyStage.clientHeight || Math.round(stageRect.height);
+    if (w <= 0 || h <= 0) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = Math.round(Math.min(rect.width, rect.height));
-    const bsize = Math.round(size * dpr);
-    if (canvas.width !== bsize || canvas.height !== bsize) {
-      canvas.width = bsize;
-      canvas.height = bsize;
+    const bw = Math.round(w * dpr);
+    const bh = Math.round(h * dpr);
+    if (canvas.width !== bw || canvas.height !== bh) {
+      canvas.width = bw;
+      canvas.height = bh;
     }
 
     const ctx = canvas.getContext('2d');
     ctx.save();
-    ctx.scale(bsize / size, bsize / size);
-    const isW = state.blindWhiteMode;
-    ctx.fillStyle = isW ? '#ffffff' : '#07090e';
-    ctx.fillRect(0, 0, size, size);
+    ctx.scale(bw / w, bh / h);
+    const isNv = typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'night-vision';
+    const isW = !isNv && state.blindWhiteMode;
+    ctx.fillStyle = isNv ? '#050000' : (isW ? '#ffffff' : '#07090e');
+    ctx.fillRect(0, 0, w, h);
 
-    const cx = size * 0.5, cy = size * 0.5;
-    const R_outer = size * 0.475;
-    const R = size * 0.425;
+    const size = Math.min(w, h);
+    const pad = Math.max(8, size * 0.03);
+    const cx = w * 0.5, cy = h * 0.5;
+    const R_outer = (size * 0.5) - pad;
+    const R = R_outer * 0.89;
     const rot = activeBlindScenario.rotDeg * DEG2RAD;
 
     ctx.beginPath();
@@ -800,6 +805,18 @@
     ctx.lineWidth = 1.2;
     ctx.stroke();
     ctx.restore();
+    if (isNv && canvas.width > 0 && canvas.height > 0) {
+      const tmp = document.createElement('canvas');
+      tmp.width = canvas.width;
+      tmp.height = canvas.height;
+      tmp.getContext('2d').drawImage(canvas, 0, 0);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.filter = 'url(#nightVisionFilter)';
+      ctx.drawImage(tmp, 0, 0);
+      ctx.restore();
+    }
   }
 
   el.blindChartThemeBtn.addEventListener('click', () => {

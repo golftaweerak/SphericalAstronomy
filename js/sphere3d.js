@@ -96,10 +96,15 @@
     const isInside = state.sphereViewMode === 'inside';
     let curFront = null;
     let pathOpen = false;
+    const mode = getVisualMode();
+    const isLight = mode === 'light';
+    const isNv = mode === 'night-vision';
+
     const flush = () => {
       if (!pathOpen) return;
       ctx.lineWidth = (isInside || curFront) ? lineWidth : Math.max(1, lineWidth * 0.75);
-      ctx.strokeStyle = (isInside || curFront) ? frontStyle : backStyle;
+      const rawStyle = (isInside || curFront) ? frontStyle : backStyle;
+      ctx.strokeStyle = (isNv || isLight) ? themeColor(rawStyle, mode) : rawStyle;
       ctx.setLineDash((!isInside && !curFront && backDash) ? backDash : []);
       ctx.stroke();
       pathOpen = false;
@@ -142,7 +147,89 @@
     ctx.setLineDash([]);
   }
 
+  function getVisualMode() {
+    if (typeof document !== 'undefined' && document.documentElement) {
+      if (document.documentElement.getAttribute('data-theme') === 'night-vision') return 'night-vision';
+      if (document.documentElement.getAttribute('data-color-mode') === 'light') return 'light';
+    }
+    if (state && (state.theme === 'night-vision' || state.theme === 'light')) return state.theme;
+    return 'dark';
+  }
+
+  function themeColor(color, mode) {
+    if (mode === 'night-vision') {
+      if (typeof color !== 'string') return '#ef4444';
+      const s = color.toLowerCase();
+      if (s.includes('f8fafc') || s.includes('ffffff') || s.includes('e2e8f0') || s.includes('f4f4f5') || s.includes('fef08a') || s.includes('fde047') || s.includes('fde68a')) {
+        return '#fca5a5';
+      }
+      if (s.includes('94a3b8') || s.includes('cbd5e1') || s.includes('64748b') || s.includes('7dd3fc') || s.includes('bae6fd') || s.includes('93c5fd')) {
+        return '#dc2626';
+      }
+      if (s.includes('10b981') || s.includes('34d399') || s.includes('6ee7b7') || s.includes('2dd4bf') || s.includes('5eead4')) {
+        return '#ef4444';
+      }
+      if (s.includes('38bdf8') || s.includes('a78bfa') || s.includes('c4b5fd') || s.includes('c084fc') || s.includes('d8b4fe')) {
+        return '#f87171';
+      }
+      if (s.includes('fb923c') || s.includes('f97316') || s.includes('f59e0b') || s.includes('fbbf24') || s.includes('fdba74') || s.includes('fed7aa')) {
+        return '#ef4444';
+      }
+      if (s.startsWith('rgba(')) {
+        const m = s.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\)/);
+        const a = m ? m[1] : '0.6';
+        return `rgba(220, 38, 38, ${a})`;
+      }
+      return '#f87171';
+    }
+    if (mode === 'light') {
+      if (typeof color !== 'string') return '#0f172a';
+      const map = {
+        '#f8fafc': '#0f172a',
+        '#ffffff': '#0f172a',
+        '#e2e8f0': '#1e293b',
+        '#f4f4f5': '#0f172a',
+        '#cbd5e1': '#334155',
+        '#94a3b8': '#475569',
+        '#34d399': '#047857',
+        '#6ee7b7': '#065f46',
+        '#10b981': '#047857',
+        '#38bdf8': '#0369a1',
+        '#7dd3fc': '#075985',
+        '#bae6fd': '#0369a1',
+        '#93c5fd': '#1d4ed8',
+        '#5eead4': '#0f766e',
+        '#2dd4bf': '#0f766e',
+        '#fde047': '#b45309',
+        '#fde68a': '#92400e',
+        '#fef08a': '#b45309',
+        '#fbbf24': '#b45309',
+        '#f59e0b': '#b45309',
+        '#fb923c': '#c2410c',
+        '#f97316': '#c2410c',
+        '#fdba74': '#9a3412',
+        '#c4b5fd': '#6d28d9',
+        '#a78bfa': '#6d28d9',
+        '#ddd6fe': '#5b21b6',
+        '#f0abfc': '#86198f',
+        '#d8b4fe': '#6b21a8',
+        '#e879f9': '#86198f',
+        '#c084fc': '#7e22ce',
+        '#fda4af': '#be123c',
+        '#fb7185': '#be123c',
+        '#f87171': '#b91c1c',
+        '#fca5a5': '#991b1b',
+        '#fbcfe8': '#9d174d',
+        '#f472b6': '#be185d'
+      };
+      const lower = color.toLowerCase();
+      if (map[lower]) return map[lower];
+    }
+    return color;
+  }
+
   function drawLabelPill(ctx, text, px, py, color, bgAlpha) {
+    const mode = getVisualMode();
     ctx.font = '600 12px "Sarabun", sans-serif';
     const m = ctx.measureText(text);
     const w = m.width + 10;
@@ -177,7 +264,13 @@
       y2: finalY + h / 2 + 1
     });
 
-    ctx.fillStyle = `rgba(11, 20, 43, ${bgAlpha || 0.78})`;
+    if (mode === 'night-vision') {
+      ctx.fillStyle = `rgba(22, 3, 3, ${Math.max(0.86, bgAlpha || 0.86)})`;
+    } else if (mode === 'light') {
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.9, bgAlpha || 0.9)})`;
+    } else {
+      ctx.fillStyle = `rgba(11, 20, 43, ${bgAlpha || 0.78})`;
+    }
     ctx.beginPath();
     if (typeof ctx.roundRect === 'function') {
       ctx.roundRect(px - w / 2, finalY - h / 2, w, h, 5);
@@ -185,13 +278,23 @@
       ctx.rect(px - w / 2, finalY - h / 2, w, h);
     }
     ctx.fill();
-    ctx.fillStyle = color;
+    if (mode === 'light') {
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+      ctx.stroke();
+    } else if (mode === 'night-vision') {
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.42)';
+      ctx.stroke();
+    }
+    ctx.fillStyle = themeColor(color, mode);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, px, finalY + 0.5);
   }
 
   function drawHaloLabel(ctx, text, px, py, color, fontSpec, alpha) {
+    const mode = getVisualMode();
     ctx.save();
     ctx.font = fontSpec || '600 11px "IBM Plex Sans Thai", "Sarabun", sans-serif';
     const m = ctx.measureText(text);
@@ -232,9 +335,11 @@
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     ctx.lineWidth = 3.2;
-    ctx.strokeStyle = 'rgba(5, 7, 11, 0.92)';
+    ctx.strokeStyle = mode === 'light'
+      ? 'rgba(248, 250, 252, 0.94)'
+      : (mode === 'night-vision' ? 'rgba(5, 0, 0, 0.95)' : 'rgba(5, 7, 11, 0.92)');
     ctx.strokeText(text, px, finalY);
-    ctx.fillStyle = color;
+    ctx.fillStyle = themeColor(color, mode);
     ctx.fillText(text, px, finalY);
     ctx.restore();
   }
@@ -310,12 +415,26 @@
       meridianPts.push({ x: Math.cos(ang), y: 0, z: Math.sin(ang) });
     }
 
+    const mode = getVisualMode();
+    const isLight = mode === 'light';
+    const isNv = mode === 'night-vision';
+
     if (isInside) {
       // 1 & 2 (Inside View): Full-dome sky gradient, batched ground hemisphere & subtle Alt/Az grid
       const domeGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.hypot(w, h) * 0.65);
-      domeGrad.addColorStop(0, '#0f172a');
-      domeGrad.addColorStop(0.65, '#090e1a');
-      domeGrad.addColorStop(1, '#04060b');
+      if (isNv) {
+        domeGrad.addColorStop(0, '#120000');
+        domeGrad.addColorStop(0.65, '#090000');
+        domeGrad.addColorStop(1, '#040000');
+      } else if (isLight) {
+        domeGrad.addColorStop(0, '#f8fafc');
+        domeGrad.addColorStop(0.65, '#eef2f6');
+        domeGrad.addColorStop(1, '#e2e8f0');
+      } else {
+        domeGrad.addColorStop(0, '#0f172a');
+        domeGrad.addColorStop(0.65, '#090e1a');
+        domeGrad.addColorStop(1, '#04060b');
+      }
       ctx.fillStyle = domeGrad;
       ctx.fillRect(0, 0, w, h);
 
@@ -349,10 +468,15 @@
           ctx.closePath();
         }
       }
-      ctx.fillStyle = 'rgba(6, 28, 22, 0.58)';
+      ctx.fillStyle = isNv
+        ? 'rgba(60, 8, 8, 0.58)'
+        : (isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(6, 28, 22, 0.58)');
       ctx.fill();
 
       // Faint sky Alt/Az reference grid (+30°, +60°, and 45° azimuth verticals)
+      const gridColor = isNv
+        ? 'rgba(220, 38, 38, 0.18)'
+        : (isLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(148, 163, 184, 0.14)');
       [30, 60].forEach((altDeg) => {
         const ar = altDeg * DEG2RAD;
         const ca = Math.cos(ar), sa = Math.sin(ar);
@@ -361,7 +485,7 @@
           const azr = (i / 96) * Math.PI * 2;
           ring.push({ x: ca * Math.cos(azr), y: -ca * Math.sin(azr), z: sa });
         }
-        drawSampledCurve(ctx, ring, cx, cy, R, 'rgba(148, 163, 184, 0.14)', 'rgba(148, 163, 184, 0.14)', 1, []);
+        drawSampledCurve(ctx, ring, cx, cy, R, gridColor, gridColor, 1, []);
       });
       for (let azDeg = 0; azDeg < 360; azDeg += 45) {
         const azr = azDeg * DEG2RAD;
@@ -370,23 +494,35 @@
           const ar = (i / 24) * Math.PI * 0.5;
           arc.push({ x: Math.cos(ar) * Math.cos(azr), y: -Math.cos(ar) * Math.sin(azr), z: Math.sin(ar) });
         }
-        drawSampledCurve(ctx, arc, cx, cy, R, 'rgba(148, 163, 184, 0.12)', 'rgba(148, 163, 184, 0.12)', 1, []);
+        drawSampledCurve(ctx, arc, cx, cy, R, gridColor, gridColor, 1, []);
       }
 
-      drawSampledCurve(ctx, meridianPts, cx, cy, R, 'rgba(203, 213, 225, 0.45)', 'rgba(148, 163, 184, 0.25)', 1.3, [4, 4]);
+      drawSampledCurve(ctx, meridianPts, cx, cy, R, isLight ? 'rgba(51, 65, 85, 0.55)' : 'rgba(203, 213, 225, 0.45)', isLight ? 'rgba(71, 85, 105, 0.28)' : 'rgba(148, 163, 184, 0.25)', 1.3, [4, 4]);
       drawSampledCurve(ctx, horizPts, cx, cy, R, '#10b981', '#10b981', 2.2, []);
     } else {
       // 1. Outside Sphere Silhouette
       const sphereGrad = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.1, cx, cy, R * 1.04);
-      sphereGrad.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
-      sphereGrad.addColorStop(0.8, 'rgba(30, 58, 138, 0.12)');
-      sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.22)');
+      if (isNv) {
+        sphereGrad.addColorStop(0, 'rgba(185, 28, 28, 0.12)');
+        sphereGrad.addColorStop(0.8, 'rgba(127, 29, 29, 0.14)');
+        sphereGrad.addColorStop(1, 'rgba(220, 38, 38, 0.26)');
+      } else if (isLight) {
+        sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+        sphereGrad.addColorStop(0.8, 'rgba(226, 232, 240, 0.55)');
+        sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.42)');
+      } else {
+        sphereGrad.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
+        sphereGrad.addColorStop(0.8, 'rgba(30, 58, 138, 0.12)');
+        sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.22)');
+      }
       ctx.beginPath();
       ctx.arc(cx, cy, R * 1.005, 0, Math.PI * 2);
       ctx.fillStyle = sphereGrad;
       ctx.fill();
       ctx.lineWidth = 1.2;
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
+      ctx.strokeStyle = isNv
+        ? 'rgba(220, 38, 38, 0.36)'
+        : (isLight ? 'rgba(51, 65, 85, 0.34)' : 'rgba(148, 163, 184, 0.34)');
       ctx.stroke();
 
       // 2. Horizon Disc & Meridian
@@ -397,15 +533,17 @@
         else ctx.lineTo(p.px, p.py);
       });
       ctx.closePath();
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.11)';
+      ctx.fillStyle = isNv
+        ? 'rgba(185, 28, 28, 0.14)'
+        : (isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.11)');
       ctx.fill();
 
-      drawSampledCurve(ctx, [{ x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], cx, cy, R, 'rgba(16, 185, 129, 0.45)', 'rgba(16, 185, 129, 0.25)', 1, [4, 4]);
-      drawSampledCurve(ctx, [{ x: 0, y: -1, z: 0 }, { x: 0, y: 1, z: 0 }], cx, cy, R, 'rgba(16, 185, 129, 0.45)', 'rgba(16, 185, 129, 0.25)', 1, [4, 4]);
-      drawSampledCurve(ctx, [{ x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 1 }], cx, cy, R, 'rgba(148, 163, 184, 0.5)', 'rgba(148, 163, 184, 0.25)', 1, [3, 4]);
+      drawSampledCurve(ctx, [{ x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], cx, cy, R, isLight ? 'rgba(4, 120, 87, 0.5)' : 'rgba(16, 185, 129, 0.45)', isLight ? 'rgba(4, 120, 87, 0.28)' : 'rgba(16, 185, 129, 0.25)', 1, [4, 4]);
+      drawSampledCurve(ctx, [{ x: 0, y: -1, z: 0 }, { x: 0, y: 1, z: 0 }], cx, cy, R, isLight ? 'rgba(4, 120, 87, 0.5)' : 'rgba(16, 185, 129, 0.45)', isLight ? 'rgba(4, 120, 87, 0.28)' : 'rgba(16, 185, 129, 0.25)', 1, [4, 4]);
+      drawSampledCurve(ctx, [{ x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 1 }], cx, cy, R, isLight ? 'rgba(71, 85, 105, 0.5)' : 'rgba(148, 163, 184, 0.5)', isLight ? 'rgba(71, 85, 105, 0.25)' : 'rgba(148, 163, 184, 0.25)', 1, [3, 4]);
 
-      drawSampledCurve(ctx, meridianPts, cx, cy, R, 'rgba(203, 213, 225, 0.48)', 'rgba(148, 163, 184, 0.18)', 1.2, [4, 4]);
-      drawSampledCurve(ctx, horizPts, cx, cy, R, '#10b981', 'rgba(16, 185, 129, 0.35)', 2.1, [5, 4]);
+      drawSampledCurve(ctx, meridianPts, cx, cy, R, isLight ? 'rgba(51, 65, 85, 0.55)' : 'rgba(203, 213, 225, 0.48)', isLight ? 'rgba(71, 85, 105, 0.22)' : 'rgba(148, 163, 184, 0.18)', 1.2, [4, 4]);
+      drawSampledCurve(ctx, horizPts, cx, cy, R, '#10b981', isLight ? 'rgba(4, 120, 87, 0.35)' : 'rgba(16, 185, 129, 0.35)', 2.1, [5, 4]);
     }
 
     // 3. Celestial Equator & Poles
@@ -1087,7 +1225,25 @@
       drawLabelPill(ctx, `${arrow} ${sym} ${getTargetDisplayName()}`, ptrX, ptrY, starColor, 0.88);
     }
 
+    // Final safety pass: in Night-Vision mode, force canvas output through red-only luminance
     ctx.restore();
+    if (isNv && canvas.width > 0 && canvas.height > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-atop';
+      // Ensure no stray non-red colors remain on any radial glow or star fill
+      const prevFilter = ctx.filter;
+      ctx.restore();
+      const tmp = document.createElement('canvas');
+      tmp.width = canvas.width;
+      tmp.height = canvas.height;
+      tmp.getContext('2d').drawImage(canvas, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.filter = 'url(#nightVisionFilter)';
+      ctx.drawImage(tmp, 0, 0);
+      ctx.restore();
+      void prevFilter;
+    }
   }
 
 
