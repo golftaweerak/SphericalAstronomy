@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spherical-astronomy-v20';
+const CACHE_NAME = 'spherical-astronomy-v21';
 
 const PRECACHE_URLS = [
   './',
@@ -16,7 +16,8 @@ const PRECACHE_URLS = [
   './js/app.js',
   './assets/icon.svg',
   './share/aurora-shell.css',
-  './share/aurora-sidebar.js'
+  './share/aurora-sidebar.js',
+  './share/sims-catalog.js'
 ];
 
 function isCodeAsset(pathname) {

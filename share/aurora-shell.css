@@ -988,6 +988,17 @@ html[data-color-mode="dark"] .gg-tree-item::before {
   background-color: rgba(100, 116, 139, 0.55);
 }
 
+.gg-tree-category + .gg-tree-category {
+  margin-top: 0.25rem;
+}
+
+.gg-tree-item-soon {
+  font-size: 0.76rem;
+  opacity: 0.65;
+  cursor: default;
+  pointer-events: none;
+}
+
 .gg-quiz-shortcut {
   margin-top: 0.45rem;
   display: flex;

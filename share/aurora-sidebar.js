@@ -3,10 +3,11 @@
  * Zero-Build ES Module — Synced with Physics-and-EarthScience-Quiz
  */
 
+import { QUIZ_HUB_URL, SIM_CATEGORIES, SIM_CATALOG, findSimByKey } from './sims-catalog.js';
+
 const THEME_KEYS = ['selectedTheme', 'quiz_theme', 'gg_theme'];
 const COLOR_MODE_KEYS = ['theme', 'gg_color_mode', 'color-theme'];
 const SHOP_THEMES = ['ocean', 'midnight', 'forest', 'sunset', 'berry', 'sakura'];
-const QUIZ_HUB_URL = 'https://golftaweerak.github.io/Physics-and-EarthScience-Quiz/';
 
 export function isNightVisionSupported() {
   const nvBtn = document.getElementById('nightVisionBtn');
@@ -243,7 +244,7 @@ export function initAuroraSidebar({
     const brandLink = document.querySelector('.gg-brand-title[href]');
     if (brandLink) {
       const rawHref = brandLink.getAttribute('href') || '';
-      if (/GGieSimulations/i.test(rawHref) || rawHref === '../index.html' || rawHref === '../') {
+      if (/GGieSimulations/i.test(rawHref) || rawHref === '../../index.html' || rawHref === '../index.html' || rawHref === '../') {
         brandLink.setAttribute('href', './');
       }
       const rawTitle = brandLink.getAttribute('title') || '';
@@ -256,49 +257,35 @@ export function initAuroraSidebar({
   return { setOpen, toggle, isOpen };
 }
 
-const LAB_SWITCHER_CONFIG = [
-  {
-    id: 'planisphere',
-    label: 'แผนที่ดาวหมุน',
-    iconSvg: '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>',
-    hubHref: '../planisphere/',
-    standaloneHref: 'https://golftaweerak.github.io/planisphere/',
-    standaloneReady: true
-  },
-  {
-    id: 'spherical',
-    label: 'ทรงกลมท้องฟ้า 3 มิติ',
-    iconSvg: '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse><path d="M12 3v18"></path></svg>',
-    hubHref: '../spherical-astronomy/',
-    standaloneHref: 'https://golftaweerak.github.io/SphericalAstronomy/',
-    standaloneReady: true
-  },
-  {
-    id: 'stellar',
-    label: 'สมบัติของดาวฤกษ์',
-    iconSvg: '<svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M19.07 4.93l-1.77 1.77M6.7 17.3l-1.77 1.77"></path></svg>',
-    hubHref: '../stellar-properties/',
-    standaloneHref: 'https://golftaweerak.github.io/stellar-properties/',
-    standaloneReady: true
-  }
-];
-
 function isHubMode() {
+  const shellLink = document.querySelector('link[href*="aurora-shell.css"]');
+  const href = shellLink?.getAttribute('href') || '';
+  if (href.startsWith('../')) return true;
   return /\/GGieSimulations(?:\/|$)/i.test(window.location.pathname);
 }
 
 function renderLabSwitcher(container, currentLab, sidebar) {
   const isHubContext = isHubMode();
   const sidebarBody = sidebar?.querySelector('.gg-sidebar-body');
+  const activeSim = findSimByKey(currentLab);
+  const activeCategoryId = activeSim?.category || 'astronomy';
 
-  const visibleLabs = LAB_SWITCHER_CONFIG
-    .filter((lab) => isHubContext || lab.standaloneReady === true)
-    .map((lab) => ({
-      ...lab,
-      href: isHubContext ? lab.hubHref : (lab.id === currentLab ? './' : lab.standaloneHref)
-    }));
+  const categoriesToRender = SIM_CATEGORIES.map((category) => {
+    const sims = SIM_CATALOG
+      .filter((sim) => sim.category === category.id)
+      .filter((sim) => isHubContext || (sim.status === 'live' && Boolean(sim.standaloneUrl)))
+      .map((sim) => ({
+        ...sim,
+        isActive: activeSim ? sim.id === activeSim.id : sim.id === currentLab,
+        href: isHubContext
+          ? `../../${sim.hubPath}`
+          : (sim.id === activeSim?.id || sim.id === currentLab ? './' : sim.standaloneUrl)
+      }));
+    return { category, sims };
+  }).filter((entry) => isHubContext || entry.sims.length > 0);
 
-  if (!isHubContext && visibleLabs.length < 2) {
+  const totalVisibleSims = categoriesToRender.reduce((sum, entry) => sum + entry.sims.length, 0);
+  if (!isHubContext && totalVisibleSims < 2) {
     container.innerHTML = '';
     container.hidden = true;
     if (sidebarBody) sidebarBody.style.paddingBottom = '1.35rem';
@@ -308,35 +295,40 @@ function renderLabSwitcher(container, currentLab, sidebar) {
   container.hidden = false;
   if (sidebarBody) sidebarBody.style.paddingBottom = '';
 
+  const treeHtml = categoriesToRender
+    .map(({ category, sims }) => {
+      const shouldOpen = category.id === activeCategoryId;
+      const itemsHtml = sims.length > 0
+        ? sims.map((sim) => `
+              <a class="gg-tree-item${sim.isActive ? ' gg-nav-active' : ''}" href="${sim.href}"${sim.isActive ? ' aria-current="page"' : ''}>
+                ${sim.iconSvg}
+                <span>${sim.shortTitleTh || sim.titleTh}</span>
+              </a>`).join('')
+        : `<span class="gg-tree-item gg-tree-item-soon" aria-disabled="true">กำลังพัฒนา • เร็วๆ นี้</span>`;
+
+      return `
+        <details class="gg-tree-category"${shouldOpen ? ' open' : ''}>
+          <summary class="gg-tree-summary">
+            <span class="gg-tree-summary-left">
+              ${category.iconSvg}
+              <span>${category.nameTh}</span>
+            </span>
+            <span class="gg-tree-summary-right">
+              <span class="gg-tree-badge">${sims.length}</span>
+              <span class="gg-tree-chevron" aria-hidden="true">▸</span>
+            </span>
+          </summary>
+          <div class="gg-tree-branch">
+            ${itemsHtml}
+          </div>
+        </details>
+      `;
+    })
+    .join('');
+
   container.innerHTML = `
     <nav aria-label="สลับห้องทดลองเสมือน">
-      <details class="gg-tree-category" open>
-        <summary class="gg-tree-summary">
-          <span class="gg-tree-summary-left">
-            <svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M12 3a9 9 0 0 0 0 18"></path>
-              <path d="M3 12h18"></path>
-            </svg>
-            <span>ดาราศาสตร์</span>
-          </span>
-          <span class="gg-tree-summary-right">
-            <span class="gg-tree-badge">${visibleLabs.length}</span>
-            <span class="gg-tree-chevron" aria-hidden="true">▸</span>
-          </span>
-        </summary>
-        <div class="gg-tree-branch">
-          ${visibleLabs.map((lab) => {
-            const isActive = lab.id === currentLab;
-            return `
-              <a class="gg-tree-item${isActive ? ' gg-nav-active' : ''}" href="${lab.href}"${isActive ? ' aria-current="page"' : ''}>
-                ${lab.iconSvg}
-                <span>${lab.label}</span>
-              </a>
-            `;
-          }).join('')}
-        </div>
-      </details>
+      ${treeHtml}
 
       <a class="gg-quiz-shortcut" href="${QUIZ_HUB_URL}" target="_blank" rel="noopener noreferrer">
         <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

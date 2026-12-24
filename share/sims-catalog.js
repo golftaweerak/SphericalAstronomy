@@ -1,0 +1,122 @@
+/**
+ * GGieSimulations — Shared Simulations & Categories Catalog
+ * Pure Vanilla ES Module (zero-build) used by Master Hub (index.html),
+ * Dual-Mode Sidebar (aurora-sidebar.js), and scripts/sync-standalone.mjs.
+ */
+
+export const QUIZ_HUB_URL = 'https://golftaweerak.github.io/Physics-and-EarthScience-Quiz/';
+
+export const SIM_CATEGORIES = [
+  {
+    id: 'physics',
+    nameTh: 'ฟิสิกส์',
+    nameEn: 'Physics',
+    theme: 'midnight',
+    accentLight: '#4f46e5',
+    accentDark: '#a5b4fc',
+    scopeTh: 'กลศาสตร์ คลื่น แสง ไฟฟ้า แม่เหล็ก และฟิสิกส์ยุคใหม่',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><ellipse cx="12" cy="12" rx="9" ry="3.8"></ellipse><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(60 12 12)"></ellipse><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(120 12 12)"></ellipse></svg>'
+  },
+  {
+    id: 'astronomy',
+    nameTh: 'ดาราศาสตร์',
+    nameEn: 'Astronomy',
+    theme: 'ocean',
+    accentLight: '#0284c7',
+    accentDark: '#7dd3fc',
+    scopeTh: 'ทรงกลมท้องฟ้า แผนที่ดาว ระบบสุริยะ ฟิสิกส์ดาวฤกษ์ และเอกภพ',
+    iconSvg:
+      '<svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18"></path><path d="M3 12h18"></path></svg>'
+  },
+  {
+    id: 'geology',
+    nameTh: 'ธรณีวิทยา',
+    nameEn: 'Geology',
+    theme: 'sunset',
+    accentLight: '#ea580c',
+    accentDark: '#fdba74',
+    scopeTh: 'แผ่นธรณีภาค รอยเลื่อน คลื่นไหวสะเทือน แร่และหิน',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 20 7-13 4 7 3-4 4 10Z"></path><path d="M7.8 11.2 10 13l2.2-1.8"></path></svg>'
+  },
+  {
+    id: 'meteorology',
+    nameTh: 'อุตุนิยมวิทยา',
+    nameEn: 'Meteorology',
+    theme: 'forest',
+    accentLight: '#059669',
+    accentDark: '#6ee7b7',
+    scopeTh: 'บรรยากาศ แรงคอริออลิส แนวปะทะอากาศ เมฆและพายุ',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.3 9.2 4 4 0 0 0 7 19Z"></path><path d="M9 13h6"></path></svg>'
+  }
+];
+
+export const SIM_CATALOG = [
+  {
+    id: 'planisphere',
+    slug: 'planisphere',
+    category: 'astronomy',
+    titleTh: 'แผนที่ดาวหมุนจำลอง (15°N)',
+    shortTitleTh: 'แผนที่ดาวหมุน',
+    titleEn: 'Interactive Planisphere',
+    descriptionTh: 'ฝึกตั้งวัน-เวลาค้นหากลุ่มดาว ระบบพิกัดขอบฟ้า โหมดไฟฉายสีแดงดูดาวภาคสนาม และโจทย์ฝึกหมุนแผ่นดาว',
+    topics: ['แผนที่ดาว 15°N', 'พิกัดขอบฟ้า', 'โหมดไฟฉายแดง', 'แบบฝึกหัด'],
+    hubPath: 'astronomy/planisphere/',
+    standaloneUrl: 'https://golftaweerak.github.io/planisphere/',
+    standaloneFolder: 'planisphere',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>'
+  },
+  {
+    id: 'spherical',
+    slug: 'spherical-astronomy',
+    category: 'astronomy',
+    titleTh: 'ทรงกลมท้องฟ้า 3 มิติ',
+    shortTitleTh: 'ทรงกลมท้องฟ้า 3 มิติ',
+    titleEn: 'Spherical Astronomy 3D',
+    descriptionTh: 'จำลองทรงกลมท้องฟ้าเต็มลูกและโดมขอบฟ้า เปรียบเทียบระบบพิกัดศูนย์สูตร-ขอบฟ้า แผนที่ดาว 2 มิติ และสามเหลี่ยมทรงกลม P–Z–X',
+    topics: ['พิกัดศูนย์สูตร–ขอบฟ้า', 'โดมขอบฟ้า', 'แผนที่ดาว 2 มิติ', 'P–Z–X'],
+    hubPath: 'astronomy/spherical-astronomy/',
+    standaloneUrl: 'https://golftaweerak.github.io/SphericalAstronomy/',
+    standaloneFolder: 'spherical_astronomy',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse><path d="M12 3v18"></path></svg>'
+  },
+  {
+    id: 'stellar',
+    slug: 'stellar-properties',
+    category: 'astronomy',
+    titleTh: 'สมบัติของดาวฤกษ์ & แผนภาพ H–R',
+    shortTitleTh: 'สมบัติของดาวฤกษ์',
+    titleEn: 'Stellar Properties Lab',
+    descriptionTh: 'สำรวจความสัมพันธ์ของอุณหภูมิยังผล รัศมี กำลังส่องสว่าง กฎการแผ่รังสีของพลังค์ ดาวคู่ และโชติมาตรตามมาตรฐาน IAU 2015',
+    topics: ['แผนภาพ H–R', 'สเปกตรัมพลังค์', 'ดาวคู่', 'ระยะทาง & โชติมาตร'],
+    hubPath: 'astronomy/stellar-properties/',
+    standaloneUrl: 'https://golftaweerak.github.io/stellar-properties/',
+    standaloneFolder: 'stellar-properties',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M19.07 4.93l-1.77 1.77M6.7 17.3l-1.77 1.77"></path></svg>'
+  }
+];
+
+export function getCategoryById(id) {
+  return SIM_CATEGORIES.find((cat) => cat.id === id) || null;
+}
+
+export function getSimsByCategory(categoryId, { liveOnly = false } = {}) {
+  return SIM_CATALOG.filter((sim) => {
+    if (categoryId && categoryId !== 'all' && sim.category !== categoryId) return false;
+    if (liveOnly && sim.status !== 'live') return false;
+    return true;
+  });
+}
+
+export function findSimByKey(key) {
+  if (!key) return null;
+  return SIM_CATALOG.find((sim) => sim.id === key || sim.slug === key) || null;
+}
