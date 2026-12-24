@@ -117,6 +117,22 @@ export const SIM_CATALOG = [
     status: 'live',
     iconSvg:
       '<svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M19.07 4.93l-1.77 1.77M6.7 17.3l-1.77 1.77"></path></svg>'
+  },
+  {
+    id: 'lunar-phases',
+    slug: 'lunar-phases',
+    category: 'astronomy',
+    titleTh: 'ดิถีดวงจันทร์และอุปราคา',
+    shortTitleTh: 'ดิถี & อุปราคา',
+    titleEn: 'Lunar Phases & Eclipses Lab',
+    descriptionTh: 'จำลองวงโคจรดวงจันทร์ 3 มิติ ข้างขึ้น–ข้างแรมไทย สุริยุปราคา จันทรุปราคา ระนาบโหนด 5.1° และท้องฟ้าผู้สังเกตบนโลก',
+    topics: ['ข้างขึ้น–ข้างแรมไทย', 'สุริยุปราคา & จันทรุปราคา', 'ระนาบโหนด 5.1°', 'Tidal Locking'],
+    hubPath: 'astronomy/lunar-phases/',
+    standaloneUrl: 'https://golftaweerak.github.io/lunar-phases/',
+    standaloneFolder: '../lunar-phases',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" opacity="0.5"></ellipse></svg>'
   }
 ];
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spherical-astronomy-v23';
+const CACHE_NAME = 'spherical-astronomy-v24';
 
 const PRECACHE_URLS = [
   './',
