@@ -5073,3 +5073,211 @@ html[data-color-mode="light"]:not(.dark) .sph-legend-popover {
     grid-template-columns: 1fr !important;
   }
 }
+
+/* ==========================================================================
+   Step 2 UX Upgrade: Quick Layer Chips, Onboarding Tip & Mobile Dock Hygiene
+   ========================================================================== */
+#sphTopHudWrap,
+.sph-hud-pill,
+.sphere-toolbar-row,
+#sphQuickLayerChips,
+#sphereControlBar,
+#allSkyControlBar,
+.sph-onboarding-tip {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sph-quick-chips {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.3rem;
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.24rem 0.38rem;
+  border-radius: 9999px;
+  background: var(--gg-glass-bg);
+  backdrop-filter: var(--gg-backdrop);
+  -webkit-backdrop-filter: var(--gg-backdrop);
+  border: 1px solid var(--gg-glass-border);
+  box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight);
+}
+
+.sph-quick-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.sph-quick-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  min-height: 28px;
+  padding: 0 0.62rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.42);
+  color: var(--gg-text-muted);
+  font-family: var(--gg-font-heading);
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.sph-quick-chip:hover {
+  color: var(--gg-text-main);
+  border-color: color-mix(in srgb, var(--aurora-accent) 45%, transparent);
+}
+
+.sph-quick-chip.active {
+  background: var(--aurora-active-bg);
+  color: var(--aurora-accent);
+  border-color: color-mix(in srgb, var(--aurora-accent) 60%, transparent);
+  box-shadow: 0 0 12px -4px color-mix(in srgb, var(--aurora-accent) 60%, transparent);
+  font-weight: 600;
+}
+
+html[data-color-mode="light"]:not(.dark) .sph-quick-chip {
+  background: rgba(255, 255, 255, 0.88);
+  color: #334155;
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+html[data-color-mode="light"]:not(.dark) .sph-quick-chip.active {
+  background: rgba(2, 132, 199, 0.14);
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.55);
+  box-shadow: 0 0 10px -4px rgba(2, 132, 199, 0.35);
+}
+
+.sph-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  opacity: 0.65;
+}
+
+.sph-quick-chip.active .sph-chip-dot {
+  opacity: 1;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.sph-mobile-dock-lbl {
+  display: none;
+}
+
+/* First-time dismissible onboarding hint */
+.sph-onboarding-tip {
+  position: absolute;
+  bottom: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: calc(100% - 24px);
+  padding: 0.28rem 0.42rem 0.28rem 0.78rem;
+  border-radius: 9999px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--gg-text-main);
+  background: var(--gg-glass-bg);
+  backdrop-filter: var(--gg-backdrop);
+  -webkit-backdrop-filter: var(--gg-backdrop);
+  border: 1px solid var(--gg-glass-border);
+  box-shadow: var(--gg-glass-shadow);
+}
+
+.sph-onboarding-tip[hidden] {
+  display: none !important;
+}
+
+.sph-onboarding-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sph-onboarding-close {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: none;
+  background: rgba(148, 163, 184, 0.22);
+  color: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+body.sph-immersive-tab #panelGui #sphereStageShell:has(#insideCompassBar.is-visible) .sph-onboarding-tip {
+  display: none !important;
+}
+
+@media (max-width: 767px) {
+  .sph-quick-chips {
+    justify-content: flex-start;
+    padding: 0.26rem 0.36rem;
+    gap: 0.32rem;
+  }
+
+  .sph-quick-chip {
+    min-height: 34px !important;
+    padding: 0 0.72rem !important;
+    font-size: 0.75rem !important;
+  }
+
+  body.sph-immersive-tab #zoomOutBtn,
+  body.sph-immersive-tab #zoomInBtn,
+  body.sph-immersive-tab #sphereFullscreenBtn,
+  body.sph-immersive-tab #allSkyFullscreenBtn,
+  body.sph-immersive-tab #sphereControlBar .canvas-dock-sep {
+    display: none !important;
+  }
+
+  body.sph-immersive-tab #sphereControlBar .canvas-dock-btn,
+  body.sph-immersive-tab #allSkyControlBar .canvas-dock-btn,
+  body.sph-immersive-tab #sphereControlBar .canvas-rate-pill,
+  body.sph-immersive-tab #allSkyControlBar .canvas-rate-pill {
+    min-height: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+  }
+
+  body.sph-immersive-tab #resetCamBtn {
+    width: auto !important;
+    padding: 0 0.62rem !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+  }
+
+  body.sph-immersive-tab #resetCamBtn .sph-mobile-dock-lbl {
+    display: inline !important;
+    font-size: 0.74rem !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+  }
+
+  body.sph-immersive-tab #sphereLegendBtn {
+    min-width: 36px !important;
+    width: 36px !important;
+  }
+
+  body.sph-immersive-tab .sph-onboarding-tip {
+    bottom: calc(122px + env(safe-area-inset-bottom)) !important;
+    font-size: 0.71rem !important;
+  }
+}

@@ -12,8 +12,8 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=20">
-  <link rel="stylesheet" href="./styles/main.css?v=20">
+  <link rel="stylesheet" href="./styles/tokens.css?v=23">
+  <link rel="stylesheet" href="./styles/main.css?v=23">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=5">
 </head>
 <body>
@@ -122,8 +122,9 @@
     <div class="sidebar-backdrop gg-sidebar-backdrop" id="sidebarBackdrop"></div>
 
     <div class="mobile-quick-bar" aria-hidden="true">
-      <button type="button" class="btn" id="mobileOpenSidebarBtn" style="padding: 7px 12px;">
-        ⚙ ตั้งค่าพิกัด เมือง &amp; เวลา
+      <button type="button" class="btn" id="mobileOpenSidebarBtn" style="padding: 7px 12px; display: inline-flex; align-items: center; gap: 6px;">
+        <svg class="gg-svg-icon" style="width:15px;height:15px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"></path></svg>
+        <span>ตั้งค่าพิกัด เมือง &amp; เวลา</span>
       </button>
       <button type="button" class="btn icon-play-btn" id="mobilePlayBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" title="เดินเวลา / หยุดเวลา"></button>
     </div>
@@ -557,6 +558,15 @@
                   </div>
                 </div>
 
+                <div class="sph-quick-chips" id="sphQuickLayerChips" role="group" aria-label="ตัวกรองชั้นข้อมูลด่วน">
+                  <button type="button" class="sph-quick-chip active" id="qChipHorizonDisc" data-layer-key="showHorizonDisc" data-chk-id="chkShowHorizonDisc" aria-pressed="true"><span class="sph-chip-dot" style="background:#10b981;"></span><span>พื้นขอบฟ้า</span></button>
+                  <button type="button" class="sph-quick-chip active" id="qChipHorizArcs" data-layer-key="showHorizArcs" data-chk-id="chkShowHorizArcs" aria-pressed="true"><span class="sph-chip-dot" style="background:#f59e0b;"></span><span>เส้นขอบฟ้า/มุมทิศ</span></button>
+                  <button type="button" class="sph-quick-chip active" id="qChipCE" data-layer-key="showCE" data-chk-id="chkShowCE" aria-pressed="true"><span class="sph-chip-dot" style="background:#38bdf8;"></span><span>ศูนย์สูตรฟ้า</span></button>
+                  <button type="button" class="sph-quick-chip active" id="qChipEcliptic" data-layer-key="showEcliptic" data-chk-id="chkShowEcliptic" aria-pressed="true"><span class="sph-chip-dot" style="background:#fb923c;"></span><span>สุริยวิถี</span></button>
+                  <button type="button" class="sph-quick-chip active" id="qChipMeridian" data-layer-key="showMeridianZenith" data-chk-id="chkShowMeridianZenith" aria-pressed="true"><span class="sph-chip-dot" style="background:#cbd5e1;"></span><span>เส้นเมอริเดียน</span></button>
+                  <button type="button" class="sph-quick-chip" id="qChipTriangle" data-layer-key="showSphTriangle" data-chk-id="chkShowSphTriangle" aria-pressed="false"><span class="sph-chip-dot" style="background:#2dd4bf;"></span><span>สามเหลี่ยมดาราศาสตร์</span></button>
+                </div>
+
                 </div>
 
                 <div id="sphereConstPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay const3d-popover" aria-label="ตั้งค่ากลุ่มดาวสำคัญบนทรงกลม 3 มิติ">
@@ -597,6 +607,10 @@
                     <button type="button" class="btn btn-icon-sm" popovertarget="sphereLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างชั้นข้อมูล">✕</button>
                   </div>
                   <div class="layers-popover-grid">
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowHorizonDisc" checked>
+                      แผ่นพื้นขอบฟ้าโปร่งแสง (Horizon Disc)
+                    </label>
                     <label class="chk-label">
                       <input type="checkbox" id="chkShowCE" checked>
                       เส้นศูนย์สูตรฟ้า (CE)
@@ -689,6 +703,10 @@
                     </button>
                   </div>
                 </div>
+                <div class="sph-onboarding-tip" id="sphFirstTimeTip" role="note" aria-label="คำแนะนำการใช้งาน">
+                  <span class="sph-onboarding-text">ลากหมุนทรงกลม • ถ่าง 2 นิ้วซูม • แตะชิปด้านบนเปิด/ปิดเส้น</span>
+                  <button type="button" class="sph-onboarding-close" id="sphDismissTipBtn" aria-label="ซ่อนคำแนะนำ">✕</button>
+                </div>
                 <div class="stage-control-bar" id="sphereControlBar">
                   <div class="canvas-overlay-hint stage-control-hint" id="sphereControlHint">ลากเพื่อหมุน • คลิกวัตถุเพื่อเลือก • เลื่อนซูม</div>
                   <div class="canvas-float-dock stage-dock-inline" role="group" aria-label="ควบคุมมุมมองและเวลาบนทรงกลม 3 มิติ">
@@ -699,6 +717,7 @@
                     <button type="button" class="canvas-dock-btn" id="zoomInBtn" aria-label="ซูมเข้า" data-tooltip="ซูมเข้า" data-tooltip-kbd="+">+</button>
                     <button type="button" class="canvas-dock-btn" id="resetCamBtn" aria-label="รีเซ็ตมุมกล้องเริ่มต้น" data-tooltip="รีเซ็ตมุมกล้อง" data-tooltip-kbd="0">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                      <span class="sph-mobile-dock-lbl">รีเซ็ต</span>
                     </button>
                     <span class="canvas-dock-sep" aria-hidden="true"></span>
                     <button type="button" class="canvas-dock-btn" id="sphereRewindBtn" aria-pressed="false" aria-label="เร่งเวลาย้อนกลับ" data-tooltip="เร่งเวลาย้อนกลับ (กดซ้ำเพิ่มความเร็ว)">
@@ -775,7 +794,7 @@
               <div class="solar-lunar-grid">
                 <div class="celestial-strip" aria-label="ตำแหน่งดวงอาทิตย์และพิกัดสุริยวิถี">
                   <div class="strip-head">
-                    <span class="sun-title">☀ ดวงอาทิตย์ (Sun)</span>
+                    <span class="sun-title" style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg><span>ดวงอาทิตย์ (Sun)</span></span>
                     <span class="field-hint" id="valSunStatus">เหนือขอบฟ้า</span>
                   </div>
                   <div class="strip-metrics">
@@ -796,7 +815,7 @@
 
                 <div class="celestial-strip" aria-label="ตำแหน่งดวงจันทร์และข้างขึ้นข้างแรม">
                   <div class="strip-head">
-                    <span class="moon-title">🌙 ดวงจันทร์ (Moon)</span>
+                    <span class="moon-title" style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg><span>ดวงจันทร์ (Moon)</span></span>
                     <span class="field-hint" id="valMoonPhaseBadge">ข้างขึ้น • 50%</span>
                   </div>
                   <div class="strip-metrics">
@@ -1043,11 +1062,11 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                 </span>
                 <span class="legend-item">
                   <span class="legend-swatch" style="background: #fb923c;"></span>
-                  เส้นสุริยวิถี &amp; ดวงอาทิตย์ (☀)
+                  เส้นสุริยวิถี &amp; ดวงอาทิตย์ (Sun)
                 </span>
                 <span class="legend-item">
                   <span class="legend-swatch" style="background: #cbd5e1; border-radius: 50%;"></span>
-                  ดวงจันทร์ (🌙)
+                  ดวงจันทร์ (Moon)
                 </span>
                 <span class="legend-item">
                   <span class="legend-swatch" style="background: #2dd4bf;"></span>
@@ -1228,7 +1247,7 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                 </span>
                 <span class="legend-item">
                   <span class="legend-swatch" style="background: #fb923c;"></span>
-                  เส้นสุริยวิถี &amp; ดวงอาทิตย์ (☀)
+                  เส้นสุริยวิถี &amp; ดวงอาทิตย์ (Sun)
                 </span>
                 <span class="legend-item">
                   <span class="legend-swatch" style="background: #94a3b8; border-radius: 50%;"></span>
@@ -1407,8 +1426,9 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                   <button type="button" class="btn" id="setNoonAnalemmaBtn" style="padding: 4px 10px; font-size: 0.78rem;">
                     ตั้งเวลา 12:00 น.
                   </button>
-                  <button type="button" class="btn" id="playAnalemmaBtn" style="padding: 4px 10px; font-size: 0.78rem;">
-                    ▶ เดินเวลาทีละ 1 วัน
+                  <button type="button" class="btn" id="playAnalemmaBtn" style="padding: 4px 10px; font-size: 0.78rem; display:inline-flex; align-items:center; gap:5px;">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                    <span>เดินเวลาทีละ 1 วัน</span>
                   </button>
                 </div>
               </div>
@@ -1445,7 +1465,7 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                   <div class="field-hint" id="timeLabLastSub" style="margin-top:4px;">—</div>
                 </div>
                 <div class="coord-sys-box">
-                  <div class="coord-sys-name"><span>4. เวลาดาราคติท้องถิ่น (LST)</span><span>มุมชั่วโมง ♈</span></div>
+                  <div class="coord-sys-name"><span>4. เวลาดาราคติท้องถิ่น (LST)</span><span>มุมชั่วโมงจุด γ</span></div>
                   <div class="coord-sys-val" id="timeLabLst">—</div>
                   <div class="field-hint" id="timeLabLstSub" style="margin-top:4px;">1 วันดาราคติ ≈ <span class="math-inline" data-latex="23^{\mathrm{h}}\,56^{\mathrm{m}}\,04.1^{\mathrm{s}}">23h 56m 04.1s</span></div>
                 </div>
@@ -1601,7 +1621,7 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
       <article class="guide-step">
         <h2>3. ควบคุมเวลาเร่ง–ย้อนกลับ &amp; แชร์ลิงก์</h2>
         <p>
-          ใช้ปุ่ม <strong>⏪ / ▶ / ⏩</strong> เพื่อเร่งเวลาไปข้างหน้าหรือย้อนกลับ (1×–8×, คลิกป้ายความเร็วเพื่อรีเซ็ต หรือกด <strong>Space</strong> เพื่อเล่น/หยุด)
+          ใช้ปุ่ม <strong>ย้อนกลับ / เล่น-หยุด / เร่งไปข้างหน้า</strong> เพื่อเร่งเวลาไปข้างหน้าหรือย้อนกลับ (1×–8×, คลิกป้ายความเร็วเพื่อรีเซ็ต หรือกด <strong>Space</strong> เพื่อเล่น/หยุด)
           และกดปุ่ม <strong>แชร์ลิงก์</strong> ด้านบนเพื่อคัดลอก URL พร้อมพิกัด เวลา และมุมมองปัจจุบัน
         </p>
       </article>
@@ -1630,14 +1650,14 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
   </div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-  <script defer src="./js/math-render.js?v=20"></script>
-  <script defer src="./js/catalogs.js?v=20"></script>
-  <script defer src="./js/astronomy.js?v=20"></script>
-  <script defer src="./js/sphere3d.js?v=20"></script>
-  <script defer src="./js/charts.js?v=20"></script>
-  <script defer src="./js/lessons-quiz.js?v=20"></script>
-  <script defer src="./js/tooltip.js?v=20"></script>
-  <script defer src="./js/app.js?v=20"></script>
+  <script defer src="./js/math-render.js?v=23"></script>
+  <script defer src="./js/catalogs.js?v=23"></script>
+  <script defer src="./js/astronomy.js?v=23"></script>
+  <script defer src="./js/sphere3d.js?v=23"></script>
+  <script defer src="./js/charts.js?v=23"></script>
+  <script defer src="./js/lessons-quiz.js?v=23"></script>
+  <script defer src="./js/tooltip.js?v=23"></script>
+  <script defer src="./js/app.js?v=23"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js';

@@ -381,7 +381,7 @@
 
       if (state.moonAltDeg >= 0) {
         const pm = projAllSky(state.moonAzDeg, state.moonAltDeg);
-        last2DHitItems.push({ kind: 'preset', id: 'moon', label: `🌙 ดวงจันทร์ (${(state.moonIllumFrac * 100).toFixed(0)}%)`, px: pm.px, py: pm.py, azDeg: state.moonAzDeg, altDeg: state.moonAltDeg });
+        last2DHitItems.push({ kind: 'preset', id: 'moon', label: `ดวงจันทร์ (${(state.moonIllumFrac * 100).toFixed(0)}%)`, px: pm.px, py: pm.py, azDeg: state.moonAzDeg, altDeg: state.moonAltDeg });
         ctx.beginPath();
         ctx.arc(pm.px, pm.py, 6.8, 0, Math.PI * 2);
         ctx.fillStyle = isWhite ? '#d4d4d8' : '#e4e4e7';
@@ -396,7 +396,7 @@
 
       if (state.sunAltDeg >= 0) {
         const ps = projAllSky(state.sunAzDeg, state.sunAltDeg);
-        last2DHitItems.push({ kind: 'preset', id: 'sun', label: '☀ ดวงอาทิตย์ (Sun)', px: ps.px, py: ps.py, azDeg: state.sunAzDeg, altDeg: state.sunAltDeg });
+        last2DHitItems.push({ kind: 'preset', id: 'sun', label: 'ดวงอาทิตย์ (Sun)', px: ps.px, py: ps.py, azDeg: state.sunAzDeg, altDeg: state.sunAltDeg });
         ctx.beginPath();
         ctx.arc(ps.px, ps.py, 7.2, 0, Math.PI * 2);
         ctx.fillStyle = '#fde047';
@@ -862,7 +862,7 @@
 
     drawLabelPill(
       ctx,
-      `☀ วันนี้ (${state.dateStr}) • EoT ${curEot >= 0 ? '+' : ''}${curEot.toFixed(1)}m`,
+      `วันนี้ (${state.dateStr}) • EoT ${curEot >= 0 ? '+' : ''}${curEot.toFixed(1)}m`,
       clamp(sx, padL + 88, w - padR - 88),
       clamp(sy - 18, padT + 14, padT + ph - 14),
       '#fde047',

@@ -431,15 +431,16 @@
     const showPoleAxis = state.showPoleAxis !== false;
     const showMeridianZenith = state.showMeridianZenith !== false;
     const showSunMoon = state.showSunMoon !== false;
+    const showHorizonDisc = state.showHorizonDisc !== false;
     const cx = w * 0.5;
     let cy = h * 0.50;
     let R;
     if (isImmersive) {
-      const topSafe = w < 768 ? 104 : 96;
-      const botSafe = window.innerWidth < 1100 ? (isInside ? 176 : 132) : (isInside ? 118 : 68);
+      const topSafe = w < 768 ? 136 : 128;
+      const botSafe = window.innerWidth < 1100 ? (isInside ? 176 : 138) : (isInside ? 118 : 74);
       const availH = Math.max(180, h - topSafe - botSafe);
       cy = topSafe + availH * (isDome && !isInside ? 0.60 : 0.50);
-      const baseRadiusFactor = isDome && !isInside ? (w <= 480 ? 0.49 : 0.48) : (w <= 480 ? 0.45 : 0.44);
+      const baseRadiusFactor = isDome && !isInside ? (w <= 480 ? 0.49 : 0.48) : (w <= 480 ? 0.44 : 0.43);
       R = Math.min(w * 0.94, availH) * baseRadiusFactor * state.camZoom;
     } else {
       const baseRadiusFactor = w <= 480 ? 0.43 : 0.40;
@@ -514,10 +515,12 @@
           ctx.closePath();
         }
       }
-      ctx.fillStyle = isDome
-        ? (isNv ? '#180303' : (isLight ? '#cbd5e1' : '#060c17'))
-        : (isNv ? 'rgba(60, 8, 8, 0.58)' : (isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(6, 28, 22, 0.58)'));
-      ctx.fill();
+      if (showHorizonDisc || isDome) {
+        ctx.fillStyle = isDome
+          ? (isNv ? '#180303' : (isLight ? 'rgba(16, 185, 129, 0.22)' : '#061918'))
+          : (isNv ? 'rgba(60, 8, 8, 0.58)' : (isLight ? 'rgba(16, 185, 129, 0.20)' : 'rgba(6, 42, 34, 0.56)'));
+        ctx.fill();
+      }
 
       // Faint sky Alt/Az reference grid (+30°, +60°, and 45° azimuth verticals)
       const gridColor = isNv
@@ -595,25 +598,39 @@
       }
 
       // 2. Horizon Disc & Meridian
-      ctx.beginPath();
-      horizPts.forEach((pt, idx) => {
-        const p = project3D(pt, cx, cy, R);
-        if (idx === 0) ctx.moveTo(p.px, p.py);
-        else ctx.lineTo(p.px, p.py);
-      });
-      ctx.closePath();
-      ctx.fillStyle = isNv
-        ? 'rgba(185, 28, 28, 0.14)'
-        : (isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(16, 185, 129, 0.11)');
-      ctx.fill();
+      if (showHorizonDisc) {
+        ctx.beginPath();
+        horizPts.forEach((pt, idx) => {
+          const p = project3D(pt, cx, cy, R);
+          if (idx === 0) ctx.moveTo(p.px, p.py);
+          else ctx.lineTo(p.px, p.py);
+        });
+        ctx.closePath();
+        const pOriginDisc = project3D({ x: 0, y: 0, z: 0 }, cx, cy, R);
+        const discGrad = ctx.createRadialGradient(pOriginDisc.px, pOriginDisc.py, R * 0.04, pOriginDisc.px, pOriginDisc.py, R);
+        if (isNv) {
+          discGrad.addColorStop(0, 'rgba(185, 28, 28, 0.24)');
+          discGrad.addColorStop(1, 'rgba(127, 29, 29, 0.14)');
+        } else if (isLight) {
+          discGrad.addColorStop(0, 'rgba(16, 185, 129, 0.24)');
+          discGrad.addColorStop(0.65, 'rgba(2, 132, 199, 0.14)');
+          discGrad.addColorStop(1, 'rgba(16, 185, 129, 0.08)');
+        } else {
+          discGrad.addColorStop(0, 'rgba(16, 185, 129, 0.24)');
+          discGrad.addColorStop(0.65, 'rgba(14, 116, 144, 0.18)');
+          discGrad.addColorStop(1, 'rgba(15, 23, 42, 0.12)');
+        }
+        ctx.fillStyle = discGrad;
+        ctx.fill();
+      }
 
-      drawSampledCurve(ctx, [{ x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], cx, cy, R, isLight ? 'rgba(4, 120, 87, 0.5)' : 'rgba(16, 185, 129, 0.45)', isLight ? 'rgba(4, 120, 87, 0.28)' : 'rgba(16, 185, 129, 0.25)', 1, [4, 4]);
-      drawSampledCurve(ctx, [{ x: 0, y: -1, z: 0 }, { x: 0, y: 1, z: 0 }], cx, cy, R, isLight ? 'rgba(4, 120, 87, 0.5)' : 'rgba(16, 185, 129, 0.45)', isLight ? 'rgba(4, 120, 87, 0.28)' : 'rgba(16, 185, 129, 0.25)', 1, [4, 4]);
+      drawSampledCurve(ctx, [{ x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], cx, cy, R, isLight ? 'rgba(4, 120, 87, 0.55)' : 'rgba(16, 185, 129, 0.50)', isLight ? 'rgba(4, 120, 87, 0.28)' : 'rgba(16, 185, 129, 0.25)', 1, [4, 4]);
+      drawSampledCurve(ctx, [{ x: 0, y: -1, z: 0 }, { x: 0, y: 1, z: 0 }], cx, cy, R, isLight ? 'rgba(4, 120, 87, 0.55)' : 'rgba(16, 185, 129, 0.50)', isLight ? 'rgba(4, 120, 87, 0.28)' : 'rgba(16, 185, 129, 0.25)', 1, [4, 4]);
       if (showMeridianZenith) {
         drawSampledCurve(ctx, [{ x: 0, y: 0, z: isDome ? 0 : -1 }, { x: 0, y: 0, z: 1 }], cx, cy, R, isLight ? 'rgba(71, 85, 105, 0.5)' : 'rgba(148, 163, 184, 0.5)', isLight ? 'rgba(71, 85, 105, 0.25)' : 'rgba(148, 163, 184, 0.25)', 1, [3, 4]);
         drawSampledCurve(ctx, meridianPts, cx, cy, R, isLight ? 'rgba(51, 65, 85, 0.55)' : 'rgba(203, 213, 225, 0.48)', isLight ? 'rgba(71, 85, 105, 0.22)' : 'rgba(148, 163, 184, 0.18)', 1.2, [4, 4]);
       }
-      drawSampledCurve(ctx, horizPts, cx, cy, R, '#10b981', isLight ? 'rgba(4, 120, 87, 0.35)' : 'rgba(16, 185, 129, 0.35)', 2.1, [5, 4]);
+      drawSampledCurve(ctx, horizPts, cx, cy, R, '#10b981', isLight ? 'rgba(4, 120, 87, 0.42)' : 'rgba(16, 185, 129, 0.42)', 2.3, [5, 4]);
     }
 
     // 3. Celestial Equator & Poles
@@ -820,7 +837,7 @@
         ctx.fillStyle = '#38bdf8';
         ctx.fill();
         if (isInside || pAries.depth >= -0.1) {
-          drawHaloLabel(ctx, '♈ 0ʰ', pAries.px, pAries.py - 11, '#7dd3fc', '600 10px monospace', 0.9);
+          drawHaloLabel(ctx, 'γ 0ʰ', pAries.px, pAries.py - 11, '#7dd3fc', '600 10px monospace', 0.9);
         }
       }
     }
@@ -1217,7 +1234,7 @@
       ctx.globalAlpha = 1.0;
 
       if (!isMoonTarget) {
-        drawHaloLabel(ctx, '🌙', pMoon.px, pMoon.py + 13, '#ddd6fe', '600 11px sans-serif', (isInside || pMoon.depth >= -0.05) ? 0.9 : 0.42);
+        drawHaloLabel(ctx, '☾', pMoon.px, pMoon.py + 13, '#ddd6fe', '600 11px sans-serif', (isInside || pMoon.depth >= -0.05) ? 0.9 : 0.42);
       }
     }
 
@@ -1246,7 +1263,7 @@
       ctx.globalAlpha = 1.0;
 
       if (!isSunTarget) {
-        drawHaloLabel(ctx, '☀', pSun.px, pSun.py + 14, '#fdba74', '600 11px sans-serif', (isInside || pSun.depth >= -0.05) ? 0.95 : 0.42);
+        drawHaloLabel(ctx, '☉', pSun.px, pSun.py + 14, '#fdba74', '600 11px sans-serif', (isInside || pSun.depth >= -0.05) ? 0.95 : 0.42);
       }
     }
 
@@ -1273,7 +1290,7 @@
       }
 
       const shortNameOnly = getTargetDisplayName();
-      const targetSym = isSunTarget ? '☀' : (isMoonTarget ? '🌙' : '★');
+      const targetSym = isSunTarget ? '☉' : (isMoonTarget ? '☾' : '★');
       if (state.coordPos === 'sphere') {
         drawLabelPill(
           ctx,
@@ -1308,7 +1325,7 @@
         : (angDeg > 45 && angDeg <= 135) ? '↓'
         : (angDeg > -135 && angDeg <= -45) ? '↑' : '←';
       const starColor = state.altDeg >= 0 ? '#fde047' : '#fca5a5';
-      const sym = isSunTarget ? '☀' : (isMoonTarget ? '🌙' : '★');
+      const sym = isSunTarget ? '☉' : (isMoonTarget ? '☾' : '★');
       drawLabelPill(ctx, `${arrow} ${sym} ${getTargetDisplayName()}`, ptrX, ptrY, starColor, 0.88);
     }
 

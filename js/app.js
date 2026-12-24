@@ -190,6 +190,7 @@
     showDiurnal: true,
     showEcliptic: true,
     showCE: true,
+    showHorizonDisc: true,
     showPoleAxis: true,
     showMeridianZenith: true,
     showSunMoon: true,
@@ -1489,7 +1490,7 @@
 
     const sunAltPrefix = state.sunAltDeg >= 0 ? '+' : '';
     const moonAltPrefix = state.moonAltDeg >= 0 ? '+' : '';
-    n.l3Span.textContent = `☀ Alt ${sunAltPrefix}${state.sunAltDeg.toFixed(1)}° • 🌙 ${(state.moonIllumFrac * 100).toFixed(0)}% Alt ${moonAltPrefix}${state.moonAltDeg.toFixed(1)}°`;
+    n.l3Span.textContent = `☉ Alt ${sunAltPrefix}${state.sunAltDeg.toFixed(1)}° • ☾ ${(state.moonIllumFrac * 100).toFixed(0)}% Alt ${moonAltPrefix}${state.moonAltDeg.toFixed(1)}°`;
 
     if (state.targetHidden) {
       el.cornerCoordHud.classList.add('is-empty');
@@ -1508,7 +1509,7 @@
     const isSunTarget = state.selectedStarId === 'sun';
     const isMoonTarget = state.selectedStarId === 'moon';
     const starTitle = getTargetDisplayName();
-    const targetIcon = isSunTarget ? '☀' : (isMoonTarget ? '🌙' : '★');
+    const targetIcon = isSunTarget ? '☉' : (isMoonTarget ? '☾' : '★');
     const haHms = degToHmsParts(state.haDeg);
     const altPrefix = state.altDeg >= 0 ? '+' : '';
     const dispAlt = state.useRefraction ? state.altDeg : state.altGeomDeg;
@@ -2008,7 +2009,7 @@
     if (el.themeToggleBtn) {
       el.themeToggleBtn.setAttribute('aria-pressed', String(isDark));
     }
-    if (el.themeToggleIcon) el.themeToggleIcon.textContent = isDark ? '☀️' : '🌙';
+    if (el.themeToggleIcon) el.themeToggleIcon.textContent = isDark ? 'โหมดสว่าง' : 'โหมดมืด';
     if (el.themeToggleLabel) el.themeToggleLabel.textContent = isDark ? 'โหมดสว่าง' : 'โหมดมืด';
     syncMoonPhaseSvgPalette(state.theme);
   }
@@ -2334,10 +2335,10 @@
     solarGroup.label = 'ระบบสุริยะ (พิกัดเปลี่ยนตามวัน-เวลา)';
     const sunOpt = document.createElement('option');
     sunOpt.value = 'sun';
-    sunOpt.textContent = '☀ ดวงอาทิตย์ (Sun)';
+    sunOpt.textContent = 'ดวงอาทิตย์ (Sun)';
     const moonOpt = document.createElement('option');
     moonOpt.value = 'moon';
-    moonOpt.textContent = '🌙 ดวงจันทร์ (Moon)';
+    moonOpt.textContent = 'ดวงจันทร์ (Moon)';
     solarGroup.append(sunOpt, moonOpt);
 
     PLANET_CATALOG.forEach((p) => {
@@ -2377,8 +2378,8 @@
 
   function populateSepSelects() {
     const items = [
-      { id: 'sun', label: '☀ ดวงอาทิตย์ (Sun)' },
-      { id: 'moon', label: '🌙 ดวงจันทร์ (Moon)' },
+      { id: 'sun', label: 'ดวงอาทิตย์ (Sun)' },
+      { id: 'moon', label: 'ดวงจันทร์ (Moon)' },
       ...PLANET_CATALOG.map((p) => ({ id: p.id, label: `${p.sym} ${p.name}` })),
       ...BUILTIN_STARS.map((s) => ({ id: s.id, label: s.name })),
       ...customStars.map((s) => ({ id: s.id, label: `★ ${s.name}` }))
@@ -2839,9 +2840,11 @@
       badge.classList.toggle('is-fast', !isRev && state.timeRateMult > 1);
     });
 
-    el.playAnalemmaBtn.textContent = state.isPlaying && state.simSpeed === 'sidereal_day'
-      ? '⏸ หยุดเดินข้ามวัน'
-      : '▶ เดินเวลาทีละ 1 วัน';
+    if (state.isPlaying && state.simSpeed === 'sidereal_day') {
+      el.playAnalemmaBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg><span>หยุดเดินข้ามวัน</span>';
+    } else {
+      el.playAnalemmaBtn.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg><span>เดินเวลาทีละ 1 วัน</span>';
+    }
     el.playAnalemmaBtn.classList.toggle('btn-play-active', state.isPlaying && state.simSpeed === 'sidereal_day');
   }
 
@@ -2984,9 +2987,20 @@
     }
   });
 
+  function syncQuickLayerChips() {
+    document.querySelectorAll('.sph-quick-chip[data-layer-key]').forEach((chip) => {
+      const key = chip.getAttribute('data-layer-key');
+      if (!key) return;
+      const active = key === 'showHorizonDisc' ? state.showHorizonDisc !== false : Boolean(state[key]);
+      chip.classList.toggle('active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
+  }
+
   function updateLayerCountBadges() {
     if (el.sphereLayersBadge) {
       const sphereCount = [
+        state.showHorizonDisc !== false,
         state.showCE,
         state.showPoleAxis,
         state.showMeridianZenith,
@@ -3005,6 +3019,7 @@
       ].filter(Boolean).length;
       el.sphereLayersBadge.textContent = String(sphereCount);
     }
+    syncQuickLayerChips();
     if (el.allSkyLayersBadge) {
       const skyCount = [
         state.skyShowConstLines,
@@ -3190,6 +3205,7 @@
 
   // Fundamental 5 layer switches + Quick HUD Target Eye Toggle + Shape Mode (Full / Dome)
   [
+    ['chkShowHorizonDisc', 'showHorizonDisc'],
     ['chkShowCE', 'showCE'],
     ['chkShowPoleAxis', 'showPoleAxis'],
     ['chkShowMeridianZenith', 'showMeridianZenith'],
@@ -3204,6 +3220,41 @@
       drawCelestialSphere();
     });
   });
+
+  // Top Horizontal Quick Layer Filter Chips (synced bidirectionally with checkboxes & presets)
+  document.querySelectorAll('.sph-quick-chip[data-layer-key]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const key = chip.getAttribute('data-layer-key');
+      const chkId = chip.getAttribute('data-chk-id');
+      if (!key) return;
+      const nextVal = key === 'showHorizonDisc' ? !(state.showHorizonDisc !== false) : !state[key];
+      state[key] = nextVal;
+      const chk = chkId ? document.getElementById(chkId) : null;
+      if (chk) chk.checked = nextVal;
+      if (key !== 'showHorizonDisc') clearActivePresetHighlight();
+      updateLayerCountBadges();
+      if (key === 'showSphTriangle') {
+        renderOutputs();
+      } else {
+        drawCelestialSphere();
+      }
+    });
+  });
+
+  // Dismissible first-time onboarding tip
+  const sphTipEl = document.getElementById('sphFirstTimeTip');
+  const sphDismissTipBtn = document.getElementById('sphDismissTipBtn');
+  if (sphTipEl) {
+    try {
+      if (localStorage.getItem('sph_tip_dismissed_v1') === '1') {
+        sphTipEl.hidden = true;
+      }
+    } catch { /* ignore storage errors */ }
+    sphDismissTipBtn?.addEventListener('click', () => {
+      sphTipEl.hidden = true;
+      try { localStorage.setItem('sph_tip_dismissed_v1', '1'); } catch { /* ignore storage errors */ }
+    });
+  }
 
   const chkShowTargetEl = document.getElementById('chkShowTarget');
   if (chkShowTargetEl) {
@@ -3555,8 +3606,8 @@
   // 3) Quick Search across Sun, Moon, 5 Planets, Named Stars & All 88 Constellations
   function buildQuickSearchItems() {
     const list = [
-      { title: '☀ ดวงอาทิตย์ (Sun)', meta: 'ระบบสุริยะ', search: 'ดวงอาทิตย์ sun solar', action: () => selectPresetObjectById('sun') },
-      { title: '🌙 ดวงจันทร์ (Moon)', meta: 'ระบบสุริยะ', search: 'ดวงจันทร์ moon lunar', action: () => selectPresetObjectById('moon') }
+      { title: 'ดวงอาทิตย์ (Sun)', meta: 'ระบบสุริยะ', search: 'ดวงอาทิตย์ sun solar', action: () => selectPresetObjectById('sun') },
+      { title: 'ดวงจันทร์ (Moon)', meta: 'ระบบสุริยะ', search: 'ดวงจันทร์ moon lunar', action: () => selectPresetObjectById('moon') }
     ];
 
     PLANET_CATALOG.forEach((p) => {

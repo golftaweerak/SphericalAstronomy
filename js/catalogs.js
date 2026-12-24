@@ -60,13 +60,13 @@ const PLANET_CATALOG = [
     wBar: 77.45779628, dwBar: 0.16047689, O: 48.33076593, dO: -0.12534081
   },
   {
-    id: 'venus', sym: '♀', name: 'ดาวศุกร์ (Venus)', shortName: 'Venus', color: '#fef08a', lightColor: '#92400e',
+    id: 'venus', sym: '◉', name: 'ดาวศุกร์ (Venus)', shortName: 'Venus', color: '#fef08a', lightColor: '#92400e',
     a: 0.72333566, da: 0.00000390, e: 0.00677672, de: -0.00004107,
     I: 3.39467605, dI: -0.00078890, L: 181.97909950, dL: 58517.81538729,
     wBar: 131.60246718, dwBar: 0.00268329, O: 76.67984255, dO: -0.27769418
   },
   {
-    id: 'mars', sym: '♂', name: 'ดาวอังคาร (Mars)', shortName: 'Mars', color: '#f87171', lightColor: '#b91c1c',
+    id: 'mars', sym: '◉', name: 'ดาวอังคาร (Mars)', shortName: 'Mars', color: '#f87171', lightColor: '#b91c1c',
     a: 1.52371034, da: 0.00001847, e: 0.09339410, de: 0.00007882,
     I: 1.84969142, dI: -0.00813131, L: -4.55343205, dL: 19140.30268499,
     wBar: -23.94362959, dwBar: 0.44441088, O: 49.55953891, dO: -0.29257343
