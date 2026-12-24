@@ -68,10 +68,13 @@
 
   function drawAllSkyChart() {
     const canvas = el.allSkyCanvas;
-    const rect = canvas.parentElement.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
+    const rect = canvas.getBoundingClientRect();
+    const pRect = canvas.parentElement.getBoundingClientRect();
+    const rw = rect.width || pRect.width;
+    const rh = rect.height || pRect.height;
+    if (rw === 0 || rh === 0) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = Math.round(Math.min(rect.width, rect.height));
+    const size = Math.round(Math.min(rw, rh));
     const bsize = Math.round(size * dpr);
     if (canvas.width !== bsize || canvas.height !== bsize) {
       canvas.width = bsize;
@@ -89,12 +92,14 @@
     const isWhite = !isNv && state.skyColorMode === 'white';
     const cx = size * 0.5;
     const cy = size * 0.5;
-    const R_outer = size * 0.480;
-    const R = size * 0.432;
+    const R_outer = size * 0.484;
+    const R = size * 0.436;
 
-    // Clean minimal matte background (obsidian in dark mode, pure paper white in white mode)
-    ctx.fillStyle = isWhite ? '#ffffff' : '#07090e';
-    ctx.fillRect(0, 0, size, size);
+    // In immersive mode let the circular star dome float cleanly on the Aurora backdrop
+    if (!document.body.classList.contains('sph-immersive-tab')) {
+      ctx.fillStyle = isWhite ? '#ffffff' : '#07090e';
+      ctx.fillRect(0, 0, size, size);
+    }
 
     // Minimalist Graduated Azimuth Ring Bezel (between R and R_outer)
     ctx.beginPath();

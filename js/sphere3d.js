@@ -94,6 +94,7 @@
   function drawSampledCurve(ctx, points3D, cx, cy, R, frontStyle, backStyle, lineWidth, backDash) {
     if (!points3D || points3D.length < 2) return;
     const isInside = state.sphereViewMode === 'inside';
+    const isDome = state.sphereShapeMode === 'dome';
     let curFront = null;
     let pathOpen = false;
     const mode = getVisualMode();
@@ -109,39 +110,65 @@
       ctx.stroke();
       pathOpen = false;
     };
-    let prev = project3D(points3D[0], cx, cy, R);
-    for (let i = 0; i < points3D.length - 1; i++) {
-      const next = project3D(points3D[i + 1], cx, cy, R);
+
+    const drawSegment = (pA, pB) => {
       if (isInside) {
-        const segOk = prev.visible && next.visible &&
-          Math.hypot(next.px - prev.px, next.py - prev.py) <= curInsideMaxJump;
+        const segOk = pA.visible && pB.visible &&
+          Math.hypot(pB.px - pA.px, pB.py - pA.py) <= curInsideMaxJump;
         if (!segOk) {
           flush();
           curFront = null;
-          prev = next;
-          continue;
+          return;
         }
         if (!pathOpen) {
           curFront = true;
           ctx.beginPath();
-          ctx.moveTo(prev.px, prev.py);
+          ctx.moveTo(pA.px, pA.py);
           pathOpen = true;
         }
-        ctx.lineTo(next.px, next.py);
-        prev = next;
-        continue;
+        ctx.lineTo(pB.px, pB.py);
+        return;
       }
 
-      const isFront = (prev.depth + next.depth) * 0.5 >= -0.02;
+      const isFront = (pA.depth + pB.depth) * 0.5 >= -0.02;
       if (isFront !== curFront) {
         flush();
         curFront = isFront;
         ctx.beginPath();
-        ctx.moveTo(prev.px, prev.py);
+        ctx.moveTo(pA.px, pA.py);
         pathOpen = true;
       }
-      ctx.lineTo(next.px, next.py);
-      prev = next;
+      ctx.lineTo(pB.px, pB.py);
+    };
+
+    for (let i = 0; i < points3D.length - 1; i++) {
+      let a = points3D[i];
+      let b = points3D[i + 1];
+      if (isDome) {
+        const za = a.z;
+        const zb = b.z;
+        if (za < 0 && zb < 0) {
+          flush();
+          curFront = null;
+          continue;
+        }
+        if (za < 0 && zb >= 0) {
+          const t = za / (za - zb);
+          a = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: 0 };
+          flush();
+          curFront = null;
+        } else if (za >= 0 && zb < 0) {
+          const t = za / (za - zb);
+          b = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: 0 };
+        }
+      }
+      const pA = project3D(a, cx, cy, R);
+      const pB = project3D(b, cx, cy, R);
+      drawSegment(pA, pB);
+      if (isDome && points3D[i + 1].z < 0) {
+        flush();
+        curFront = null;
+      }
     }
     flush();
     ctx.setLineDash([]);
@@ -398,10 +425,26 @@
     last3DHitItems = [];
 
     const isInside = state.sphereViewMode === 'inside';
+    const isDome = state.sphereShapeMode === 'dome';
+    const isImmersive = document.body.classList.contains('sph-immersive-tab');
+    const showCE = state.showCE !== false;
+    const showPoleAxis = state.showPoleAxis !== false;
+    const showMeridianZenith = state.showMeridianZenith !== false;
+    const showSunMoon = state.showSunMoon !== false;
     const cx = w * 0.5;
-    const cy = h * 0.50;
-    const baseRadiusFactor = w <= 480 ? 0.43 : 0.40;
-    const R = Math.min(w, h) * baseRadiusFactor * state.camZoom;
+    let cy = h * 0.50;
+    let R;
+    if (isImmersive) {
+      const topSafe = w < 768 ? 104 : 96;
+      const botSafe = window.innerWidth < 1100 ? (isInside ? 176 : 132) : (isInside ? 118 : 68);
+      const availH = Math.max(180, h - topSafe - botSafe);
+      cy = topSafe + availH * (isDome && !isInside ? 0.60 : 0.50);
+      const baseRadiusFactor = isDome && !isInside ? (w <= 480 ? 0.49 : 0.48) : (w <= 480 ? 0.45 : 0.44);
+      R = Math.min(w * 0.94, availH) * baseRadiusFactor * state.camZoom;
+    } else {
+      const baseRadiusFactor = w <= 480 ? 0.43 : 0.40;
+      R = Math.min(w, h) * baseRadiusFactor * state.camZoom;
+    }
     curInsideFocal = Math.min(w, h) * 0.45 * state.camZoom;
     curInsideMaxJump = Math.max(w, h) * 2.2;
 
@@ -471,9 +514,9 @@
           ctx.closePath();
         }
       }
-      ctx.fillStyle = isNv
-        ? 'rgba(60, 8, 8, 0.58)'
-        : (isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(6, 28, 22, 0.58)');
+      ctx.fillStyle = isDome
+        ? (isNv ? '#180303' : (isLight ? '#cbd5e1' : '#060c17'))
+        : (isNv ? 'rgba(60, 8, 8, 0.58)' : (isLight ? 'rgba(16, 185, 129, 0.14)' : 'rgba(6, 28, 22, 0.58)'));
       ctx.fill();
 
       // Faint sky Alt/Az reference grid (+30°, +60°, and 45° azimuth verticals)
@@ -500,10 +543,12 @@
         drawSampledCurve(ctx, arc, cx, cy, R, gridColor, gridColor, 1, []);
       }
 
-      drawSampledCurve(ctx, meridianPts, cx, cy, R, isLight ? 'rgba(51, 65, 85, 0.55)' : 'rgba(203, 213, 225, 0.45)', isLight ? 'rgba(71, 85, 105, 0.28)' : 'rgba(148, 163, 184, 0.25)', 1.3, [4, 4]);
+      if (showMeridianZenith) {
+        drawSampledCurve(ctx, meridianPts, cx, cy, R, isLight ? 'rgba(51, 65, 85, 0.55)' : 'rgba(203, 213, 225, 0.45)', isLight ? 'rgba(71, 85, 105, 0.28)' : 'rgba(148, 163, 184, 0.25)', 1.3, [4, 4]);
+      }
       drawSampledCurve(ctx, horizPts, cx, cy, R, '#10b981', '#10b981', 2.2, []);
     } else {
-      // 1. Outside Sphere Silhouette
+      // 1. Outside Sphere / Upper Horizon Dome Silhouette
       const sphereGrad = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.1, cx, cy, R * 1.04);
       if (isNv) {
         sphereGrad.addColorStop(0, 'rgba(185, 28, 28, 0.12)');
@@ -519,14 +564,35 @@
         sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.22)');
       }
       ctx.beginPath();
-      ctx.arc(cx, cy, R * 1.005, 0, Math.PI * 2);
-      ctx.fillStyle = sphereGrad;
-      ctx.fill();
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = isNv
-        ? 'rgba(220, 38, 38, 0.36)'
-        : (isLight ? 'rgba(51, 65, 85, 0.34)' : 'rgba(148, 163, 184, 0.34)');
-      ctx.stroke();
+      if (isDome) {
+        // Upper hemisphere dome silhouette (horizon ellipse + upper dome ribs)
+        const cosA = Math.cos(state.camAz), sinA = Math.sin(state.camAz);
+        const sinE = Math.sin(state.camEl), cosE = Math.cos(state.camEl);
+        const domeRim = [];
+        for (let i = 0; i <= 72; i++) {
+          const ang = (i / 72) * Math.PI * 2;
+          const vx = Math.cos(ang), vy = Math.sin(ang);
+          domeRim.push(project3D({ x: vx, y: vy, z: 0 }, cx, cy, R));
+        }
+        // Trace silhouette arcs in sky dome at 8 azimuths to create crisp dome shell
+        ctx.arc(cx, cy, R * 1.005, Math.PI, 0, false);
+        ctx.strokeStyle = isNv ? 'rgba(220, 38, 38, 0.24)' : (isLight ? 'rgba(51, 65, 85, 0.24)' : 'rgba(148, 163, 184, 0.24)');
+        ctx.lineWidth = 1.1;
+        ctx.fillStyle = sphereGrad;
+        ctx.fill();
+        ctx.stroke();
+        // Suppress unused warnings
+        void cosA; void sinA; void sinE; void cosE; void domeRim;
+      } else {
+        ctx.arc(cx, cy, R * 1.005, 0, Math.PI * 2);
+        ctx.fillStyle = sphereGrad;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = isNv
+          ? 'rgba(220, 38, 38, 0.36)'
+          : (isLight ? 'rgba(51, 65, 85, 0.34)' : 'rgba(148, 163, 184, 0.34)');
+        ctx.stroke();
+      }
 
       // 2. Horizon Disc & Meridian
       ctx.beginPath();
@@ -543,9 +609,10 @@
 
       drawSampledCurve(ctx, [{ x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], cx, cy, R, isLight ? 'rgba(4, 120, 87, 0.5)' : 'rgba(16, 185, 129, 0.45)', isLight ? 'rgba(4, 120, 87, 0.28)' : 'rgba(16, 185, 129, 0.25)', 1, [4, 4]);
       drawSampledCurve(ctx, [{ x: 0, y: -1, z: 0 }, { x: 0, y: 1, z: 0 }], cx, cy, R, isLight ? 'rgba(4, 120, 87, 0.5)' : 'rgba(16, 185, 129, 0.45)', isLight ? 'rgba(4, 120, 87, 0.28)' : 'rgba(16, 185, 129, 0.25)', 1, [4, 4]);
-      drawSampledCurve(ctx, [{ x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 1 }], cx, cy, R, isLight ? 'rgba(71, 85, 105, 0.5)' : 'rgba(148, 163, 184, 0.5)', isLight ? 'rgba(71, 85, 105, 0.25)' : 'rgba(148, 163, 184, 0.25)', 1, [3, 4]);
-
-      drawSampledCurve(ctx, meridianPts, cx, cy, R, isLight ? 'rgba(51, 65, 85, 0.55)' : 'rgba(203, 213, 225, 0.48)', isLight ? 'rgba(71, 85, 105, 0.22)' : 'rgba(148, 163, 184, 0.18)', 1.2, [4, 4]);
+      if (showMeridianZenith) {
+        drawSampledCurve(ctx, [{ x: 0, y: 0, z: isDome ? 0 : -1 }, { x: 0, y: 0, z: 1 }], cx, cy, R, isLight ? 'rgba(71, 85, 105, 0.5)' : 'rgba(148, 163, 184, 0.5)', isLight ? 'rgba(71, 85, 105, 0.25)' : 'rgba(148, 163, 184, 0.25)', 1, [3, 4]);
+        drawSampledCurve(ctx, meridianPts, cx, cy, R, isLight ? 'rgba(51, 65, 85, 0.55)' : 'rgba(203, 213, 225, 0.48)', isLight ? 'rgba(71, 85, 105, 0.22)' : 'rgba(148, 163, 184, 0.18)', 1.2, [4, 4]);
+      }
       drawSampledCurve(ctx, horizPts, cx, cy, R, '#10b981', isLight ? 'rgba(4, 120, 87, 0.35)' : 'rgba(16, 185, 129, 0.35)', 2.1, [5, 4]);
     }
 
@@ -554,18 +621,22 @@
     const ncp = { x: Math.cos(lat), y: 0, z: Math.sin(lat) };
     const scp = { x: -Math.cos(lat), y: 0, z: -Math.sin(lat) };
 
-    drawSampledCurve(ctx, [scp, ncp], cx, cy, R, 'rgba(56, 189, 248, 0.72)', 'rgba(56, 189, 248, 0.35)', 1.4, [4, 4]);
-
-    const eqPts = [];
-    for (let i = 0; i <= stepsCircle; i++) {
-      const H = (i / stepsCircle) * Math.PI * 2;
-      eqPts.push({
-        x: -Math.sin(lat) * Math.cos(H),
-        y: Math.sin(H),
-        z: Math.cos(lat) * Math.cos(H)
-      });
+    if (showPoleAxis) {
+      drawSampledCurve(ctx, [scp, ncp], cx, cy, R, 'rgba(56, 189, 248, 0.72)', 'rgba(56, 189, 248, 0.35)', 1.4, [4, 4]);
     }
-    drawSampledCurve(ctx, eqPts, cx, cy, R, '#38bdf8', 'rgba(56, 189, 248, 0.3)', 1.9, [5, 4]);
+
+    if (showCE) {
+      const eqPts = [];
+      for (let i = 0; i <= stepsCircle; i++) {
+        const H = (i / stepsCircle) * Math.PI * 2;
+        eqPts.push({
+          x: -Math.sin(lat) * Math.cos(H),
+          y: Math.sin(H),
+          z: Math.cos(lat) * Math.cos(H)
+        });
+      }
+      drawSampledCurve(ctx, eqPts, cx, cy, R, '#38bdf8', 'rgba(56, 189, 248, 0.3)', 1.9, [5, 4]);
+    }
 
     // 4. Diurnal Path
     if (state.showDiurnal && !state.targetHidden) {
@@ -628,12 +699,14 @@
         }
         drawSampledCurve(ctx, circPts, cx, cy, R, '#34d399', 'rgba(52, 211, 153, 0.25)', 1.7, [4, 3]);
         drawSampledCurve(ctx, neverPts, cx, cy, R, '#fb7185', 'rgba(251, 113, 133, 0.25)', 1.6, [4, 3]);
-        const pC = project3D(circPts[Math.floor(circPts.length / 8)], cx, cy, R);
-        const pN = project3D(neverPts[Math.floor(neverPts.length * 3 / 8)], cx, cy, R);
-        if (isOnScreen(pC, w, h, 40)) {
+        const cPt = circPts[Math.floor(circPts.length / 8)];
+        const nPt = neverPts[Math.floor(neverPts.length * 3 / 8)];
+        const pC = project3D(cPt, cx, cy, R);
+        const pN = project3D(nPt, cx, cy, R);
+        if ((!isDome || cPt.z >= 0) && isOnScreen(pC, w, h, 40)) {
           drawHaloLabel(ctx, `ขอบดาวค้างฟ้า (${(decCirc * RAD2DEG >= 0 ? '+' : '') + (decCirc * RAD2DEG).toFixed(1)}°)`, pC.px, pC.py - 8, '#6ee7b7', '600 10px "IBM Plex Sans Thai", sans-serif', 0.9);
         }
-        if (isOnScreen(pN, w, h, 40)) {
+        if ((!isDome || nPt.z >= 0) && isOnScreen(pN, w, h, 40)) {
           drawHaloLabel(ctx, `ขอบดาวไม่ขึ้น (${(decNever * RAD2DEG >= 0 ? '+' : '') + (decNever * RAD2DEG).toFixed(1)}°)`, pN.px, pN.py + 8, '#fda4af', '600 10px "IBM Plex Sans Thai", sans-serif', 0.85);
         }
       }
@@ -667,7 +740,7 @@
       drawSampledCurve(ctx, galCachePts, cx, cy, R, '#c084fc', 'rgba(192, 132, 252, 0.28)', 1.7, [5, 4]);
 
       const pGC = project3D(galCacheGC, cx, cy, R);
-      if (isOnScreen(pGC, w, h, 36)) {
+      if ((!isDome || galCacheGC.z >= 0) && isOnScreen(pGC, w, h, 36)) {
         ctx.globalAlpha = (isInside || pGC.depth >= -0.05) ? 1.0 : 0.40;
         ctx.beginPath();
         ctx.arc(pGC.px, pGC.py, 4.0, 0, Math.PI * 2);
@@ -678,7 +751,7 @@
       }
 
       const pNGP = project3D(galCacheNGP, cx, cy, R);
-      if (isOnScreen(pNGP, w, h, 36)) {
+      if ((!isDome || galCacheNGP.z >= 0) && isOnScreen(pNGP, w, h, 36)) {
         ctx.globalAlpha = (isInside || pNGP.depth >= -0.05) ? 1.0 : 0.40;
         ctx.beginPath();
         ctx.arc(pNGP.px, pNGP.py, 3.4, 0, Math.PI * 2);
@@ -696,8 +769,9 @@
       const sepPts = slerpPoints(objA.vec, objB.vec, 32);
       drawSampledCurve(ctx, sepPts, cx, cy, R, '#f472b6', 'rgba(244, 114, 182, 0.4)', 2.6, [3, 3]);
       const sepRes = computeAngularSeparation(objA.raDeg, objA.decDeg, objB.raDeg, objB.decDeg);
-      const midPt = project3D(sepPts[Math.floor(sepPts.length / 2)], cx, cy, R);
-      if (isOnScreen(midPt, w, h, 36)) {
+      const sepMidVec = sepPts[Math.floor(sepPts.length / 2)];
+      const midPt = project3D(sepMidVec, cx, cy, R);
+      if ((!isDome || sepMidVec.z >= 0) && isOnScreen(midPt, w, h, 36)) {
         drawLabelPill(ctx, `θ = ${sepRes.sepDeg.toFixed(1)}°`, midPt.px, midPt.py, '#fbcfe8', 0.86);
       }
     }
@@ -740,7 +814,7 @@
         z: Math.cos(lat) * Math.cos(lstRad)
       };
       const pAries = project3D(ariesVec, cx, cy, R);
-      if (isOnScreen(pAries, w, h, 30)) {
+      if ((!isDome || ariesVec.z >= 0) && isOnScreen(pAries, w, h, 30)) {
         ctx.beginPath();
         ctx.arc(pAries.px, pAries.py, 3.2, 0, Math.PI * 2);
         ctx.fillStyle = '#38bdf8';
@@ -752,7 +826,7 @@
     }
 
     // 6. Horizontal Arcs (Az / Alt & Zenith Distance z = 90° - Alt up to Z)
-    if (state.showHorizArcs && !state.targetHidden) {
+    if (state.showHorizArcs && !state.targetHidden && (!isDome || star.z >= 0)) {
       const azRad = state.azDeg * DEG2RAD;
       const horizFoot = { x: Math.cos(azRad), y: -Math.sin(azRad), z: 0 };
       const azSteps = Math.max(12, Math.round(state.azDeg / 4));
@@ -774,7 +848,7 @@
       drawSampledCurve(ctx, altPts, cx, cy, R, '#fbbf24', 'rgba(251, 191, 36, 0.5)', 3.0, [3, 3]);
 
       const dispAlt = state.useRefraction ? state.altDeg : state.altGeomDeg;
-      if (Math.abs(dispAlt) >= 12) {
+      if ((!isDome || dispAlt >= 0) && Math.abs(dispAlt) >= 12) {
         const pAltMid = project3D(altPts[Math.floor(altPts.length / 2)], cx, cy, R);
         if (isOnScreen(pAltMid, w, h, 36)) {
           const altSign = dispAlt >= 0 ? '+' : '';
@@ -893,7 +967,7 @@
     const pStar = project3D(star, cx, cy, R);
     if (!isInside) {
       const pOrigin = project3D({ x: 0, y: 0, z: 0 }, cx, cy, R);
-      if (!state.targetHidden) {
+      if (!state.targetHidden && (!isDome || star.z >= 0)) {
         ctx.beginPath();
         ctx.moveTo(pOrigin.px, pOrigin.py);
         ctx.lineTo(pStar.px, pStar.py);
@@ -935,6 +1009,13 @@
         ];
 
     markers.forEach((m) => {
+      if (m.text === 'Z' || m.text === 'Na') {
+        if (!showMeridianZenith) return;
+      }
+      if (m.text === 'NCP' || m.text === 'SCP') {
+        if (!showPoleAxis) return;
+      }
+      if (isDome && m.v.z < 0) return;
       const p = project3D(m.v, cx, cy, R);
       if (!isOnScreen(p, w, h, 36)) return;
       const depthAlpha = isInside ? 1.0 : (p.depth >= -0.05 ? 1.0 : 0.40);
@@ -1026,6 +1107,7 @@
         }
 
         entry.stars.forEach(({ key, st, vec, altDeg }) => {
+          if (isDome && vec.z < 0) return;
           const mappedId = BUILTIN_BY_SKYKEY[key];
           if (mappedId) drawnConstBuiltinIds.add(mappedId);
           const proj = project3D(vec, cx, cy, R);
@@ -1048,7 +1130,7 @@
           }
         });
 
-        if (state.show3DConstNames && entry.centVec) {
+        if (state.show3DConstNames && entry.centVec && (!isDome || entry.centVec.z >= 0)) {
           const pCent = project3D(entry.centVec, cx, cy, R);
           if (isOnScreen(pCent, w, h, 48) && (isInside || pCent.depth >= -0.05)) {
             const centAbove = entry.centVec.z >= -0.05;
@@ -1063,6 +1145,7 @@
       state.allStarsPos.forEach((st) => {
         if (!state.targetHidden && state.convDir === 'eq2horiz' && st.id === state.selectedStarId) return;
         if (drawnConstBuiltinIds.has(st.id)) return;
+        if (isDome && st.vec.z < 0) return;
         const ps = project3D(st.vec, cx, cy, R);
         if (!isOnScreen(ps, w, h, 28)) return;
         const above = st.altDeg >= 0;
@@ -1084,6 +1167,7 @@
     if (state.showPlanets) {
       state.planets.forEach((pl) => {
         if (!state.targetHidden && state.convDir === 'eq2horiz' && pl.id === state.selectedStarId) return;
+        if (isDome && pl.vec.z < 0) return;
         const pp = project3D(pl.vec, cx, cy, R);
         if (!isOnScreen(pp, w, h, 28)) return;
         const above = pl.altDeg >= 0;
@@ -1110,7 +1194,7 @@
 
     // 8a. Moon Marker on Sphere
     const pMoon = project3D(state.moonVec, cx, cy, R);
-    if (isOnScreen(pMoon, w, h, 30)) {
+    if (showSunMoon && (!isDome || state.moonVec.z >= 0) && isOnScreen(pMoon, w, h, 30)) {
       last3DHitItems.push({ kind: 'preset', id: 'moon', px: pMoon.px, py: pMoon.py });
       const moonDepthAlpha = (isInside || pMoon.depth >= -0.05) ? 1.0 : 0.40;
       ctx.globalAlpha = moonDepthAlpha;
@@ -1139,7 +1223,7 @@
 
     // 8b. Sun Marker on Sphere
     const pSun = project3D(state.sunVec, cx, cy, R);
-    if (isOnScreen(pSun, w, h, 30)) {
+    if (showSunMoon && (!isDome || state.sunVec.z >= 0) && isOnScreen(pSun, w, h, 30)) {
       last3DHitItems.push({ kind: 'preset', id: 'sun', px: pSun.px, py: pSun.py });
       const sunDepthAlpha = (isInside || pSun.depth >= -0.05) ? 1.0 : 0.40;
       ctx.globalAlpha = sunDepthAlpha;
@@ -1167,7 +1251,7 @@
     }
 
     // 9. Target Object Marker & Label
-    if (!state.targetHidden && isOnScreen(pStar, w, h, 36)) {
+    if (!state.targetHidden && (!isDome || star.z >= 0) && isOnScreen(pStar, w, h, 36)) {
       const starColor = state.altDeg >= 0 ? '#fde047' : '#f87171';
       if (!isSunTarget && !isMoonTarget) {
         const starGlow = ctx.createRadialGradient(pStar.px, pStar.py, 1, pStar.px, pStar.py, 16);
@@ -1202,7 +1286,7 @@
       } else {
         drawLabelPill(ctx, `${targetSym} ${shortNameOnly}`, pStar.px, pStar.py - 19, starColor, 0.82);
       }
-    } else if (!state.targetHidden && isInside) {
+    } else if (!state.targetHidden && isInside && (!isDome || star.z >= 0)) {
       // Off-screen target pointer chevron along viewport edge in Inside-Out View
       const cosAz = Math.cos(state.insideAz), sinAz = Math.sin(state.insideAz);
       const cosAlt = Math.cos(state.insideAlt), sinAlt = Math.sin(state.insideAlt);

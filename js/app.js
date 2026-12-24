@@ -189,6 +189,10 @@
     showEqArcs: false,
     showDiurnal: true,
     showEcliptic: true,
+    showCE: true,
+    showPoleAxis: true,
+    showMeridianZenith: true,
+    showSunMoon: true,
     showSphTriangle: false,
     showPlanets: false,
     showAllStars: false,
@@ -205,6 +209,7 @@
     allStarsPos: [],
     coordPos: 'above',
     sphereViewMode: 'outside',
+    sphereShapeMode: 'full',
     insideAz: 180 * DEG2RAD,
     insideAlt: 25 * DEG2RAD,
     show3DConstellations: false,
@@ -1392,7 +1397,9 @@
     if (el.clearTargetBtn) {
       el.clearTargetBtn.classList.toggle('hidden', state.targetHidden);
     }
+    syncTargetToggleUI();
     syncSkyInspectChipLive();
+    syncImmersiveHudPills();
 
     if (state.activeTab === 'gui') {
       drawCelestialSphere();
@@ -2084,8 +2091,77 @@
     });
   }
 
+  function syncTargetToggleUI() {
+    const isVisible = !state.targetHidden;
+    const chkTarget = document.getElementById('chkShowTarget');
+    if (chkTarget) chkTarget.checked = isVisible;
+    const eyeBtn = document.getElementById('sphHudTargetToggleBtn');
+    if (eyeBtn) {
+      eyeBtn.setAttribute('aria-pressed', String(isVisible));
+      const onSvg = eyeBtn.querySelector('.sph-eye-on');
+      const offSvg = eyeBtn.querySelector('.sph-eye-off');
+      if (onSvg) onSvg.toggleAttribute('hidden', !isVisible);
+      if (offSvg) offSvg.toggleAttribute('hidden', isVisible);
+      eyeBtn.classList.toggle('is-muted', !isVisible);
+    }
+  }
+
+  function syncImmersiveHudPills() {
+    const sphTxt = document.getElementById('sphHudSummaryText');
+    const skyTxt = document.getElementById('allSkyHudSummaryText');
+    if (!sphTxt && !skyTxt) return;
+
+    const rawName = (el.starPresetSelect && el.starPresetSelect.selectedOptions?.[0]?.textContent) || 'เป้าหมาย';
+    const shortName = rawName.split(/[—•(]/)[0].trim() || 'เป้าหมาย';
+    const azTxt = el.resAzDeg?.textContent?.trim() || '0.0°';
+    const altTxt = el.resAltDeg?.textContent?.trim() || '0.0°';
+    const statusRaw = el.resHorizonStatus?.textContent || '';
+    const statusShort = /เหนือขอบฟ้า/.test(statusRaw) ? 'เหนือขอบฟ้า' : (/ใต้ขอบฟ้า|ลับขอบฟ้า/.test(statusRaw) ? 'ลับขอบฟ้า' : '');
+    const rtsTxt = el.resRtsHeadline?.textContent?.trim() || '';
+
+    if (sphTxt) {
+      if (state.targetHidden) {
+        sphTxt.textContent = 'ซ่อนวัตถุเป้าหมายอยู่ • กดไอคอนตาเพื่อแสดง';
+      } else {
+        const parts = [shortName, `Az ${azTxt}`, `Alt ${altTxt}${statusShort ? ` (${statusShort})` : ''}`];
+        if (rtsTxt && rtsTxt !== '— • — • —') parts.push(rtsTxt);
+        sphTxt.textContent = parts.join(' • ');
+      }
+    }
+
+    if (skyTxt) {
+      const locTxt = (el.gpsStatusHint?.textContent?.trim()) || 'กรุงเทพฯ';
+      const dateVal = el.obsDate?.value || '';
+      const timeVal = (el.obsTime?.value || '').slice(0, 5);
+      const dtTxt = [dateVal, timeVal ? `${timeVal} น.` : ''].filter(Boolean).join(' ');
+      const parts = [locTxt];
+      if (dtTxt) parts.push(dtTxt);
+      parts.push(`${shortName} (Alt ${altTxt})`);
+      skyTxt.textContent = parts.join(' • ');
+    }
+  }
+
+  function initHudPillClicks() {
+    const sphPill = document.getElementById('sphHudPill');
+    const sphPop = document.getElementById('sphDetailsPopover');
+    sphPill?.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      sphPop?.togglePopover?.();
+    });
+    const skyPill = document.getElementById('allSkyHudPill');
+    const skyPop = document.getElementById('allSkyPlanetsPopover');
+    skyPill?.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      skyPop?.togglePopover?.();
+    });
+  }
+  initHudPillClicks();
+
   function switchTab(which) {
     state.activeTab = which;
+    const isImmersive = which === 'gui' || which === 'allsky';
+    document.body.classList.toggle('sph-immersive-tab', isImmersive);
+    document.body.setAttribute('data-active-tab', which);
     const tabs = [
       { id: 'gui', btn: el.tabBtnGui, panel: el.panelGui },
       { id: 'allsky', btn: el.tabBtnAllSky, panel: el.panelAllSky },
@@ -2911,6 +2987,11 @@
   function updateLayerCountBadges() {
     if (el.sphereLayersBadge) {
       const sphereCount = [
+        state.showCE,
+        state.showPoleAxis,
+        state.showMeridianZenith,
+        state.showSunMoon,
+        !state.targetHidden,
         state.showHorizArcs,
         state.showEqArcs,
         state.showDiurnal,
@@ -3106,6 +3187,62 @@
     updateLayerCountBadges();
     drawCelestialSphere();
   });
+
+  // Fundamental 5 layer switches + Quick HUD Target Eye Toggle + Shape Mode (Full / Dome)
+  [
+    ['chkShowCE', 'showCE'],
+    ['chkShowPoleAxis', 'showPoleAxis'],
+    ['chkShowMeridianZenith', 'showMeridianZenith'],
+    ['chkShowSunMoon', 'showSunMoon']
+  ].forEach(([id, key]) => {
+    const chk = document.getElementById(id);
+    if (!chk) return;
+    chk.checked = state[key] !== false;
+    chk.addEventListener('change', () => {
+      state[key] = chk.checked;
+      updateLayerCountBadges();
+      drawCelestialSphere();
+    });
+  });
+
+  const chkShowTargetEl = document.getElementById('chkShowTarget');
+  if (chkShowTargetEl) {
+    chkShowTargetEl.addEventListener('change', () => {
+      state.targetHidden = !chkShowTargetEl.checked;
+      syncTargetToggleUI();
+      updateLayerCountBadges();
+      renderOutputs();
+    });
+  }
+
+  const hudEyeBtn = document.getElementById('sphHudTargetToggleBtn');
+  if (hudEyeBtn) {
+    hudEyeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.targetHidden = !state.targetHidden;
+      syncTargetToggleUI();
+      updateLayerCountBadges();
+      renderOutputs();
+    });
+  }
+
+  const shapeFullBtn = document.getElementById('shapeFullBtn');
+  const shapeDomeBtn = document.getElementById('shapeDomeBtn');
+  function setSphereShapeMode(mode) {
+    state.sphereShapeMode = mode === 'dome' ? 'dome' : 'full';
+    const isDome = state.sphereShapeMode === 'dome';
+    if (shapeFullBtn) {
+      shapeFullBtn.classList.toggle('active', !isDome);
+      shapeFullBtn.setAttribute('aria-pressed', String(!isDome));
+    }
+    if (shapeDomeBtn) {
+      shapeDomeBtn.classList.toggle('active', isDome);
+      shapeDomeBtn.setAttribute('aria-pressed', String(isDome));
+    }
+    drawCelestialSphere();
+  }
+  shapeFullBtn?.addEventListener('click', () => setSphereShapeMode('full'));
+  shapeDomeBtn?.addEventListener('click', () => setSphereShapeMode('dome'));
   el.chkShowEqArcs.addEventListener('change', () => {
     clearActivePresetHighlight();
     state.showEqArcs = el.chkShowEqArcs.checked;
@@ -3703,6 +3840,8 @@
   if (urlInit.activeTab) {
     switchTab(urlInit.activeTab);
   } else {
+    document.body.classList.toggle('sph-immersive-tab', state.activeTab === 'gui' || state.activeTab === 'allsky');
+    document.body.setAttribute('data-active-tab', state.activeTab);
     renderOutputs();
   }
 

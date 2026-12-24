@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th" data-color-mode="dark">
+<html lang="th" class="dark" data-color-mode="dark" data-sim-category="astronomy">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,11 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
   <link rel="stylesheet" href="./styles/tokens.css?v=20">
   <link rel="stylesheet" href="./styles/main.css?v=20">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=4">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=5">
 </head>
 <body>
   <!-- Red-only luminance color matrix for Night Vision mode -->
@@ -36,7 +36,7 @@
         <span id="sidebarToggleText" class="gg-hide-mobile">ตั้งค่า</span>
       </button>
 
-      <a href="./" class="gg-brand-title gg-brand-link" title="กลับหน้ารวมห้องทดลอง">
+      <a href="../index.html" class="gg-brand-title gg-brand-link" title="กลับหน้ารวมห้องทดลอง">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="gg-brand-svg">
           <circle cx="12" cy="12" r="9"></circle>
           <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse>
@@ -498,48 +498,20 @@
         <section id="panelGui" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnGui">
           <div class="stack">
 
-            <!-- Prominent Horizontal (or Reverse Equatorial) Coordinate Results + Quick Rise/Transit/Set Summary -->
-            <div class="results-kpi-grid">
-              <div class="kpi-box">
-                <div class="kpi-label">
-                  <span id="kpi1TitleLabel">มุมทิศ (Azimuth, Az)</span>
-                  <span id="kpi1RightHint">N=0° E=90° S=180° W=270°</span>
-                </div>
-                <div class="kpi-main" id="resAzDeg">0.00°</div>
-                <div class="kpi-sub">
-                  <span id="resAzDms">000° 00' 00"</span>
-                  <span>•</span>
-                  <strong id="resCompassDir">เหนือ (N)</strong>
-                </div>
-              </div>
-
-              <div class="kpi-box alt-box" id="altKpiCard">
-                <div class="kpi-label">
-                  <span id="altCardTitleLabel">มุมเงยเรขาคณิต (Altitude)</span>
-                  <span id="altRefractBadge">ΔR = 0.0'</span>
-                </div>
-                <div class="kpi-main" id="resAltDeg">+0.00°</div>
-                <div class="kpi-sub">
-                  <span id="resAltDms">+00° 00' 00"</span>
-                  <span class="status-pill up" id="resHorizonStatus">อยู่เหนือขอบฟ้า</span>
-                </div>
-              </div>
-
-              <div class="kpi-box rts-mini-box">
-                <div class="kpi-label">
-                  <span>ขึ้น – เมอริเดียน – ตก (วันนี้)</span>
-                  <span id="rtsMiniTag">เวลาท้องถิ่น</span>
-                </div>
-                <div class="kpi-main" id="resRtsHeadline" style="font-size: 1.25rem; line-height: 1.45;">— • — • —</div>
-                <div class="kpi-sub">
-                  <span id="resRtsSub">ดูกราฟละเอียดได้ในแท็บเวลาขึ้น-ตก</span>
-                </div>
-              </div>
-            </div>
+            
 
             <!-- 3D Celestial Sphere Visualization -->
             <div class="card sphere-card">
               <div class="sphere-toolbar">
+                <div class="sph-top-hud-wrap" id="sphTopHudWrap">
+                <div class="sph-hud-pill" id="sphHudPill" role="region" aria-label="สรุปพิกัดวัตถุปัจจุบัน">
+                  <span class="sph-hud-summary" id="sphHudSummaryText">Betelgeuse • Az 0.0° • Alt +0.0°</span>
+                  <button type="button" id="sphHudTargetToggleBtn" class="sph-hud-eye-btn" aria-pressed="true" aria-label="ซ่อนหรือแสดงวัตถุเป้าหมาย" data-tooltip="ซ่อน/แสดงวัตถุเป้าหมาย">
+                    <svg class="sph-eye-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    <svg class="sph-eye-off" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" y1="2" x2="22" y2="22"></line></svg>
+                  </button>
+                  <button type="button" id="sphDetailsPopoverBtn" class="sph-hud-info-btn" popovertarget="sphDetailsPopover" aria-haspopup="dialog">ⓘ รายละเอียดพิกัด</button>
+                </div>
                 <div class="sphere-toolbar-row">
                   <div class="sphere-toolbar-main">
                     <h2 class="card-title" style="margin:0;">
@@ -548,6 +520,10 @@
                     <div class="seg-switch sphere-view-switch" id="sphereViewModeSwitch" role="group" aria-label="สลับมุมมองทรงกลมท้องฟ้า 3 มิติ">
                       <button type="button" class="seg-btn active" id="viewModeOutsideBtn" aria-pressed="true" data-tooltip="มองทรงกลมท้องฟ้าจากภายนอก">มุมมองภายนอก</button>
                       <button type="button" class="seg-btn" id="viewModeInsideBtn" aria-pressed="false" data-tooltip="ยืนที่ศูนย์กลางทรงกลม เงยหน้ามองท้องฟ้าจริง">มุมมองผู้สังเกต</button>
+                    </div>
+                    <div class="seg-switch sphere-shape-switch" id="sphereShapeSwitch" role="group" aria-label="สลับรูปทรงเต็มทรงกลมหรือโดมขอบฟ้า">
+                      <button type="button" class="seg-btn active" id="shapeFullBtn" aria-pressed="true" data-tooltip="แสดงทรงกลมท้องฟ้าเต็มลูกทั้งเหนือและใต้ขอบฟ้า">เต็มทรงกลม</button>
+                      <button type="button" class="seg-btn" id="shapeDomeBtn" aria-pressed="false" data-tooltip="แสดงเฉพาะโดมครึ่งทรงกลมเหนือขอบฟ้า (Alt ≥ 0°)">โดมขอบฟ้า</button>
                     </div>
                     <div class="seg-switch" role="group" aria-label="โหมดมุมมองด่วนทรงกลม 3 มิติ">
                       <button type="button" class="seg-btn active" id="viewPresetCleanBtn" data-tooltip="แสดงเฉพาะเส้นขอบฟ้า สุริยวิถี และทางเดินดาว">มุมมองพื้นฐาน</button>
@@ -579,6 +555,8 @@
                       <span class="layer-count-badge" id="sphereLayersBadge">3</span>
                     </button>
                   </div>
+                </div>
+
                 </div>
 
                 <div id="sphereConstPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay const3d-popover" aria-label="ตั้งค่ากลุ่มดาวสำคัญบนทรงกลม 3 มิติ">
@@ -619,6 +597,26 @@
                     <button type="button" class="btn btn-icon-sm" popovertarget="sphereLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างชั้นข้อมูล">✕</button>
                   </div>
                   <div class="layers-popover-grid">
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowCE" checked>
+                      เส้นศูนย์สูตรฟ้า (CE)
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowPoleAxis" checked>
+                      แกนขั้วฟ้า (NCP–SCP)
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowMeridianZenith" checked>
+                      เส้นเมอริเดียน &amp; จุดเหนือศีรษะ (Z)
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowSunMoon" checked>
+                      ดวงอาทิตย์ &amp; ดวงจันทร์
+                    </label>
+                    <label class="chk-label">
+                      <input type="checkbox" id="chkShowTarget" checked>
+                      วัตถุเป้าหมาย (Target)
+                    </label>
                     <label class="chk-label">
                       <input type="checkbox" id="chkShowHorizArcs" checked>
                       Az / Alt &amp; ระยะจุดเหนือศีรษะ (z)
@@ -673,7 +671,7 @@
               </div>
 
               <div class="stage-shell sphere-stage-shell" id="sphereStageShell">
-                <div id="cornerCoordHud" class="stage-info-bar is-above"></div>
+
                 <div class="canvas-stage" id="canvasStage">
                   <canvas id="celestialCanvas" tabindex="0" aria-label="แผนภาพจำลองทรงกลมท้องฟ้า 3 มิติ"></canvas>
                 </div>
@@ -712,6 +710,10 @@
                     </button>
                     <button type="button" class="canvas-rate-pill" id="sphereTimeRateBadge" aria-label="ความเร็วเวลาปัจจุบัน (คลิกเพื่อรีเซ็ตเป็น 1x)" data-tooltip="ความเร็วเวลาปัจจุบัน • คลิกเพื่อรีเซ็ตเป็น 1×">1×</button>
                     <span class="canvas-dock-sep" aria-hidden="true"></span>
+                    <button type="button" class="canvas-dock-btn sph-legend-trigger" id="sphereLegendBtn" popovertarget="sphereLegendPopover" aria-haspopup="dialog" data-tooltip="คำอธิบายสัญลักษณ์สี">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+                      <span class="sph-dock-lbl">สัญลักษณ์สี</span>
+                    </button>
                     <button type="button" class="canvas-dock-btn" id="sphereFullscreenBtn" aria-pressed="false" aria-label="เต็มจอทรงกลม 3 มิติ" data-tooltip="เปิด/ปิดเต็มจอทรงกลม 3 มิติ" data-tooltip-kbd="F">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
                     </button>
@@ -719,43 +721,56 @@
                 </div>
               </div>
 
-              <div class="legend-bar">
-                <span class="legend-item">
-                  <span class="legend-swatch" style="background: #10b981;"></span>
-                  ระนาบขอบฟ้า &amp; จุดเหนือศีรษะ (Z)
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch" style="background: #38bdf8;"></span>
-                  เส้นศูนย์สูตรฟ้า &amp; ขั้วฟ้า (NCP/SCP)
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch" style="background: #fb923c;"></span>
-                  เส้นสุริยวิถี &amp; ดวงอาทิตย์ (☀)
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch" style="background: #cbd5e1; border-radius: 50%;"></span>
-                  ดวงจันทร์ (🌙)
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch" style="background: #2dd4bf;"></span>
-                  สามเหลี่ยมทรงกลม (P-Z-X) &amp; HA
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch" style="background: #f59e0b;"></span>
-                  มุม Az / Alt
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch" style="background: #a78bfa;"></span>
-                  ระยะจุดเหนือศีรษะ (z = 90° − Alt)
-                </span>
-                <span class="legend-item">
-                  <span class="legend-swatch" style="background: #fde047; border-radius: 50%;"></span>
-                  วัตถุเป้าหมาย
-                </span>
-              </div>
+              
             </div>
 
-            <div class="card sphere-extras-card">
+            
+            <div id="sphDetailsPopover" popover="auto" role="dialog" class="layers-popover sph-details-popover" aria-label="รายละเอียดพิกัดและสมการ">
+              <div class="layers-popover-head sph-details-head">
+                <span class="layers-popover-title">รายละเอียดพิกัด • เวลาขึ้น–ตก • สมการ P–Z–X</span>
+                <button type="button" class="btn btn-icon-sm" popovertarget="sphDetailsPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างรายละเอียดพิกัด">✕</button>
+              </div>
+              <div class="sph-details-body">
+                <!-- Prominent Horizontal (or Reverse Equatorial) Coordinate Results + Quick Rise/Transit/Set Summary -->
+            <div class="results-kpi-grid">
+              <div class="kpi-box">
+                <div class="kpi-label">
+                  <span id="kpi1TitleLabel">มุมทิศ (Azimuth, Az)</span>
+                  <span id="kpi1RightHint">N=0° E=90° S=180° W=270°</span>
+                </div>
+                <div class="kpi-main" id="resAzDeg">0.00°</div>
+                <div class="kpi-sub">
+                  <span id="resAzDms">000° 00' 00"</span>
+                  <span>•</span>
+                  <strong id="resCompassDir">เหนือ (N)</strong>
+                </div>
+              </div>
+
+              <div class="kpi-box alt-box" id="altKpiCard">
+                <div class="kpi-label">
+                  <span id="altCardTitleLabel">มุมเงยเรขาคณิต (Altitude)</span>
+                  <span id="altRefractBadge">ΔR = 0.0'</span>
+                </div>
+                <div class="kpi-main" id="resAltDeg">+0.00°</div>
+                <div class="kpi-sub">
+                  <span id="resAltDms">+00° 00' 00"</span>
+                  <span class="status-pill up" id="resHorizonStatus">อยู่เหนือขอบฟ้า</span>
+                </div>
+              </div>
+
+              <div class="kpi-box rts-mini-box">
+                <div class="kpi-label">
+                  <span>ขึ้น – เมอริเดียน – ตก (วันนี้)</span>
+                  <span id="rtsMiniTag">เวลาท้องถิ่น</span>
+                </div>
+                <div class="kpi-main" id="resRtsHeadline" style="font-size: 1.25rem; line-height: 1.45;">— • — • —</div>
+                <div class="kpi-sub">
+                  <span id="resRtsSub">ดูกราฟละเอียดได้ในแท็บเวลาขึ้น-ตก</span>
+                </div>
+              </div>
+            </div>
+                <div id="cornerCoordHud" class="stage-info-bar is-above"></div>
+                <div class="card sphere-extras-card">
               <!-- Sun & Moon Quick Summary Strips -->
               <div class="solar-lunar-grid">
                 <div class="celestial-strip" aria-label="ตำแหน่งดวงอาทิตย์และพิกัดสุริยวิถี">
@@ -1009,15 +1024,62 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
               </div>
             </details>
             </div>
+              </div>
+            </div>
 
-          </div>
+            <div id="sphereLegendPopover" popover="auto" role="dialog" class="layers-popover sph-legend-popover" aria-label="คำอธิบายสัญลักษณ์สีทรงกลม 3 มิติ">
+              <div class="layers-popover-head">
+                <span class="layers-popover-title">สัญลักษณ์สีทรงกลม 3 มิติ</span>
+                <button type="button" class="btn btn-icon-sm" popovertarget="sphereLegendPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างสัญลักษณ์สี">✕</button>
+              </div>
+              <div class="legend-bar">
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #10b981;"></span>
+                  ระนาบขอบฟ้า &amp; จุดเหนือศีรษะ (Z)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #38bdf8;"></span>
+                  เส้นศูนย์สูตรฟ้า &amp; ขั้วฟ้า (NCP/SCP)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #fb923c;"></span>
+                  เส้นสุริยวิถี &amp; ดวงอาทิตย์ (☀)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #cbd5e1; border-radius: 50%;"></span>
+                  ดวงจันทร์ (🌙)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #2dd4bf;"></span>
+                  สามเหลี่ยมทรงกลม (P-Z-X) &amp; HA
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #f59e0b;"></span>
+                  มุม Az / Alt
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #a78bfa;"></span>
+                  ระยะจุดเหนือศีรษะ (z = 90° − Alt)
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch" style="background: #fde047; border-radius: 50%;"></span>
+                  วัตถุเป้าหมาย
+                </span>
+              </div>
+            </div>
+</div>
         </section>
 
         <!-- TAB 2: ALL-SKY 2D OVERHEAD STAR CHART & 5 NAKED-EYE PLANETS -->
         <section id="panelAllSky" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnAllSky">
           <div class="stack">
-            <div class="card">
-              <div class="card-header">
+            <div class="card allsky-card">
+              <div class="sph-top-hud-wrap" id="allSkyTopHudWrap">
+                <div class="sph-hud-pill" id="allSkyHudPill" role="region" aria-label="สรุปข้อมูลแผนที่ดาว 2 มิติ">
+                  <span class="sph-hud-summary" id="allSkyHudSummaryText">แผนที่ดาว 2 มิติ • กรุงเทพฯ</span>
+                  <button type="button" id="allSkyPlanetsPopoverBtn" class="sph-hud-info-btn" popovertarget="allSkyPlanetsPopover" aria-haspopup="dialog">ⓘ ดาวเคราะห์ 5 ดวง</button>
+                </div>
+                <div class="card-header allsky-chip-bar">
                 <h2 class="card-title">
                   <span class="dot-indicator" style="background: var(--accent-cyan);"></span>
                   แผนที่ดาว 2 มิติ<span class="title-sub-hide-sm"> (Interactive Sky Chart • แบบ Heavens-Above)</span>
@@ -1038,6 +1100,8 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                     <span class="layer-count-badge" id="allSkyLayersBadge">9</span>
                   </button>
                 </div>
+              </div>
+
               </div>
 
               <div id="allSkyLayersPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay" aria-label="ตั้งค่าชั้นข้อมูลแผนที่ดาว 2 มิติ">
@@ -1096,7 +1160,7 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
 
               <div class="allsky-wrap">
                 <div class="stage-shell allsky-stage-shell" id="allSkyStageShell">
-                  <div id="skyInspectChip" class="sky-inspect-chip stage-info-bar"></div>
+
                   <div class="allsky-stage" id="allSkyStage">
                     <canvas id="allSkyCanvas" aria-label="แผนที่ดาววงกลม 2 มิติแบบเงยหน้ามองฟ้า"></canvas>
                   </div>
@@ -1112,6 +1176,10 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                       </button>
                       <button type="button" class="canvas-rate-pill" id="allSkyTimeRateBadge" aria-label="ความเร็วเวลาปัจจุบัน (คลิกเพื่อรีเซ็ตเป็น 1x)" data-tooltip="ความเร็วเวลาปัจจุบัน • คลิกเพื่อรีเซ็ตเป็น 1×">1×</button>
                       <span class="canvas-dock-sep" aria-hidden="true"></span>
+                      <button type="button" class="canvas-dock-btn sph-legend-trigger" id="allSkyLegendBtn" popovertarget="allSkyLegendPopover" aria-haspopup="dialog" data-tooltip="คำอธิบายสัญลักษณ์สี">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+                        <span class="sph-dock-lbl">สัญลักษณ์สี</span>
+                      </button>
                       <button type="button" class="canvas-dock-btn" id="allSkyFullscreenBtn" aria-pressed="false" aria-label="เต็มจอแผนที่ดาว 2 มิติ" data-tooltip="เปิด/ปิดเต็มจอแผนที่ดาว 2 มิติ">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
                       </button>
@@ -1120,6 +1188,35 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                 </div>
               </div>
 
+              
+            </div>
+
+            
+            <div id="allSkyPlanetsPopover" popover="auto" role="dialog" class="layers-popover sph-details-popover" aria-label="ตำแหน่งดาวเคราะห์ 5 ดวง">
+              <div class="layers-popover-head sph-details-head">
+                <span class="layers-popover-title">ตำแหน่งดาวเคราะห์หลัก 5 ดวง &amp; ข้อมูลวัตถุ</span>
+                <button type="button" class="btn btn-icon-sm" popovertarget="allSkyPlanetsPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างดาวเคราะห์">✕</button>
+              </div>
+              <div class="sph-details-body">
+                <div id="skyInspectChip" class="sky-inspect-chip stage-info-bar"></div>
+                <div class="card">
+              <div class="card-header">
+                <h2 class="card-title">
+                  <span class="dot-indicator" style="background: #f472b6;"></span>
+                  ตำแหน่งดาวเคราะห์หลัก 5 ดวง (มองเห็นด้วยตาเปล่า • วงโคจรเคปเลอร์ JPL)
+                </h2>
+                <span class="field-hint">คลิกการ์ดดาวเคราะห์เพื่อเลือกเป็นเป้าหมายหลัก</span>
+              </div>
+              <div class="planet-status-grid" id="planetStatusGrid"></div>
+            </div>
+              </div>
+            </div>
+
+            <div id="allSkyLegendPopover" popover="auto" role="dialog" class="layers-popover sph-legend-popover" aria-label="คำอธิบายสัญลักษณ์สีแผนที่ดาว 2 มิติ">
+              <div class="layers-popover-head">
+                <span class="layers-popover-title">สัญลักษณ์สีแผนที่ดาว 2 มิติ</span>
+                <button type="button" class="btn btn-icon-sm" popovertarget="allSkyLegendPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างสัญลักษณ์สี">✕</button>
+              </div>
               <div class="legend-bar">
                 <span class="legend-item">
                   <span class="legend-swatch" style="background: #64748b;"></span>
@@ -1143,18 +1240,7 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                 </span>
               </div>
             </div>
-
-            <div class="card">
-              <div class="card-header">
-                <h2 class="card-title">
-                  <span class="dot-indicator" style="background: #f472b6;"></span>
-                  ตำแหน่งดาวเคราะห์หลัก 5 ดวง (มองเห็นด้วยตาเปล่า • วงโคจรเคปเลอร์ JPL)
-                </h2>
-                <span class="field-hint">คลิกการ์ดดาวเคราะห์เพื่อเลือกเป็นเป้าหมายหลัก</span>
-              </div>
-              <div class="planet-status-grid" id="planetStatusGrid"></div>
-            </div>
-          </div>
+</div>
         </section>
 
         <!-- TAB 3: RISE / TRANSIT / SET, MOON PHASE, ANALEMMA & REFRACTION -->
@@ -1201,7 +1287,7 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
               <!-- Solar Twilight Times (Civil -6°, Nautical -12°, Astronomical -18°) -->
               <div class="twilight-box" aria-label="ช่วงเวลาแสงสนธยาของดวงอาทิตย์">
                 <h3 class="twilight-title">
-                  <span>🌌 ช่วงเวลาแสงสนธยา (Twilight Times ของดวงอาทิตย์วันนี้)</span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;"><svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10V2"></path><path d="m4.93 10.93 1.41 1.41"></path><path d="M2 18h2"></path><path d="M20 18h2"></path><path d="m19.07 10.93-1.41 1.41"></path><path d="M22 22H2"></path><path d="m16 18a4 4 0 0 0-8 0"></path></svg>ช่วงเวลาแสงสนธยา (Twilight Times ของดวงอาทิตย์วันนี้)</span>
                   <span class="field-hint">เช้า (เริ่มสว่าง) / เย็น (เริ่มมืด)</span>
                 </h3>
                 <div class="twilight-grid">
@@ -1472,7 +1558,7 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
 
                   <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top: var(--space-3);">
                     <button type="button" class="btn btn-primary" id="checkBlindChartBtn">ตรวจคำตอบแผนที่ดาวใบ้</button>
-                    <button type="button" class="btn" id="revealBlindLabelsBtn">เฉลยทิศและเส้นช่วยดูบนภาพ</button>
+                    <button type="button" class="btn" id="revealBlindLabelsBtn">เฉลยทิศและเส้นอ้างอิงบนภาพ</button>
                   </div>
 
                   <div id="blindChartFeedback" class="quiz-feedback hidden"></div>
@@ -1497,9 +1583,9 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
 
     <div class="guide-dialog-body">
       <article class="guide-step">
-        <h2>1. สำรวจทรงกลม 3 มิติ (ภายนอก &amp; จากศูนย์กลาง)</h2>
+        <h2>1. สำรวจทรงกลม 3 มิติ (มุมมองภายนอก &amp; มุมมองผู้สังเกต)</h2>
         <p>
-          สลับมุมมองระหว่าง <strong>ภายนอก</strong> และ <strong>จากศูนย์กลาง</strong> (เหมือนยืนเงยหน้ามองฟ้าจริง พร้อมปุ่มลัดทิศ N/E/S/W/Z)
+          สลับมุมมองระหว่าง <strong>มุมมองภายนอก</strong> และ <strong>มุมมองผู้สังเกต</strong> (เหมือนยืนเงยหน้ามองฟ้าจริง พร้อมปุ่มลัดทิศ N/E/S/W/Z)
           ลากเมาส์หรือใช้นิ้วหมุน/กวาดสายตา ซูมด้วย <strong>+ / −</strong> และกดปุ่ม <strong>เต็มจอ (F)</strong> สำหรับสอนหน้าชั้นเรียน
         </p>
       </article>
@@ -1608,6 +1694,11 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
 
     document.getElementById('converterSidebar')?.addEventListener('transitionend', (e) => {
       if (e.propertyName === 'transform') {
+        window.dispatchEvent(new Event('resize'));
+      }
+    });
+    document.querySelector('main.container.gg-workspace-main')?.addEventListener('transitionend', (e) => {
+      if (e.propertyName === 'padding-left') {
         window.dispatchEvent(new Event('resize'));
       }
     });

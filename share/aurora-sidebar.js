@@ -1,10 +1,12 @@
 /**
- * GGieSimulations — Shared Aurora Sidebar & Theme Sync Controller
- * Zero-Build ES Module
+ * GGieSimulations — Shared Aurora Sidebar & Theme Sync Controller (v2)
+ * Zero-Build ES Module — Synced with Physics-and-EarthScience-Quiz
  */
 
 const THEME_KEYS = ['selectedTheme', 'quiz_theme', 'gg_theme'];
-const COLOR_MODE_KEYS = ['gg_color_mode', 'theme', 'color-theme'];
+const COLOR_MODE_KEYS = ['theme', 'gg_color_mode', 'color-theme'];
+const SHOP_THEMES = ['ocean', 'midnight', 'forest', 'sunset', 'berry', 'sakura'];
+const QUIZ_HUB_URL = 'https://golftaweerak.github.io/Physics-and-EarthScience-Quiz/';
 
 export function isNightVisionSupported() {
   const nvBtn = document.getElementById('nightVisionBtn');
@@ -13,43 +15,84 @@ export function isNightVisionSupported() {
   return true;
 }
 
+function readStoredShopTheme() {
+  for (const key of THEME_KEYS) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const clean = raw.replace(/^theme-/, '').toLowerCase();
+        if (SHOP_THEMES.includes(clean)) return clean;
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  for (const stateKey of ['gamificationState', 'quiz_gamification_state']) {
+    try {
+      const raw = localStorage.getItem(stateKey);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      const selected = parsed?.selectedTheme;
+      if (typeof selected === 'string') {
+        const clean = selected.replace(/^theme-/, '').toLowerCase();
+        if (SHOP_THEMES.includes(clean)) return clean;
+      }
+    } catch {
+      // ignore malformed JSON
+    }
+  }
+  return null;
+}
+
+function applyColorModeClass(mode) {
+  const root = document.documentElement;
+  const isDark = mode === 'dark';
+  root.setAttribute('data-color-mode', mode);
+  root.classList.toggle('dark', isDark);
+  if (document.body) {
+    document.body.classList.toggle('dark', isDark);
+  }
+}
+
 export function syncSharedThemeFromStorage() {
   const root = document.documentElement;
 
-  // 1. เช็กโหมดฝังในเว็บคลังข้อสอบ (?embed=1)
+  // 1. Check embed mode (?embed=1)
   const params = new URLSearchParams(window.location.search);
   if (params.get('embed') === '1') {
     root.classList.add('gg-embed-mode');
   }
 
-  // 2. หากหน้านั้นไม่รองรับ Night-Vision (เช่น แล็บที่ 2–3) ให้ปลดเฉพาะ attribute บน DOM โดยไม่ลบค่าใน localStorage ของ Planisphere
+  // 2. If Night-Vision is not supported on this lab, strip only DOM attribute (preserve localStorage for Planisphere)
   if (!isNightVisionSupported() && root.getAttribute('data-theme') === 'night-vision') {
     root.removeAttribute('data-theme');
   }
 
-  // 3. ซิงก์โหมดสว่าง/มืด (ไม่แตะต้องถ้าเปิดโหมดไฟฉายแดง night-vision อยู่บนหน้าที่รองรับ)
+  // 3. Sync dark/light mode with Physics-and-EarthScience-Quiz ('theme' key primary)
   if (root.getAttribute('data-theme') !== 'night-vision') {
     let savedMode = null;
-    for (const key of COLOR_MODE_KEYS) {
-      const val = localStorage.getItem(key);
-      if (val === 'light' || val === 'dark') {
-        savedMode = val;
-        break;
+    try {
+      for (const key of COLOR_MODE_KEYS) {
+        const val = localStorage.getItem(key);
+        if (val === 'light' || val === 'dark') {
+          savedMode = val;
+          break;
+        }
       }
+    } catch {
+      // ignore storage errors
     }
-    root.setAttribute('data-color-mode', savedMode || 'dark');
+    applyColorModeClass(savedMode || 'dark');
   }
 
-  // 4. ซิงก์เฉดสีแสง Aurora จากธีมร้านค้าเว็บคลัง (ถ้ามี)
-  for (const key of THEME_KEYS) {
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      const clean = raw.replace(/^theme-/, '').toLowerCase();
-      if (['sakura', 'forest', 'sunset'].includes(clean)) {
-        root.setAttribute('data-gg-theme', clean);
-        break;
-      }
-    }
+  // 4. Sync Quiz shop theme classes (ocean, midnight, forest, sunset, berry, sakura)
+  const shopTheme = readStoredShopTheme();
+  SHOP_THEMES.forEach((t) => root.classList.remove(`theme-${t}`));
+  if (shopTheme) {
+    root.classList.add(`theme-${shopTheme}`);
+    root.setAttribute('data-gg-theme', shopTheme);
+  } else {
+    root.removeAttribute('data-gg-theme');
   }
 }
 
@@ -63,9 +106,15 @@ export function toggleColorMode() {
       root.removeAttribute('data-theme');
     }
   }
-  const next = root.getAttribute('data-color-mode') === 'light' ? 'dark' : 'light';
-  root.setAttribute('data-color-mode', next);
-  localStorage.setItem('gg_color_mode', next);
+  const currentlyLight = root.getAttribute('data-color-mode') === 'light' && !root.classList.contains('dark');
+  const next = currentlyLight ? 'dark' : 'light';
+  applyColorModeClass(next);
+  try {
+    localStorage.setItem('theme', next);
+    localStorage.setItem('gg_color_mode', next);
+  } catch {
+    // ignore storage errors
+  }
   return next;
 }
 
@@ -103,18 +152,14 @@ export function initAuroraSidebar({
     }
   });
 
-
   function setOpen(open) {
-    // ถ้าย่อเก็บเมนูและโฟกัสยังค้างอยู่ในปุ่มข้างใน ให้ย้ายโฟกัสกลับไปที่ปุ่มเปิดเมนู (แก้คำเตือน Console!)
     if (!open && sidebar.contains(document.activeElement)) {
       toggleBtn?.focus();
     }
-    // Force reflow ก่อนสลับคลาสเพื่อให้แอนิเมชันสไลด์ลื่นทุกครั้ง
     void sidebar.offsetWidth;
     sidebar.classList.toggle('is-open', open);
     sidebar.inert = !open;
 
-    // บนมือถือโชว์ฉากหลังมืดเบลอ ส่วนบนคอมให้กดหมุนแผ่นดาวคู่กับเมนูได้เลยไม่ติดฉากกั้น
     const showBackdrop = open && !isDesktop();
     backdrop.classList.toggle('is-visible', showBackdrop);
 
@@ -127,6 +172,19 @@ export function initAuroraSidebar({
   const isOpen = () => sidebar.classList.contains('is-open');
   const toggle = () => setOpen(!isOpen());
 
+  // Inject right-edge circular collapse handle (.gg-collapse-tab) matching Quiz site
+  let collapseTab = sidebar.querySelector('.gg-collapse-tab');
+  if (!collapseTab) {
+    collapseTab = document.createElement('button');
+    collapseTab.type = 'button';
+    collapseTab.className = 'gg-collapse-tab';
+    collapseTab.setAttribute('aria-label', 'พับเก็บแผงควบคุม');
+    collapseTab.title = 'พับเก็บแผงควบคุม (Esc)';
+    collapseTab.innerHTML = '<span aria-hidden="true">‹</span>';
+    sidebar.insertBefore(collapseTab, sidebar.firstChild);
+  }
+  collapseTab.addEventListener('click', () => setOpen(false));
+
   toggleBtn?.addEventListener('click', toggle);
   closeBtn?.addEventListener('click', () => setOpen(false));
   backdrop.addEventListener('click', () => setOpen(false));
@@ -137,7 +195,7 @@ export function initAuroraSidebar({
     }
   });
 
-  // Edge-Only Gesture Guard: ปัดขวาเปิดเฉพาะขอบซ้ายสุด 0–24px (ไม่แย่งนิ้วหมุนดาว!)
+  // Edge-Only Gesture Guard: swipe open only from left edge 0–24px
   let touchStartX = null;
   let touchStartY = null;
   let trackingMode = null;
@@ -149,7 +207,6 @@ export function initAuroraSidebar({
       touchStartY = e.clientY;
       trackingMode = 'open';
     } else if (isOpen() && sidebar.contains(e.target)) {
-      // ยกเว้นเวลาลากแถบ slider (<input type="range">) ในเมนู ไม่ให้กลายเป็นปัดปิดเมนู!
       if (e.target.closest('input[type="range"]')) return;
       touchStartX = e.clientX;
       touchStartY = e.clientY;
@@ -170,25 +227,27 @@ export function initAuroraSidebar({
     trackingMode = null;
   }, { passive: true });
 
-  // ตั้งค่าเริ่มต้น: บนคอมเปิดกางไว้ (ยกเว้นโหมด ?embed=1), บนมือถือพับเก็บให้เห็นแผ่นดาวเต็มจอ
+  // Initial state: open on desktop (unless ?embed=1), closed on mobile
   const isEmbed = document.documentElement.classList.contains('gg-embed-mode');
   setOpen(isDesktop() && defaultOpenDesktop && !isEmbed);
 
-  // เติม Lab Switcher ด้านล่าง Sidebar อัตโนมัติ (ถ้ามีกล่อง #ggLabSwitcherSlot)
+  // Render Tree-Branch Lab Switcher inside #ggLabSwitcherSlot
   const switcherSlot = document.getElementById('ggLabSwitcherSlot');
   if (switcherSlot) {
     renderLabSwitcher(switcherSlot, currentLab, sidebar);
   }
 
-  // ป้องกันลิงก์ชื่อเว็บ/โลโก้ในโหมด Standalone ชี้เข้า Hub ที่ยังไม่เปิด
+  // Prevent standalone brand link from pointing to Hub or showing misleading tooltip
   const isHubContext = isHubMode();
-  const hubEntry = LAB_SWITCHER_CONFIG.find((lab) => lab.id === 'hub');
-  if (!isHubContext && hubEntry && !hubEntry.standaloneReady) {
+  if (!isHubContext) {
     const brandLink = document.querySelector('.gg-brand-title[href]');
     if (brandLink) {
       const rawHref = brandLink.getAttribute('href') || '';
       if (/GGieSimulations/i.test(rawHref) || rawHref === '../index.html' || rawHref === '../') {
         brandLink.setAttribute('href', './');
+      }
+      const rawTitle = brandLink.getAttribute('title') || '';
+      if (/กลับหน้ารวมห้องทดลอง/.test(rawTitle)) {
         brandLink.removeAttribute('title');
       }
     }
@@ -199,16 +258,8 @@ export function initAuroraSidebar({
 
 const LAB_SWITCHER_CONFIG = [
   {
-    id: 'hub',
-    label: 'รวมแล็บ',
-    iconSvg: '<svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>',
-    hubHref: '../',
-    standaloneHref: 'https://golftaweerak.github.io/GGieSimulations/',
-    standaloneReady: false
-  },
-  {
     id: 'planisphere',
-    label: 'แผนที่ดาว',
+    label: 'แผนที่ดาวหมุน',
     iconSvg: '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>',
     hubHref: '../planisphere/',
     standaloneHref: 'https://golftaweerak.github.io/planisphere/',
@@ -216,7 +267,7 @@ const LAB_SWITCHER_CONFIG = [
   },
   {
     id: 'spherical',
-    label: 'ทรงกลมฟ้า',
+    label: 'ทรงกลมท้องฟ้า 3 มิติ',
     iconSvg: '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse><path d="M12 3v18"></path></svg>',
     hubHref: '../spherical-astronomy/',
     standaloneHref: 'https://golftaweerak.github.io/SphericalAstronomy/',
@@ -224,7 +275,7 @@ const LAB_SWITCHER_CONFIG = [
   },
   {
     id: 'stellar',
-    label: 'ดาวฤกษ์',
+    label: 'สมบัติของดาวฤกษ์',
     iconSvg: '<svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"></circle><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M19.07 4.93l-1.77 1.77M6.7 17.3l-1.77 1.77"></path></svg>',
     hubHref: '../stellar-properties/',
     standaloneHref: 'https://golftaweerak.github.io/stellar-properties/',
@@ -240,37 +291,61 @@ function renderLabSwitcher(container, currentLab, sidebar) {
   const isHubContext = isHubMode();
   const sidebarBody = sidebar?.querySelector('.gg-sidebar-body');
 
-  const visibleLabs = isHubContext
-    ? LAB_SWITCHER_CONFIG.map((lab) => ({ ...lab, href: lab.hubHref }))
-    : LAB_SWITCHER_CONFIG
-        .filter((lab) => lab.standaloneReady === true)
-        .map((lab) => ({
-          ...lab,
-          href: lab.id === currentLab ? './' : lab.standaloneHref
-        }));
+  const visibleLabs = LAB_SWITCHER_CONFIG
+    .filter((lab) => isHubContext || lab.standaloneReady === true)
+    .map((lab) => ({
+      ...lab,
+      href: isHubContext ? lab.hubHref : (lab.id === currentLab ? './' : lab.standaloneHref)
+    }));
 
   if (!isHubContext && visibleLabs.length < 2) {
     container.innerHTML = '';
     container.hidden = true;
-    if (sidebarBody) {
-      sidebarBody.style.paddingBottom = '1.35rem';
-    }
+    if (sidebarBody) sidebarBody.style.paddingBottom = '1.35rem';
     return;
   }
 
   container.hidden = false;
-  if (sidebarBody) {
-    sidebarBody.style.paddingBottom = '';
-  }
+  if (sidebarBody) sidebarBody.style.paddingBottom = '';
 
   container.innerHTML = `
-    <nav class="gg-lab-switcher" aria-label="สลับห้องทดลองเสมือน">
-      ${visibleLabs.map((lab) => `
-        <a class="gg-lab-link" href="${lab.href}" ${lab.id === currentLab ? 'aria-current="page"' : ''}>
-          ${lab.iconSvg}
-          <span>${lab.label}</span>
-        </a>
-      `).join('')}
+    <nav aria-label="สลับห้องทดลองเสมือน">
+      <details class="gg-tree-category" open>
+        <summary class="gg-tree-summary">
+          <span class="gg-tree-summary-left">
+            <svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 3a9 9 0 0 0 0 18"></path>
+              <path d="M3 12h18"></path>
+            </svg>
+            <span>ดาราศาสตร์</span>
+          </span>
+          <span class="gg-tree-summary-right">
+            <span class="gg-tree-badge">${visibleLabs.length}</span>
+            <span class="gg-tree-chevron" aria-hidden="true">▸</span>
+          </span>
+        </summary>
+        <div class="gg-tree-branch">
+          ${visibleLabs.map((lab) => {
+            const isActive = lab.id === currentLab;
+            return `
+              <a class="gg-tree-item${isActive ? ' gg-nav-active' : ''}" href="${lab.href}"${isActive ? ' aria-current="page"' : ''}>
+                ${lab.iconSvg}
+                <span>${lab.label}</span>
+              </a>
+            `;
+          }).join('')}
+        </div>
+      </details>
+
+      <a class="gg-quiz-shortcut" href="${QUIZ_HUB_URL}" target="_blank" rel="noopener noreferrer">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+        </svg>
+        <span>คลังข้อสอบฟิสิกส์ &amp; โลก-อวกาศ</span>
+        <span class="gg-ext-arrow" aria-hidden="true">↗</span>
+      </a>
     </nav>
   `;
 }
