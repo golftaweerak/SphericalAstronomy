@@ -55,6 +55,22 @@ export const SIM_CATEGORIES = [
 
 export const SIM_CATALOG = [
   {
+    id: 'simple-machines',
+    slug: 'simple-machines',
+    category: 'physics',
+    titleTh: 'เครื่องกลอย่างง่ายและเครื่องกลผสม',
+    shortTitleTh: 'เครื่องกลอย่างง่าย',
+    titleEn: 'Simple & Compound Machines Sandbox',
+    descriptionTh: 'จำลองคาน ระบบรอกครบ 3 ระบบ พื้นเอียง ล้อและเพลา ลิ่ม สกรู และลานต่อประกอบเครื่องกลผสมแบบลูกโซ่พร้อมกราฟพลังงาน',
+    topics: ['คาน & โมเมนต์', 'รอกพวง 3 ระบบ', 'พื้นเอียง & FBD', 'Sandbox เครื่องกลผสม'],
+    hubPath: 'physics/simple-machines/',
+    standaloneUrl: null,
+    standaloneFolder: null,
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"></circle><path d="M4 17 20 7"></path><path d="m12 12-4 7h8z"></path></svg>'
+  },
+  {
     id: 'planisphere',
     slug: 'planisphere',
     category: 'astronomy',

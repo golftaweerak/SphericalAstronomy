@@ -340,6 +340,41 @@ body {
   font-family: var(--gg-font-body);
 }
 
+/* Lab Topbars with Mobile Floating Bottom Tab Bar:
+   Keep glass blur on ::before so position: fixed bottom tabs never detach */
+header.app-header.gg-topbar {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+}
+
+header.app-header.gg-topbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--gg-glass-bg);
+  backdrop-filter: var(--gg-backdrop);
+  -webkit-backdrop-filter: var(--gg-backdrop);
+}
+
+.gg-topbar,
+.gg-main-tabs,
+.gg-menu-pill,
+.gg-icon-btn,
+.gg-collapse-tab,
+.gg-sidebar-header,
+.gg-popover {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.gg-icon-btn[hidden] {
+  display: none !important;
+}
+
 .gg-topbar-left {
   display: flex;
   align-items: center;
@@ -1547,12 +1582,16 @@ button:hover .gg-anim-pin {
   .filter-pill[aria-pressed="true"],
   .btn-grid-toggle[aria-pressed="true"]
 ) {
-  background: linear-gradient(135deg, rgba(2, 132, 199, 0.18), rgba(14, 165, 233, 0.10)) !important;
-  border: 1px solid rgba(2, 132, 199, 0.45) !important;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--aurora-accent) 18%, transparent),
+    color-mix(in srgb, var(--aurora-orb-2) 10%, transparent)
+  ) !important;
+  border: 1px solid color-mix(in srgb, var(--aurora-accent) 46%, transparent) !important;
   box-shadow:
-    0 4px 12px -2px rgba(2, 132, 199, 0.22),
+    0 4px 12px -2px color-mix(in srgb, var(--aurora-accent) 24%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
-  color: #0369a1 !important;
+  color: var(--aurora-accent) !important;
   font-weight: 600 !important;
 }
 
@@ -1568,12 +1607,16 @@ button:hover .gg-anim-pin {
   .filter-pill[aria-pressed="true"],
   .btn-grid-toggle[aria-pressed="true"]
 ) {
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.34), rgba(2, 132, 199, 0.22)) !important;
-  border: 1px solid rgba(125, 211, 252, 0.60) !important;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--aurora-orb-1) 66%, transparent),
+    color-mix(in srgb, var(--aurora-accent) 24%, transparent)
+  ) !important;
+  border: 1px solid color-mix(in srgb, var(--aurora-accent) 62%, transparent) !important;
   box-shadow:
-    0 0 16px -2px rgba(56, 189, 248, 0.45),
+    0 0 16px -2px color-mix(in srgb, var(--aurora-accent) 46%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
-  color: #f0f9ff !important;
+  color: #f8fafc !important;
   font-weight: 600 !important;
 }
 
