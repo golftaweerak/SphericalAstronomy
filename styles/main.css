@@ -5281,3 +5281,75 @@ body.sph-immersive-tab #panelGui #sphereStageShell:has(#insideCompassBar.is-visi
     font-size: 0.71rem !important;
   }
 }
+
+/* ==========================================================================
+   v25 Cross-Lab Clean Sweep: Hide 3rd-row chips on mobile/landscape & slim bars
+   ========================================================================== */
+@media (max-width: 960px), (max-height: 580px) {
+  .sph-quick-chips,
+  #sphQuickLayerChips,
+  .sa-quick-layer-bar {
+    display: none !important;
+  }
+
+  .sph-top-hud-wrap,
+  #sphTopHudWrap {
+    top: 6px !important;
+    gap: 4px !important;
+  }
+
+  .sph-hud-pill,
+  #sphHudPill,
+  #allSkyHudPill {
+    padding: 0.18rem 0.3rem 0.18rem 0.56rem !important;
+    font-size: 0.72rem !important;
+  }
+
+  .sph-hud-info-btn {
+    padding: 0.16rem 0.44rem !important;
+    font-size: 0.7rem !important;
+  }
+
+  body.sph-immersive-tab .sphere-toolbar-row {
+    padding: 0.14rem 0.24rem !important;
+    gap: 0.22rem !important;
+  }
+
+  body.sph-immersive-tab .sphere-toolbar-row .seg-btn,
+  body.sph-immersive-tab .sphere-toolbar-actions .btn-compact {
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0.14rem 0.46rem !important;
+    font-size: 0.72rem !important;
+  }
+}
+
+@media (max-height: 540px) and (min-width: 560px) {
+  body.sph-immersive-tab #sphereControlBar.stage-control-bar,
+  body.sph-immersive-tab #allSkyControlBar.stage-control-bar {
+    bottom: 8px !important;
+    padding: 0.2rem 0.36rem !important;
+  }
+
+  body.sph-immersive-tab #sphereControlBar .canvas-dock-btn,
+  body.sph-immersive-tab #allSkyControlBar .canvas-dock-btn,
+  body.sph-immersive-tab #sphereControlBar .canvas-rate-pill,
+  body.sph-immersive-tab #allSkyControlBar .canvas-rate-pill {
+    height: 30px !important;
+    min-height: 30px !important;
+    min-width: 30px !important;
+  }
+
+  body.sph-immersive-tab .allsky-wrap {
+    padding: 66px 8px 50px !important;
+  }
+
+  body.sph-immersive-tab #allSkyStage.allsky-stage {
+    width: min(94vw, calc(100dvh - var(--gg-header-height) - 118px)) !important;
+    height: min(94vw, calc(100dvh - var(--gg-header-height) - 118px)) !important;
+  }
+
+  body.sph-immersive-tab .sph-onboarding-tip {
+    bottom: 48px !important;
+  }
+}

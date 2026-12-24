@@ -1686,3 +1686,165 @@ html[data-theme="night-vision"] .app-tooltip::before {
   background: rgba(28, 4, 4, 0.92) !important;
   border-color: rgba(239, 68, 68, 0.42) !important;
 }
+
+/* ==========================================================================
+   11. Cross-Lab Clean Sweep: Unified Circular Menu Icon, Single-Icon Theme
+       Toggle & Shared Landscape Viewport Rescue (aurora-shell v8)
+   ========================================================================== */
+.gg-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+:is(#ggSidebarToggleBtn, #sidebarToggleBtn, #toggleSidebarBtn, #ggMenuBtn, .gg-menu-btn) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-radius: 9999px !important;
+  flex-shrink: 0 !important;
+}
+
+:is(#ggSidebarToggleBtn, #sidebarToggleBtn, #toggleSidebarBtn, #ggMenuBtn, .gg-menu-btn) svg {
+  width: 18px !important;
+  height: 18px !important;
+  flex-shrink: 0 !important;
+}
+
+:is(#ggSidebarToggleBtn, #sidebarToggleBtn, #toggleSidebarBtn, #ggMenuBtn, .gg-menu-btn) > span:not([aria-hidden="true"]) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+@media (max-width: 767px) {
+  :is(#ggSidebarToggleBtn, #sidebarToggleBtn, #toggleSidebarBtn, #ggMenuBtn, .gg-menu-btn) {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+}
+
+/* Global Single-Icon Theme Toggle (overrides .gg-svg-icon across all 5 labs) */
+#ggColorModeBtn .gg-theme-icon-sun,
+#ggColorModeBtn .icon-sun {
+  display: inline-block !important;
+}
+#ggColorModeBtn .gg-theme-icon-moon,
+#ggColorModeBtn .icon-moon {
+  display: none !important;
+}
+html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) #ggColorModeBtn .gg-theme-icon-sun,
+html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) #ggColorModeBtn .icon-sun,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) #ggColorModeBtn .gg-theme-icon-sun,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) #ggColorModeBtn .icon-sun {
+  display: none !important;
+}
+html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) #ggColorModeBtn .gg-theme-icon-moon,
+html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) #ggColorModeBtn .icon-moon,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) #ggColorModeBtn .gg-theme-icon-moon,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) #ggColorModeBtn .icon-moon {
+  display: inline-block !important;
+}
+
+/* Shared Landscape Viewport Rescue: keep tabs centered in 42px top header */
+@media (max-height: 540px) and (min-width: 560px) {
+  :root {
+    --gg-header-height: 42px;
+  }
+
+  header.app-header.gg-topbar {
+    height: 42px !important;
+    min-height: 42px !important;
+    padding: 0 0.65rem !important;
+    gap: 0.4rem !important;
+  }
+
+  :is(#ggSidebarToggleBtn, #sidebarToggleBtn, #toggleSidebarBtn, #ggMenuBtn, .gg-menu-btn),
+  .gg-topbar .gg-icon-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+
+  .gg-topbar .gg-main-tabs,
+  nav.main-tabs.gg-main-tabs {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    z-index: auto !important;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    width: fit-content !important;
+    max-width: none !important;
+    padding: 2px !important;
+    gap: 2px !important;
+    border-radius: 9999px !important;
+    background: rgba(15, 23, 42, 0.06) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  html.dark .gg-topbar .gg-main-tabs,
+  html[data-color-mode="dark"] .gg-topbar .gg-main-tabs,
+  html.dark nav.main-tabs.gg-main-tabs,
+  html[data-color-mode="dark"] nav.main-tabs.gg-main-tabs {
+    background: rgba(255, 255, 255, 0.06) !important;
+  }
+
+  .gg-topbar .gg-main-tabs :is(.tab-btn, .view-tab),
+  nav.main-tabs.gg-main-tabs :is(.tab-btn, .view-tab) {
+    flex-direction: row !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 4px 10px !important;
+    gap: 4px !important;
+    font-size: 0.78rem !important;
+    border-radius: 9999px !important;
+  }
+
+  .gg-topbar .gg-main-tabs .gg-tab-icon,
+  .gg-topbar .gg-main-tabs svg {
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  .gg-topbar .gg-main-tabs .gg-tab-label-desktop {
+    display: none !important;
+  }
+
+  .gg-topbar .gg-main-tabs .gg-tab-label-mobile {
+    display: inline !important;
+    font-size: 0.78rem !important;
+  }
+
+  .gg-topbar .brand-title,
+  .gg-topbar .gg-brand-title {
+    max-width: 22vw;
+    font-size: 0.84rem !important;
+  }
+}

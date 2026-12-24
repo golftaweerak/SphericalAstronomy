@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=24">
-  <link rel="stylesheet" href="./styles/main.css?v=24">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=5">
+  <link rel="stylesheet" href="./styles/tokens.css?v=25">
+  <link rel="stylesheet" href="./styles/main.css?v=25">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=8">
 </head>
 <body>
   <!-- Red-only luminance color matrix for Night Vision mode -->
@@ -31,9 +31,9 @@
 
   <header class="app-header gg-topbar">
     <div class="gg-topbar-left">
-      <button type="button" id="sidebarToggleBtn" class="gg-menu-pill" aria-expanded="true" aria-controls="converterSidebar" title="ซ่อน/แสดงแถบตั้งค่าพิกัดด้านซ้าย">
-        <span>☰</span>
-        <span id="sidebarToggleText" class="gg-hide-mobile">ตั้งค่า</span>
+      <button type="button" id="sidebarToggleBtn" class="gg-menu-pill" aria-expanded="true" aria-controls="converterSidebar" aria-label="ตั้งค่า" title="ตั้งค่า">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg>
+        <span id="sidebarToggleText" class="gg-sr-only">ตั้งค่า</span>
       </button>
 
       <a href="./" class="gg-brand-title gg-brand-link">
@@ -546,13 +546,13 @@
                       <span class="layer-count-badge" id="sphereConstBadge">0</span>
                     </button>
 
-                    <button type="button" class="btn btn-compact" id="sphereLayersBtn" popovertarget="sphereLayersPopover" data-tooltip="ปรับแต่งชั้นข้อมูลและตำแหน่งป้ายบนทรงกลม 3 มิติ">
+                    <button type="button" class="btn btn-compact" id="sphereLayersBtn" popovertarget="sphereLayersPopover" data-tooltip="ปรับแต่งการแสดงผลและตำแหน่งป้ายบนทรงกลม 3 มิติ">
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
                         <polyline points="2 17 12 22 22 17"></polyline>
                         <polyline points="2 12 12 17 22 12"></polyline>
                       </svg>
-                      <span>ชั้นข้อมูล</span>
+                      <span>แสดงผล</span>
                       <span class="layer-count-badge" id="sphereLayersBadge">3</span>
                     </button>
                   </div>
@@ -601,10 +601,10 @@
                   <div id="const3DList" class="const3d-chip-grid" role="group" aria-label="เลือกกลุ่มดาวทีละกลุ่มบนทรงกลม 3 มิติ"></div>
                 </div>
 
-                <div id="sphereLayersPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay" aria-label="ตั้งค่าชั้นข้อมูลทรงกลม 3 มิติ">
+                <div id="sphereLayersPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay" aria-label="ตั้งค่าการแสดงผลทรงกลม 3 มิติ">
                   <div class="layers-popover-head">
-                    <span class="layers-popover-title">ชั้นข้อมูลทรงกลม 3 มิติ</span>
-                    <button type="button" class="btn btn-icon-sm" popovertarget="sphereLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างชั้นข้อมูล">✕</button>
+                    <span class="layers-popover-title">ตั้งค่าการแสดงผลทรงกลม 3 มิติ</span>
+                    <button type="button" class="btn btn-icon-sm" popovertarget="sphereLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างตั้งค่าการแสดงผล">✕</button>
                   </div>
                   <div class="layers-popover-grid">
                     <label class="chk-label">
@@ -1115,7 +1115,7 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                       <polyline points="2 17 12 22 22 17"></polyline>
                       <polyline points="2 12 12 17 22 12"></polyline>
                     </svg>
-                    <span>ชั้นข้อมูล</span>
+                    <span>แสดงผล</span>
                     <span class="layer-count-badge" id="allSkyLayersBadge">9</span>
                   </button>
                 </div>
@@ -1123,10 +1123,10 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
 
               </div>
 
-              <div id="allSkyLayersPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay" aria-label="ตั้งค่าชั้นข้อมูลแผนที่ดาว 2 มิติ">
+              <div id="allSkyLayersPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay" aria-label="ตั้งค่าการแสดงผลแผนที่ดาว 2 มิติ">
                 <div class="layers-popover-head">
-                  <span class="layers-popover-title">ชั้นข้อมูลแผนที่ดาว 2 มิติ</span>
-                  <button type="button" class="btn btn-icon-sm" popovertarget="allSkyLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างชั้นข้อมูล">✕</button>
+                  <span class="layers-popover-title">ตั้งค่าการแสดงผลแผนที่ดาว 2 มิติ</span>
+                  <button type="button" class="btn btn-icon-sm" popovertarget="allSkyLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างตั้งค่าการแสดงผล">✕</button>
                 </div>
                 <div class="layers-popover-grid">
                   <label class="chk-label">
@@ -1614,7 +1614,7 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
         <h2>2. กลุ่มดาว 3 มิติ พรีเซ็ต &amp; ระยะจุดเหนือศีรษะ (z)</h2>
         <p>
           กดปุ่ม <strong>กลุ่มดาว</strong> เพื่อเปิด/ปิดกลุ่มดาวสำคัญ 12 กลุ่มทีละกลุ่ม แยกเปิด/ปิดเส้นเชื่อม ชื่อกลุ่มดาว และชื่อดาวได้อิสระ
-          ส่วนปุ่ม <strong>ชั้นข้อมูล</strong> ใช้ปรับส่วนโค้ง Az/Alt กับระยะจุดเหนือศีรษะ <strong>z</strong> (ลากถึง Z) และเปลี่ยนตำแหน่งแถบพิกัด
+          ส่วนปุ่ม <strong>แสดงผล</strong> ใช้ปรับส่วนโค้ง Az/Alt กับระยะจุดเหนือศีรษะ <strong>z</strong> (ลากถึง Z) และเปลี่ยนตำแหน่งแถบพิกัด
         </p>
       </article>
 
@@ -1650,14 +1650,14 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
   </div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-  <script defer src="./js/math-render.js?v=24"></script>
-  <script defer src="./js/catalogs.js?v=24"></script>
-  <script defer src="./js/astronomy.js?v=24"></script>
-  <script defer src="./js/sphere3d.js?v=24"></script>
-  <script defer src="./js/charts.js?v=24"></script>
-  <script defer src="./js/lessons-quiz.js?v=24"></script>
-  <script defer src="./js/tooltip.js?v=24"></script>
-  <script defer src="./js/app.js?v=24"></script>
+  <script defer src="./js/math-render.js?v=25"></script>
+  <script defer src="./js/catalogs.js?v=25"></script>
+  <script defer src="./js/astronomy.js?v=25"></script>
+  <script defer src="./js/sphere3d.js?v=25"></script>
+  <script defer src="./js/charts.js?v=25"></script>
+  <script defer src="./js/lessons-quiz.js?v=25"></script>
+  <script defer src="./js/tooltip.js?v=25"></script>
+  <script defer src="./js/app.js?v=25"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js';

@@ -436,8 +436,10 @@
     let cy = h * 0.50;
     let R;
     if (isImmersive) {
-      const topSafe = w < 768 ? 136 : 128;
-      const botSafe = window.innerWidth < 1100 ? (isInside ? 176 : 138) : (isInside ? 118 : 74);
+      const isLandscapeRescue = window.innerHeight <= 540 && window.innerWidth >= 560;
+      const chipsHidden = window.innerWidth <= 960 || window.innerHeight <= 580;
+      const topSafe = isLandscapeRescue ? 74 : (chipsHidden ? 92 : (w < 768 ? 136 : 128));
+      const botSafe = isLandscapeRescue ? (isInside ? 92 : 52) : (window.innerWidth < 1100 ? (isInside ? 176 : 138) : (isInside ? 118 : 74));
       const availH = Math.max(180, h - topSafe - botSafe);
       cy = topSafe + availH * (isDome && !isInside ? 0.60 : 0.50);
       const baseRadiusFactor = isDome && !isInside ? (w <= 480 ? 0.49 : 0.48) : (w <= 480 ? 0.44 : 0.43);
