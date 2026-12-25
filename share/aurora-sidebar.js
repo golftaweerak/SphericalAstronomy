@@ -3,7 +3,7 @@
  * Zero-Build ES Module — Synced with Physics-and-EarthScience-Quiz
  */
 
-import { QUIZ_HUB_URL, SIM_CATEGORIES, SIM_CATALOG, findSimByKey } from './sims-catalog.js';
+import { QUIZ_HUB_URL, SIM_CATEGORIES, SIM_CATALOG, findSimByKey } from './sims-catalog.js?v=9';
 
 const THEME_KEYS = ['selectedTheme', 'quiz_theme', 'gg_theme'];
 const COLOR_MODE_KEYS = ['theme', 'gg_color_mode', 'color-theme'];
@@ -180,7 +180,7 @@ export function initAuroraSidebar({
     collapseTab.type = 'button';
     collapseTab.className = 'gg-collapse-tab';
     collapseTab.setAttribute('aria-label', 'พับเก็บแผงควบคุม');
-    collapseTab.title = 'พับเก็บแผงควบคุม (Esc)';
+    collapseTab.title = 'พับเก็บแผงควบคุม';
     collapseTab.innerHTML = '<span aria-hidden="true">‹</span>';
     sidebar.insertBefore(collapseTab, sidebar.firstChild);
   }
@@ -208,7 +208,7 @@ export function initAuroraSidebar({
       touchStartY = e.clientY;
       trackingMode = 'open';
     } else if (isOpen() && sidebar.contains(e.target)) {
-      if (e.target.closest('input[type="range"]')) return;
+      if (e.target instanceof Element && e.target.closest('input[type="range"]')) return;
       touchStartX = e.clientX;
       touchStartY = e.clientY;
       trackingMode = 'close';
@@ -336,7 +336,7 @@ function renderLabSwitcher(container, currentLab, sidebar) {
           <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
         </svg>
         <span>คลังข้อสอบฟิสิกส์ &amp; โลก-อวกาศ</span>
-        <span class="gg-ext-arrow" aria-hidden="true">↗</span>
+        <svg class="gg-svg-icon gg-ext-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
       </a>
     </nav>
   `;

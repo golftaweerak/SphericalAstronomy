@@ -133,6 +133,22 @@ export const SIM_CATALOG = [
     status: 'live',
     iconSvg:
       '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" opacity="0.5"></ellipse></svg>'
+  },
+  {
+    id: 'atmospheric-circulation',
+    slug: 'atmospheric-circulation',
+    category: 'meteorology',
+    titleTh: 'การหมุนเวียนอากาศและกระแสน้ำ',
+    shortTitleTh: 'การหมุนเวียนอากาศ',
+    titleEn: 'Atmospheric Circulation & Ocean Currents',
+    descriptionTh: 'สำรวจรังสีดวงอาทิตย์ เขตภูมิอากาศเคิปเปน แรงเกิดลม 4 แรง การหมุนเวียนอากาศ 3 เซลล์ กระแสน้ำมหาสมุทร และปรากฏการณ์เอลนีโญ–ลานีญา',
+    topics: ['รังสี & อัลบีโด', 'ความกดอากาศ & ลม', '3 เซลล์ & ITCZ', 'กระแสน้ำ & ENSO'],
+    hubPath: 'meteorology/atmospheric-circulation/',
+    standaloneUrl: 'https://golftaweerak.github.io/atmospheric-circulation/',
+    standaloneFolder: 'atmospheric-circulation',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M4.5 9.5c3-.8 5.5 1.8 8.5 1s4.5-2 6.5-1.2"></path><path d="M4.8 14.5c2.8 1 5.2-1.8 8.2-1s4.2 1.8 6.2.8"></path></svg>'
   }
 ];
 

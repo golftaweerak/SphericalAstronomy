@@ -514,7 +514,14 @@
     const dateVal = params.get('date');
     if (dateVal && /^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
       const [y, m, d] = dateVal.split('-').map(Number);
-      if (y >= 100 && y <= 9999 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (
+        y >= 100 &&
+        y <= 9999 &&
+        dt.getUTCFullYear() === y &&
+        dt.getUTCMonth() + 1 === m &&
+        dt.getUTCDate() === d
+      ) {
         res.dateStr = dateVal;
       }
     }

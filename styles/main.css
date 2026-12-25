@@ -841,8 +841,7 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) .chk-label input {
   left: 12px;
   font-size: 0.72rem;
   color: rgba(228, 228, 231, 0.76);
-  background: rgba(9, 9, 11, 0.72);
-  backdrop-filter: blur(6px);
+  background: rgba(9, 17, 32, 0.90);
   padding: 4px 10px;
   border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -852,8 +851,7 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) .chk-label input {
 .corner-coord-hud {
   position: absolute;
   z-index: 5;
-  background: rgba(9, 9, 11, 0.84);
-  backdrop-filter: blur(8px);
+  background: rgba(9, 17, 32, 0.90);
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 8px;
   padding: 8px 11px;
@@ -1454,9 +1452,7 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) .planet-mini-card:
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(9, 9, 11, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(9, 17, 32, 0.90);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
@@ -1521,9 +1517,7 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) .planet-mini-card:
   padding: 0;
   border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(9, 9, 11, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(9, 17, 32, 0.90);
   color: #f4f4f5;
   cursor: pointer;
   display: inline-flex;
@@ -1583,9 +1577,7 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) .planet-mini-card:
   left: 12px;
   z-index: 8;
   max-width: calc(100% - 70px);
-  background: rgba(9, 9, 11, 0.84);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(9, 17, 32, 0.90);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 8px;
   padding: 6px 10px;
@@ -4691,13 +4683,15 @@ body.sph-immersive-tab .sph-top-hud-wrap > * {
   font-size: 0.82rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  background: var(--gg-glass-bg);
+  background: rgba(9, 17, 32, 0.90);
   color: var(--gg-text-main);
-  backdrop-filter: var(--gg-backdrop);
-  -webkit-backdrop-filter: var(--gg-backdrop);
   border: 1px solid var(--gg-glass-border);
   box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight);
   cursor: pointer;
+}
+
+html[data-color-mode="light"]:not(.dark) .sph-hud-pill {
+  background: rgba(255, 255, 255, 0.94);
 }
 
 .sph-hud-summary {
@@ -4742,11 +4736,14 @@ body.sph-immersive-tab .allsky-chip-bar {
   padding: 0.3rem 0.45rem !important;
   margin: 0 !important;
   border-radius: 9999px !important;
-  background: var(--gg-glass-bg) !important;
-  backdrop-filter: var(--gg-backdrop) !important;
-  -webkit-backdrop-filter: var(--gg-backdrop) !important;
+  background: rgba(9, 17, 32, 0.90) !important;
   border: 1px solid var(--gg-glass-border) !important;
   box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight) !important;
+}
+
+html[data-color-mode="light"]:not(.dark) body.sph-immersive-tab .sphere-toolbar-row,
+html[data-color-mode="light"]:not(.dark) body.sph-immersive-tab .allsky-chip-bar {
+  background: rgba(255, 255, 255, 0.94) !important;
 }
 
 body.sph-immersive-tab .sphere-toolbar-row::-webkit-scrollbar,
@@ -4799,14 +4796,17 @@ body.sph-immersive-tab #allSkyControlBar.stage-control-bar {
   padding: 0.32rem 0.5rem !important;
   margin: 0 !important;
   border-radius: 9999px !important;
-  background: var(--gg-glass-bg) !important;
-  backdrop-filter: var(--gg-backdrop) !important;
-  -webkit-backdrop-filter: var(--gg-backdrop) !important;
+  background: rgba(9, 17, 32, 0.90) !important;
   border: 1px solid var(--gg-glass-border) !important;
   box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+}
+
+html[data-color-mode="light"]:not(.dark) body.sph-immersive-tab #sphereControlBar.stage-control-bar,
+html[data-color-mode="light"]:not(.dark) body.sph-immersive-tab #allSkyControlBar.stage-control-bar {
+  background: rgba(255, 255, 255, 0.94) !important;
 }
 
 body.sph-immersive-tab .canvas-float-dock.stage-dock-inline {
@@ -4839,11 +4839,13 @@ body.sph-immersive-tab #insideCompassBar.inside-compass-bar {
   max-width: calc(100% - 20px) !important;
   padding: 0.28rem 0.6rem !important;
   border-radius: 9999px !important;
-  background: var(--gg-glass-bg) !important;
-  backdrop-filter: var(--gg-backdrop) !important;
-  -webkit-backdrop-filter: var(--gg-backdrop) !important;
+  background: rgba(9, 17, 32, 0.90) !important;
   border: 1px solid var(--gg-glass-border) !important;
   box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight) !important;
+}
+
+html[data-color-mode="light"]:not(.dark) body.sph-immersive-tab #insideCompassBar.inside-compass-bar {
+  background: rgba(255, 255, 255, 0.94) !important;
 }
 
 .sph-hud-eye-btn {
@@ -4892,10 +4894,8 @@ body.sph-immersive-tab #insideCompassBar.inside-compass-bar {
   padding: 1rem 1.1rem !important;
   margin: 0 !important;
   border-radius: 1.25rem !important;
-  background: rgba(12, 17, 29, 0.88) !important;
+  background: rgba(9, 17, 32, 0.90) !important;
   color: #f1f5f9 !important;
-  backdrop-filter: blur(34px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(34px) saturate(180%) !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
   box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
   z-index: 95 !important;
@@ -4945,10 +4945,8 @@ html[data-color-mode="light"]:not(.dark) .sph-details-popover {
   padding: 0.85rem 1rem !important;
   margin: 0 !important;
   border-radius: 1.125rem !important;
-  background: rgba(12, 17, 29, 0.90) !important;
+  background: rgba(9, 17, 32, 0.90) !important;
   color: #f1f5f9 !important;
-  backdrop-filter: blur(32px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
   box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.62) !important;
   z-index: 95 !important;
@@ -5098,11 +5096,13 @@ html[data-color-mode="light"]:not(.dark) .sph-legend-popover {
   scrollbar-width: none;
   padding: 0.24rem 0.38rem;
   border-radius: 9999px;
-  background: var(--gg-glass-bg);
-  backdrop-filter: var(--gg-backdrop);
-  -webkit-backdrop-filter: var(--gg-backdrop);
+  background: rgba(9, 17, 32, 0.90);
   border: 1px solid var(--gg-glass-border);
   box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight);
+}
+
+html[data-color-mode="light"]:not(.dark) .sph-quick-chips {
+  background: rgba(255, 255, 255, 0.94);
 }
 
 .sph-quick-chips::-webkit-scrollbar {
@@ -5188,11 +5188,13 @@ html[data-color-mode="light"]:not(.dark) .sph-quick-chip.active {
   font-size: 0.74rem;
   font-weight: 500;
   color: var(--gg-text-main);
-  background: var(--gg-glass-bg);
-  backdrop-filter: var(--gg-backdrop);
-  -webkit-backdrop-filter: var(--gg-backdrop);
+  background: rgba(9, 17, 32, 0.90);
   border: 1px solid var(--gg-glass-border);
   box-shadow: var(--gg-glass-shadow);
+}
+
+html[data-color-mode="light"]:not(.dark) .sph-onboarding-tip {
+  background: rgba(255, 255, 255, 0.94);
 }
 
 .sph-onboarding-tip[hidden] {
@@ -5210,8 +5212,9 @@ html[data-color-mode="light"]:not(.dark) .sph-quick-chip.active {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 0;
   border-radius: 9999px;
   border: none;
   background: rgba(148, 163, 184, 0.22);
@@ -5335,9 +5338,9 @@ body.sph-immersive-tab #panelGui #sphereStageShell:has(#insideCompassBar.is-visi
   body.sph-immersive-tab #allSkyControlBar .canvas-dock-btn,
   body.sph-immersive-tab #sphereControlBar .canvas-rate-pill,
   body.sph-immersive-tab #allSkyControlBar .canvas-rate-pill {
-    height: 30px !important;
-    min-height: 30px !important;
-    min-width: 30px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    min-width: 34px !important;
   }
 
   body.sph-immersive-tab .allsky-wrap {
@@ -5351,5 +5354,26 @@ body.sph-immersive-tab #panelGui #sphereStageShell:has(#insideCompassBar.is-visi
 
   body.sph-immersive-tab .sph-onboarding-tip {
     bottom: 48px !important;
+  }
+}
+
+/* ==========================================================================
+   v27 Touch Target Floor (>= 34px) on mobile & coarse pointers
+   ========================================================================== */
+@media (max-width: 767px), (pointer: coarse) {
+  .stage-info-close,
+  .sph-hud-eye-btn,
+  .canvas-dock-btn {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .inside-dir-btn,
+  .btn-xs,
+  .canvas-rate-pill,
+  .sph-quick-chip {
+    min-width: 34px;
+    min-height: 34px;
+    padding: 6px 10px;
   }
 }

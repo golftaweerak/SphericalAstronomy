@@ -3,7 +3,7 @@
    Synced with Physics-and-EarthScience-Quiz (Zero-Build Pure CSS)
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap');
+/* Fonts loaded via <link rel="stylesheet"> in each page <head> to avoid render-blocking CSS @import waterfall */
 
 :root,
 html[data-sim-category="astronomy"] {
@@ -19,6 +19,7 @@ html[data-sim-category="astronomy"] {
   --aurora-orb-2: rgba(34, 211, 238, 0.36);
   --aurora-border-glow: rgba(14, 165, 233, 0.36);
   --aurora-accent: #0284c7;
+  --aurora-accent-text: #0369a1;
   --aurora-active-bg: rgba(14, 165, 233, 0.14);
 
   /* Shared shell surface tokens (Light default overridden below for Dark) */
@@ -50,6 +51,7 @@ html[data-color-mode="dark"][data-sim-category="astronomy"] {
   --aurora-orb-2: rgba(34, 211, 238, 0.40);
   --aurora-border-glow: rgba(56, 189, 248, 0.40);
   --aurora-accent: #7dd3fc;
+  --aurora-accent-text: #7dd3fc;
   --aurora-active-bg: rgba(14, 165, 233, 0.22);
 
   --gg-bg-page: #020617;
@@ -94,6 +96,7 @@ html[data-sim-category="physics"] {
   --aurora-orb-2: rgba(56, 189, 248, 0.36);
   --aurora-border-glow: rgba(99, 102, 241, 0.40);
   --aurora-accent: #4f46e5;
+  --aurora-accent-text: #4f46e5;
   --aurora-active-bg: rgba(79, 70, 229, 0.16);
 }
 html.dark[data-sim-category="physics"],
@@ -102,6 +105,7 @@ html[data-color-mode="dark"][data-sim-category="physics"] {
   --aurora-orb-2: rgba(56, 189, 248, 0.40);
   --aurora-border-glow: rgba(129, 140, 248, 0.44);
   --aurora-accent: #a5b4fc;
+  --aurora-accent-text: #a5b4fc;
   --aurora-active-bg: rgba(79, 70, 229, 0.24);
 }
 
@@ -110,6 +114,7 @@ html[data-sim-category="geology"] {
   --aurora-orb-2: rgba(244, 63, 94, 0.36);
   --aurora-border-glow: rgba(251, 146, 60, 0.38);
   --aurora-accent: #ea580c;
+  --aurora-accent-text: #c2410c;
   --aurora-active-bg: rgba(251, 146, 60, 0.16);
 }
 html.dark[data-sim-category="geology"],
@@ -118,6 +123,7 @@ html[data-color-mode="dark"][data-sim-category="geology"] {
   --aurora-orb-2: rgba(244, 63, 94, 0.40);
   --aurora-border-glow: rgba(251, 146, 60, 0.42);
   --aurora-accent: #fdba74;
+  --aurora-accent-text: #fdba74;
   --aurora-active-bg: rgba(251, 146, 60, 0.22);
 }
 
@@ -126,6 +132,7 @@ html[data-sim-category="meteorology"] {
   --aurora-orb-2: rgba(20, 184, 166, 0.34);
   --aurora-border-glow: rgba(16, 185, 129, 0.36);
   --aurora-accent: #059669;
+  --aurora-accent-text: #047857;
   --aurora-active-bg: rgba(16, 185, 129, 0.16);
 }
 html.dark[data-sim-category="meteorology"],
@@ -134,6 +141,7 @@ html[data-color-mode="dark"][data-sim-category="meteorology"] {
   --aurora-orb-2: rgba(20, 184, 166, 0.38);
   --aurora-border-glow: rgba(52, 211, 153, 0.40);
   --aurora-accent: #6ee7b7;
+  --aurora-accent-text: #6ee7b7;
   --aurora-active-bg: rgba(16, 185, 129, 0.22);
 }
 
@@ -154,6 +162,7 @@ html[data-color-mode="dark"][data-gg-theme="ocean"] {
   --aurora-orb-2: rgba(34, 211, 238, 0.40);
   --aurora-border-glow: rgba(56, 189, 248, 0.40);
   --aurora-accent: #7dd3fc;
+  --aurora-accent-text: #7dd3fc;
   --aurora-active-bg: rgba(14, 165, 233, 0.22);
 }
 
@@ -260,6 +269,7 @@ html[data-theme="night-vision"] {
   --aurora-orb-2: rgba(127, 29, 29, 0.30);
   --aurora-border-glow: rgba(220, 38, 38, 0.44);
   --aurora-accent: #ef4444;
+  --aurora-accent-text: #f87171;
   --aurora-active-bg: rgba(185, 28, 28, 0.28);
 
   --gg-bg-page: #050000;
@@ -269,7 +279,7 @@ html[data-theme="night-vision"] {
   --gg-glass-border: rgba(220, 38, 38, 0.34);
   --gg-glass-highlight: inset 0 1px 0 rgba(239, 68, 68, 0.16);
   --gg-text-main: #fca5a5;
-  --gg-text-muted: #dc2626;
+  --gg-text-muted: #f87171;
   --gg-accent: #ef4444;
   --gg-accent-strong: #b91c1c;
   --gg-orb-1: rgba(185, 28, 28, 0.26);
@@ -819,7 +829,7 @@ html[data-color-mode="dark"] .gg-aurora-surface .lon-comp-readout {
 /* Active State with 5px Glowing Indicator Dot (0ms color switch) */
 .gg-nav-active {
   background: var(--aurora-active-bg) !important;
-  color: var(--aurora-accent) !important;
+  color: var(--aurora-accent-text, var(--aurora-accent)) !important;
   border: 1px solid transparent !important;
   font-weight: 700 !important;
 }
@@ -868,7 +878,7 @@ html[data-color-mode="dark"] .gg-aurora-surface .sph-sidebar-tabs {
 .gg-aurora-surface .sph-sb-tab.active,
 .gg-aurora-surface .sph-sb-tab[aria-selected="true"] {
   background: var(--aurora-active-bg) !important;
-  color: var(--aurora-accent) !important;
+  color: var(--aurora-accent-text, var(--aurora-accent)) !important;
   border: 1px solid transparent !important;
   box-shadow: none !important;
   font-weight: 700 !important;
@@ -1044,7 +1054,7 @@ html[data-color-mode="dark"] .gg-tree-item::before {
   font-size: 0.78rem;
   font-weight: 600;
   text-decoration: none;
-  color: var(--aurora-accent);
+  color: var(--aurora-accent-text, var(--aurora-accent));
   background: color-mix(in srgb, var(--aurora-active-bg) 65%, transparent);
   border: 1px solid color-mix(in srgb, var(--aurora-accent) 22%, transparent);
 }
@@ -1054,8 +1064,9 @@ html[data-color-mode="dark"] .gg-tree-item::before {
 }
 .gg-quiz-shortcut .gg-ext-arrow {
   margin-left: auto;
-  opacity: 0.72;
-  font-size: 0.85rem;
+  width: 14px;
+  height: 14px;
+  opacity: 0.78;
 }
 
 /* Legacy switcher fallback */
@@ -1160,6 +1171,33 @@ html[data-theme="night-vision"] select option {
   background: rgba(15, 23, 42, 0.14);
   outline: none;
   cursor: pointer;
+}
+.gg-aurora-surface input[type="range"]:focus-visible {
+  outline: 2px solid var(--aurora-accent-text, var(--aurora-accent));
+  outline-offset: 4px;
+}
+:is(.gg-menu-pill, .gg-icon-btn, .gg-collapse-tab, .gg-tree-summary, .gg-tree-item, .gg-quiz-shortcut, summary):focus-visible {
+  outline: 2px solid var(--aurora-accent-text, var(--aurora-accent));
+  outline-offset: 2px;
+}
+.gg-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 9999;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.65rem;
+  background: var(--gg-accent-strong);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.gg-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 html.dark .gg-aurora-surface input[type="range"],
 html[data-color-mode="dark"] .gg-aurora-surface input[type="range"] {
@@ -1552,14 +1590,13 @@ button:hover .gg-anim-pin {
   .gg-theme-icon-sun,
   .gg-theme-icon-moon,
   .gg-collapse-tab,
-  .gg-tree-chevron {
+  .gg-tree-chevron,
+  .gg-aurora-sidebar,
+  .gg-sidebar-backdrop,
+  .gg-menu-pill,
+  .gg-icon-btn {
     transition: none !important;
     animation: none !important;
-  }
-  .gg-aurora-sidebar {
-    transition:
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 180ms ease !important;
   }
   dialog.guide-dialog[open] {
     animation: none !important;
@@ -1591,7 +1628,7 @@ button:hover .gg-anim-pin {
   box-shadow:
     0 4px 12px -2px color-mix(in srgb, var(--aurora-accent) 24%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.88) !important;
-  color: var(--aurora-accent) !important;
+  color: var(--aurora-accent-text, var(--aurora-accent)) !important;
   font-weight: 600 !important;
 }
 
@@ -1744,25 +1781,25 @@ html[data-theme="night-vision"] .app-tooltip::before {
   }
 }
 
-/* Global Single-Icon Theme Toggle (overrides .gg-svg-icon across all 5 labs) */
-#ggColorModeBtn .gg-theme-icon-sun,
-#ggColorModeBtn .icon-sun {
+/* Global Single-Icon Theme Toggle (overrides .gg-svg-icon across Hub & all 6 labs) */
+:is(#ggColorModeBtn, #hubThemeBtn) .gg-theme-icon-sun,
+:is(#ggColorModeBtn, #hubThemeBtn) .icon-sun {
   display: inline-block !important;
 }
-#ggColorModeBtn .gg-theme-icon-moon,
-#ggColorModeBtn .icon-moon {
+:is(#ggColorModeBtn, #hubThemeBtn) .gg-theme-icon-moon,
+:is(#ggColorModeBtn, #hubThemeBtn) .icon-moon {
   display: none !important;
 }
-html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) #ggColorModeBtn .gg-theme-icon-sun,
-html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) #ggColorModeBtn .icon-sun,
-html[data-color-mode="light"]:not([data-theme="night-vision"]) #ggColorModeBtn .gg-theme-icon-sun,
-html[data-color-mode="light"]:not([data-theme="night-vision"]) #ggColorModeBtn .icon-sun {
+html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) :is(#ggColorModeBtn, #hubThemeBtn) .gg-theme-icon-sun,
+html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) :is(#ggColorModeBtn, #hubThemeBtn) .icon-sun,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) :is(#ggColorModeBtn, #hubThemeBtn) .gg-theme-icon-sun,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) :is(#ggColorModeBtn, #hubThemeBtn) .icon-sun {
   display: none !important;
 }
-html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) #ggColorModeBtn .gg-theme-icon-moon,
-html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) #ggColorModeBtn .icon-moon,
-html[data-color-mode="light"]:not([data-theme="night-vision"]) #ggColorModeBtn .gg-theme-icon-moon,
-html[data-color-mode="light"]:not([data-theme="night-vision"]) #ggColorModeBtn .icon-moon {
+html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) :is(#ggColorModeBtn, #hubThemeBtn) .gg-theme-icon-moon,
+html:not(.dark):not([data-color-mode="dark"]):not([data-theme="night-vision"]) :is(#ggColorModeBtn, #hubThemeBtn) .icon-moon,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) :is(#ggColorModeBtn, #hubThemeBtn) .gg-theme-icon-moon,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) :is(#ggColorModeBtn, #hubThemeBtn) .icon-moon {
   display: inline-block !important;
 }
 

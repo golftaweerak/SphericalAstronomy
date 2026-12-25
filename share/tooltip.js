@@ -401,7 +401,17 @@
     return controller;
   }
 
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ensureInit);
+    } else {
+      ensureInit();
+    }
+  }
+
   const api = { initTooltips: ensureInit };
+  root.GGTooltip = api;
+  root.PlanisphereTooltip = api;
   root.SphericalTooltip = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

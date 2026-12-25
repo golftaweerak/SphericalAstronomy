@@ -487,14 +487,14 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
   ]);
 });
 
-test('v26: drawLabelPill uses Clean Halo Text (zero roundRect pills), bumps cache to v26, and keeps zero emoji', () => {
+test('v27: drawLabelPill uses Clean Halo Text (zero roundRect pills), bumps cache to v27, and keeps zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v26'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v27'"));
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.equal(html.includes('?v=25'), false, 'Found stale ?v=25 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=26'));
-  assert.ok(html.includes('./share/aurora-shell.css?v=8'));
+  assert.equal(html.includes('?v=26'), false, 'Found stale ?v=26 query string');
+  assert.ok(html.includes('./js/sphere3d.js?v=27'));
+  assert.ok(/\/share\/aurora-shell\.css\?v=9/.test(html));
 
   const s3d = fs.readFileSync(path.join(ROOT_DIR, 'js/sphere3d.js'), 'utf8');
   assert.equal(s3d.includes('roundRect'), false, 'sphere3d.js must not draw roundRect pill boxes');

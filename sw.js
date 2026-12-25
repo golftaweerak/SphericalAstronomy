@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spherical-astronomy-v26';
+const CACHE_NAME = 'spherical-astronomy-v27';
 
 const PRECACHE_URLS = [
   './',
@@ -12,7 +12,7 @@ const PRECACHE_URLS = [
   './js/sphere3d.js',
   './js/charts.js',
   './js/lessons-quiz.js',
-  './js/tooltip.js',
+  './share/tooltip.js',
   './js/app.js',
   './assets/icon.svg',
   './share/aurora-shell.css',
@@ -24,24 +24,45 @@ function isCodeAsset(pathname) {
   return pathname.endsWith('/') || /\.(?:html|css|js|webmanifest)$/i.test(pathname);
 }
 
+function isCacheable(res) {
+  return Boolean(res && res.status === 200 && (res.type === 'basic' || res.type === 'cors'));
+}
+
+function matchCurrentCache(req, opts) {
+  return caches.open(CACHE_NAME).then((cache) => cache.match(req, opts));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        PRECACHE_URLS.map((u) => {
+          const req = isCodeAsset(u) ? new Request(u, { cache: 'no-cache' }) : u;
+          return fetch(req).then((res) => {
+            if (isCacheable(res)) {
+              return cache.put(u, res);
+            }
+            return undefined;
+          });
+        })
+      )
+    )
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key.startsWith('spherical-') && key !== CACHE_NAME)
-          .map((oldKey) => caches.delete(oldKey))
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith('spherical-') && key !== CACHE_NAME)
+            .map((oldKey) => caches.delete(oldKey))
+        )
       )
-    )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -59,13 +80,17 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request, { cache: 'no-cache' })
         .then((response) => {
-          if (response && response.ok) {
+          if (isCacheable(response)) {
             const copy = response.clone();
-            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)));
+            event.waitUntil(
+              caches.open(CACHE_NAME)
+                .then((cache) => cache.put('./index.html', copy))
+                .catch(() => {})
+            );
           }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => matchCurrentCache('./index.html'))
     );
     return;
   }
@@ -74,26 +99,34 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request, { cache: 'no-cache' })
         .then((response) => {
-          if (response && response.ok) {
+          if (isCacheable(response)) {
             const copy = response.clone();
-            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy)));
+            event.waitUntil(
+              caches.open(CACHE_NAME)
+                .then((cache) => cache.put(url.pathname, copy))
+                .catch(() => {})
+            );
           }
           return response;
         })
-        .catch(() => caches.match(request, { ignoreSearch: true }))
+        .catch(() => matchCurrentCache(request, { ignoreSearch: true }))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
+    matchCurrentCache(request, { ignoreSearch: true }).then((cached) => {
       if (cached) {
         return cached;
       }
       return fetch(request).then((response) => {
-        if (response && response.ok) {
+        if (isCacheable(response)) {
           const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(url.pathname, copy)));
+          event.waitUntil(
+            caches.open(CACHE_NAME)
+              .then((cache) => cache.put(url.pathname, copy))
+              .catch(() => {})
+          );
         }
         return response;
       });

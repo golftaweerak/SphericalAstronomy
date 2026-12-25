@@ -245,6 +245,7 @@
 
     sphereLayersBtn: document.getElementById('sphereLayersBtn'),
     sphereLayersPopover: document.getElementById('sphereLayersPopover'),
+    sphDetailsPopover: document.getElementById('sphDetailsPopover'),
     sphereLayersBadge: document.getElementById('sphereLayersBadge'),
     sphereConstBtn: document.getElementById('sphereConstBtn'),
     sphereConstPopover: document.getElementById('sphereConstPopover'),
@@ -1015,7 +1016,17 @@
 
   let lastSphLawLatexMs = 0;
   let lastStepLatexMs = 0;
+  let lastDomHudTs = 0;
   let stepBlockNodes = null;
+
+  function isDetailsPopoverOpen() {
+    if (!el.sphDetailsPopover) return false;
+    try {
+      return el.sphDetailsPopover.matches(':popover-open');
+    } catch (_e) {
+      return false;
+    }
+  }
 
   function ensureStepBlockNodes() {
     if (stepBlockNodes) return stepBlockNodes;
@@ -1035,9 +1046,19 @@
     return stepBlockNodes;
   }
 
+  if (el.sphDetailsPopover) {
+    el.sphDetailsPopover.addEventListener('toggle', (e) => {
+      if (e.newState === 'open') {
+        lastDomHudTs = 0;
+        lastStepLatexMs = 0;
+        renderOutputs();
+      }
+    });
+  }
   if (el.disclosureParams) {
     el.disclosureParams.addEventListener('toggle', () => {
       if (el.disclosureParams.open) {
+        lastDomHudTs = 0;
         lastStepLatexMs = 0;
         renderOutputs();
       }
@@ -1046,6 +1067,7 @@
   if (el.stepByStepDetails) {
     el.stepByStepDetails.addEventListener('toggle', () => {
       if (el.stepByStepDetails.open) {
+        lastDomHudTs = 0;
         lastStepLatexMs = 0;
         renderOutputs();
       }
@@ -1055,360 +1077,367 @@
   function renderOutputs() {
     computeAstronomy();
 
-    const isPlanetSel = PLANET_CATALOG.some((p) => p.id === state.selectedStarId);
-    if (state.convDir === 'eq2horiz' && (state.selectedStarId === 'sun' || state.selectedStarId === 'moon' || isPlanetSel)) {
-      syncEqInputsFromState('solarLunarAuto');
-    }
-
-    el.latHemisphere.textContent = state.latDeg >= 0 ? 'ซีกโลกเหนือ (N)' : 'ซีกโลกใต้ (S)';
-    el.lonHemisphere.textContent = state.lonDeg >= 0 ? 'ตะวันออก (E)' : 'ตะวันตก (W)';
-
-    const refArcmin = state.refractionDeg * 60;
-    if (state.useRefraction) {
-      el.refractionQuickHint.textContent = `กำลังใช้งาน (+${refArcmin.toFixed(1)} ลิปดา)`;
-    } else {
-      el.refractionQuickHint.textContent = 'ไม่ได้ใช้งาน (แสดงมุมเงยเรขาคณิต)';
-    }
-
-    // Primary KPIs (adapt cleanly for Forward Eq->Horiz vs Reverse Horiz->Eq)
-    if (state.convDir === 'horiz2eq') {
-      el.kpi1TitleLabel.textContent = 'ไรต์แอสเซนชัน (RA, α)';
-      el.kpi1RightHint.textContent = 'คำนวณย้อนกลับจาก Az, Alt';
-      setHmsText(el.resAzDeg, formatHms(state.effRaDeg));
-      el.resAzDms.textContent = `${state.effRaDeg.toFixed(3)}°`;
-      el.resCompassDir.textContent = `Az ${state.azDeg.toFixed(1)}° (${compassShort(state.azDeg)})`;
-
-      el.altCardTitleLabel.textContent = 'เดคลิเนชัน (Dec, δ)';
-      el.altRefractBadge.textContent = `Alt ${state.altDeg >= 0 ? '+' : ''}${state.altDeg.toFixed(1)}°`;
-      el.resAltDeg.textContent = `${state.effDecDeg >= 0 ? '+' : ''}${state.effDecDeg.toFixed(2)}°`;
-      el.resAltDms.textContent = formatSignedDms(state.effDecDeg);
-      setHmsText(el.revEqResultPreview, `→ α: ${formatHms(state.effRaDeg)} • δ: ${formatSignedDms(state.effDecDeg)}`);
-    } else {
-      el.kpi1TitleLabel.textContent = 'มุมทิศ (Azimuth, Az)';
-      el.kpi1RightHint.textContent = 'N=0° E=90° S=180° W=270°';
-      if (el.resAzDeg.dataset) el.resAzDeg.dataset.lastHmsRaw = '';
-      el.resAzDeg.textContent = `${state.azDeg.toFixed(2)}°`;
-      el.resAzDms.textContent = formatAzDms(state.azDeg);
-      el.resCompassDir.textContent = compassLabel(state.azDeg);
-
-      if (state.useRefraction) {
-        el.altCardTitleLabel.textContent = 'มุมเงยปรากฏ (แก้หักเหแล้ว)';
-        el.altRefractBadge.textContent = `ΔR +${refArcmin.toFixed(1)}' (Alt₀ ${state.altGeomDeg >= 0 ? '+' : ''}${state.altGeomDeg.toFixed(2)}°)`;
-      } else {
-        el.altCardTitleLabel.textContent = 'มุมเงยเรขาคณิต (Altitude)';
-        el.altRefractBadge.textContent = `ไม่รวม ΔR (${refArcmin.toFixed(1)}')`;
-      }
-
-      const altSign = state.altDeg >= 0 ? '+' : '';
-      el.resAltDeg.textContent = `${altSign}${state.altDeg.toFixed(2)}°`;
-      el.resAltDms.textContent = formatSignedDms(state.altDeg);
-    }
-
-    if (state.altDeg >= 0) {
-      el.altKpiCard.classList.remove('below-horizon');
-      el.resHorizonStatus.className = 'status-pill up';
-      el.resHorizonStatus.textContent = 'อยู่เหนือขอบฟ้า (มองเห็นได้)';
-    } else {
-      el.altKpiCard.classList.add('below-horizon');
-      el.resHorizonStatus.className = 'status-pill down';
-      el.resHorizonStatus.textContent = 'อยู่ใต้ขอบฟ้า (ลับขอบฟ้า)';
-    }
+    const nowPerfRts = performance.now();
+    const detailsPopOpen = isDetailsPopoverOpen();
+    const shouldUpdateHud = !state.isPlaying || lastDomHudTs === 0 || (nowPerfRts - lastDomHudTs >= 80);
 
     // Daily Rise / Transit / Set Calculation (throttled during sidereal_day rapid playback)
-    const nowPerfRts = performance.now();
-    if (!lastRtsResult || !state.isPlaying || state.simSpeed !== 'sidereal_day' || state.activeTab === 'analysis' || (nowPerfRts - lastRtsCalcTs) > 250) {
+    if (!lastRtsResult || (shouldUpdateHud && (!state.isPlaying || state.simSpeed !== 'sidereal_day' || state.activeTab === 'analysis' || detailsPopOpen || (nowPerfRts - lastRtsCalcTs) > 250))) {
       lastRtsResult = computeDailyRiseTransitSet();
       lastRtsCalcTs = nowPerfRts;
     }
     const rts = lastRtsResult;
-    const riseTxt = rts.riseEvent ? formatHoursToClock(rts.riseEvent.hLocal) : '—';
-    const transTxt = formatHoursToClock(rts.transitEvent.hLocal);
-    const setTxt = rts.setEvent ? formatHoursToClock(rts.setEvent.hLocal) : '—';
 
-    if (rts.isCircumpolar) {
-      el.resRtsHeadline.textContent = `ค้างฟ้าตลอด 24 ชม.`;
-      el.resRtsSub.textContent = `สูงสุด ${transTxt} น. (${rts.transitEvent.altDisp >= 0 ? '+' : ''}${rts.transitEvent.altDisp.toFixed(1)}°)`;
-    } else if (rts.isNeverRise) {
-      el.resRtsHeadline.textContent = `ไม่ขึ้นพ้นขอบฟ้า`;
-      el.resRtsSub.textContent = `อยู่ใต้ขอบฟ้าตลอดทั้งวัน ณ ละติจูดนี้`;
-    } else {
-      el.resRtsHeadline.textContent = `↑ ${riseTxt} • ★ ${transTxt} • ↓ ${setTxt}`;
-      const rAzTxt = rts.riseEvent ? `Azขึ้น ${rts.riseEvent.az.toFixed(0)}°` : '';
-      const sAzTxt = rts.setEvent ? `Azตก ${rts.setEvent.az.toFixed(0)}°` : '';
-      el.resRtsSub.textContent = `${rAzTxt}${rAzTxt && sAzTxt ? ' • ' : ''}${sAzTxt}`;
-    }
+    if (shouldUpdateHud) {
+      lastDomHudTs = nowPerfRts;
 
-    // Breakdown table
-    if (state.timeMode === 'clock') {
-      el.rowJd.classList.remove('hidden');
-      el.rowGmst.classList.remove('hidden');
-      const signTz = state.tzOffset >= 0 ? '+' : '';
-      el.valJdNote.textContent = `UTC${signTz}${state.tzOffset}`;
-      el.valJd.textContent = state.jd.toFixed(5);
-      setHmsText(el.valGmstHms, formatHms(state.gmstDeg));
-      el.valGmstDeg.textContent = `${state.gmstDeg.toFixed(4)}°`;
-    } else {
-      el.rowJd.classList.add('hidden');
-      el.rowGmst.classList.add('hidden');
-    }
-
-    setHmsText(el.valLstHms, formatHms(state.lstDeg));
-    el.valLstDeg.textContent = `${state.lstDeg.toFixed(4)}°`;
-    setHmsText(el.valHaHms, formatHms(state.haDeg));
-    el.valHaDeg.textContent = `${state.haDeg.toFixed(4)}°`;
-
-    const zd = 90 - state.altGeomDeg;
-    el.valZdDms.textContent = formatSignedDms(zd).replace(/^\+/, '');
-    el.valZdDeg.textContent = `${zd.toFixed(4)}°`;
-    el.valRefractionArcmin.textContent = `+${refArcmin.toFixed(2)}'`;
-    el.valRefractionDeg.textContent = `+${state.refractionDeg.toFixed(4)}°`;
-
-    const isSolarLunar = state.convDir === 'horiz2eq' || state.selectedStarId === 'sun' || state.selectedStarId === 'moon' || isPlanetSel;
-    const obsYear = (state.dateStr || '2025-01-15').slice(0, 4);
-    if (isSolarLunar) {
-      el.precessionQuickHint.textContent = 'วัตถุระบบสุริยะ/โหมดย้อนกลับใช้ยุคปัจจุบัน';
-      el.rowPrecession.classList.add('hidden');
-    } else if (state.usePrecession) {
-      el.precessionQuickHint.textContent = `กำลังใช้งาน (J2000 → ยุคปี ${obsYear})`;
-      el.rowPrecession.classList.remove('hidden');
-      setHmsText(el.valPrecRa, formatHms(state.effRaDeg));
-      el.valPrecDec.textContent = formatSignedDms(state.effDecDeg);
-    } else {
-      el.precessionQuickHint.textContent = 'ไม่ได้ใช้งาน (ใช้พิกัด J2000 โดยตรง)';
-      el.rowPrecession.classList.add('hidden');
-    }
-
-    setHmsText(el.lstDirectHmsHint, formatHms(state.directLstDeg));
-
-    // Sun & Moon strips
-    el.valSunStatus.textContent = state.sunAltDeg >= -0.833 ? 'กลางวัน / เหนือขอบฟ้า' : 'กลางคืน / ใต้ขอบฟ้า';
-    el.valSunEcl.textContent = `λ ${state.sunLambdaDeg.toFixed(2)}° • β 0.00°`;
-    const sunHms = degToHmsParts(state.sunRaDeg);
-    setHmsText(el.valSunEq, `${pad2(sunHms.h)}h ${pad2(sunHms.m)}m • ${state.sunDecDeg >= 0 ? '+' : ''}${state.sunDecDeg.toFixed(2)}°`);
-    el.valSunHoriz.textContent = `Az ${state.sunAzDeg.toFixed(1)}° • Alt ${state.sunAltDeg >= 0 ? '+' : ''}${state.sunAltDeg.toFixed(1)}°`;
-
-    el.valMoonPhaseBadge.textContent = `${state.moonPhaseName.split(' (')[0]} • ${(state.moonIllumFrac * 100).toFixed(0)}%`;
-    el.valMoonEcl.textContent = `λ ${state.moonLambdaDeg.toFixed(1)}° • β ${state.moonBetaDeg >= 0 ? '+' : ''}${state.moonBetaDeg.toFixed(1)}°`;
-    const moonHms = degToHmsParts(state.moonRaDeg);
-    setHmsText(el.valMoonEq, `${pad2(moonHms.h)}h ${pad2(moonHms.m)}m • ${state.moonDecDeg >= 0 ? '+' : ''}${state.moonDecDeg.toFixed(1)}°`);
-    el.valMoonHoriz.textContent = `Az ${state.moonAzDeg.toFixed(1)}° • Alt ${state.moonAltDeg >= 0 ? '+' : ''}${state.moonAltDeg.toFixed(1)}°`;
-
-    // Dynamic Spherical Triangle (P-Z-X)
-    const sidePZ = 90 - state.latDeg;
-    const sidePX = 90 - state.effDecDeg;
-    const sideZX = 90 - state.altGeomDeg;
-    const angleP = state.haDeg <= 180 ? state.haDeg : 360 - state.haDeg;
-    const angleZ = state.azDeg <= 180 ? state.azDeg : 360 - state.azDeg;
-
-    const latR = state.latDeg * DEG2RAD;
-    const decR = state.effDecDeg * DEG2RAD;
-    const altR = state.altGeomDeg * DEG2RAD;
-    const denomQ = Math.cos(decR) * Math.cos(altR);
-    let angleQ = 0;
-    if (Math.abs(denomQ) > 1e-6) {
-      const cosQ = (Math.sin(latR) - Math.sin(decR) * Math.sin(altR)) / denomQ;
-      angleQ = Math.acos(clamp(cosQ, -1, 1)) * RAD2DEG;
-    }
-
-    el.sphTrianglePanel.classList.toggle('hidden', !state.showSphTriangle);
-    el.valSidePZ.textContent = `${sidePZ.toFixed(2)}°`;
-    el.valSidePX.textContent = `${sidePX.toFixed(2)}°`;
-    el.valSideZX.textContent = `${sideZX.toFixed(2)}°`;
-    const haHms = degToHmsParts(state.haDeg);
-    setHmsText(el.valAnglePHa, `${pad2(haHms.h)}h ${pad2(haHms.m)}m (${state.haDeg.toFixed(1)}°) • ∠P ${angleP.toFixed(1)}°`);
-    el.valAngleZQ.textContent = `∠Z ${angleZ.toFixed(1)}° • q ${angleQ.toFixed(1)}°`;
-    if (state.showSphTriangle && (!state.isPlaying || el.valSphLawFormula.dataset.katexDone !== '1' || (nowPerfRts - lastSphLawLatexMs >= 160))) {
-      lastSphLawLatexMs = nowPerfRts;
-      const sphLawFallback = `cos(${sideZX.toFixed(1)}°) = cos(${sidePZ.toFixed(1)}°)·cos(${sidePX.toFixed(1)}°) + sin(${sidePZ.toFixed(1)}°)·sin(${sidePX.toFixed(1)}°)·cos(${state.haDeg.toFixed(1)}°)`;
-      if (MathRender) {
-        const sphLawTex = `\\cos(${sideZX.toFixed(1)}^\\circ) = \\cos(${sidePZ.toFixed(1)}^\\circ)\\cos(${sidePX.toFixed(1)}^\\circ) + \\sin(${sidePZ.toFixed(1)}^\\circ)\\sin(${sidePX.toFixed(1)}^\\circ)\\cos(${state.haDeg.toFixed(1)}^\\circ)`;
-        MathRender.renderTex(el.valSphLawFormula, sphLawTex, { displayMode: false, fallbackText: sphLawFallback });
-      } else {
-        el.valSphLawFormula.textContent = sphLawFallback;
+      const isPlanetSel = PLANET_CATALOG.some((p) => p.id === state.selectedStarId);
+      if (state.convDir === 'eq2horiz' && (state.selectedStarId === 'sun' || state.selectedStarId === 'moon' || isPlanetSel)) {
+        syncEqInputsFromState('solarLunarAuto');
       }
-    }
 
-    // Tab 3 Detailed Updates
-    if (!state.isPlaying || state.activeTab === 'analysis') {
-      el.rtsTargetNameLabel.textContent = getTargetDisplayName();
-    const signTz = state.tzOffset >= 0 ? '+' : '';
-    el.rtsDateTzHint.textContent = `วันที่ ${state.dateStr} (UTC${signTz}${state.tzOffset})`;
-    el.rtsRiseTime.textContent = rts.isCircumpolar ? 'ค้างฟ้า' : (rts.isNeverRise ? 'ไม่ขึ้น' : `${riseTxt} น.`);
-    el.rtsRiseAz.textContent = rts.riseEvent ? `มุมทิศขึ้น: ${rts.riseEvent.az.toFixed(1)}° (${compassShort(rts.riseEvent.az)})` : 'ไม่มีจุดตัดขอบฟ้าขาขึ้น';
-    el.rtsTransitTime.textContent = `${transTxt} น.`;
-    el.rtsTransitAlt.textContent = `มุมเงยสูงสุด: ${rts.transitEvent.altDisp >= 0 ? '+' : ''}${rts.transitEvent.altDisp.toFixed(2)}°`;
-    el.rtsSetTime.textContent = rts.isCircumpolar ? 'ค้างฟ้า' : (rts.isNeverRise ? 'ไม่ขึ้น' : `${setTxt} น.`);
-    el.rtsSetAz.textContent = rts.setEvent ? `มุมทิศตก: ${rts.setEvent.az.toFixed(1)}° (${compassShort(rts.setEvent.az)})` : 'ไม่มีจุดตัดขอบฟ้าขาตก';
-    el.rtsDayLength.textContent = `เหนือขอบฟ้า ${rts.hoursAbove.toFixed(1)} ชม.`;
-    el.rtsCircumpolarNote.textContent = rts.isCircumpolar
-      ? 'ดาวค้างฟ้า (Circumpolar) มองเห็นได้ตลอดคืน'
-      : (rts.isNeverRise ? 'อยู่ใต้ขอบฟ้าตลอด 24 ชม.' : 'ขึ้นทางทิศตะวันออกและตกทางทิศตะวันตก');
+      el.latHemisphere.textContent = state.latDeg >= 0 ? 'ซีกโลกเหนือ (N)' : 'ซีกโลกใต้ (S)';
+      el.lonHemisphere.textContent = state.lonDeg >= 0 ? 'ตะวันออก (E)' : 'ตะวันตก (W)';
 
-    const tw = computeDailyTwilights();
-    el.twilightCivil.textContent = tw.civil;
-    el.twilightNautical.textContent = tw.nautical;
-    el.twilightAstro.textContent = tw.astro;
-
-    renderMoonPhaseSvg();
-    el.moonPhaseNameFull.textContent = state.moonPhaseName;
-    el.moonIllumPct.textContent = `${(state.moonIllumFrac * 100).toFixed(1)}%`;
-    el.moonAgeDays.textContent = state.moonAgeDays.toFixed(1);
-    el.moonElongationInfo.textContent = `มุมห่างจากดวงอาทิตย์ (Elongation): ${state.moonElongDeg.toFixed(1)}°`;
-    el.moonTblEcl.textContent = `λ ${state.moonLambdaDeg.toFixed(2)}° , β ${state.moonBetaDeg >= 0 ? '+' : ''}${state.moonBetaDeg.toFixed(2)}°`;
-    setHmsText(el.moonTblEq, `${formatHms(state.moonRaDeg)} , ${formatSignedDms(state.moonDecDeg)}`);
-    el.moonTblHoriz.textContent = `Az ${state.moonAzDeg.toFixed(2)}° , Alt ${state.moonAltDeg >= 0 ? '+' : ''}${state.moonAltDeg.toFixed(2)}°`;
-
-    el.refGeomVal.textContent = `${state.altGeomDeg >= 0 ? '+' : ''}${state.altGeomDeg.toFixed(3)}°`;
-    el.refDeltaVal.textContent = `+${refArcmin.toFixed(2)}' (+${state.refractionDeg.toFixed(3)}°)`;
-    el.refAppVal.textContent = `${state.altAppDeg >= 0 ? '+' : ''}${state.altAppDeg.toFixed(3)}°`;
-    }
-
-    // 4 Celestial Coordinate Systems + Visibility Zone Classification
-    const eclTarget = eqToEcliptic(state.effRaDeg, state.effDecDeg, state.obliquityDeg);
-    const galEqJ2000 = isSolarLunar
-      ? precessDateToJ2000(state.effRaDeg, state.effDecDeg, state.jd)
-      : { raDeg: state.raDeg, decDeg: state.decDeg };
-    const galTarget = eqToGalacticJ2000(galEqJ2000.raDeg, galEqJ2000.decDeg);
-    setHmsText(el.matEqVal, `α ${formatHms(state.effRaDeg)}  •  δ ${state.effDecDeg >= 0 ? '+' : ''}${state.effDecDeg.toFixed(2)}°`);
-    el.matHorizVal.textContent = `Az ${state.azDeg.toFixed(2)}°  •  Alt ${state.altDeg >= 0 ? '+' : ''}${state.altDeg.toFixed(2)}°`;
-    el.matEclVal.textContent = `λ ${eclTarget.lambdaDeg.toFixed(2)}°  •  β ${eclTarget.betaDeg >= 0 ? '+' : ''}${eclTarget.betaDeg.toFixed(2)}°`;
-    el.matGalVal.textContent = `l ${galTarget.lDeg.toFixed(2)}°  •  b ${galTarget.bDeg >= 0 ? '+' : ''}${galTarget.bDeg.toFixed(2)}°`;
-
-    const circLim = 90 - Math.abs(state.latDeg);
-    if (Math.abs(state.latDeg) < 1e-4) {
-      if (Math.abs(state.effDecDeg) >= 89.999) {
-        el.visZoneBadgeHint.textContent = 'โซนการมองเห็น: แนบขอบฟ้าตลอดเวลา (ผู้สังเกตอยู่ที่เส้นศูนย์สูตร)';
+      const refArcmin = state.refractionDeg * 60;
+      if (state.useRefraction) {
+        el.refractionQuickHint.textContent = `กำลังใช้งาน (+${refArcmin.toFixed(1)} ลิปดา)`;
       } else {
-        el.visZoneBadgeHint.textContent = 'โซนการมองเห็น: ขึ้น-ตกปกติ (ผู้สังเกตอยู่ที่เส้นศูนย์สูตร)';
+        el.refractionQuickHint.textContent = 'ไม่ได้ใช้งาน (แสดงมุมเงยเรขาคณิต)';
       }
-    } else if (rts.isCircumpolar) {
-      const hemiTxt = state.latDeg >= 0 ? 'ซีกเหนือ' : 'ซีกใต้';
-      el.visZoneBadgeHint.textContent = `โซนการมองเห็น: ดาวค้างฟ้า${hemiTxt} (ขอบเรขาคณิต |δ| ≥ ${circLim.toFixed(1)}°)`;
-    } else if (rts.isNeverRise) {
-      const signLim = state.latDeg >= 0 ? `−${circLim.toFixed(1)}°` : `+${circLim.toFixed(1)}°`;
-      el.visZoneBadgeHint.textContent = `โซนการมองเห็น: ไม่ขึ้นพ้นขอบฟ้า (ขอบเรขาคณิต δ ${state.latDeg >= 0 ? '≤' : '≥'} ${signLim})`;
-    } else {
-      el.visZoneBadgeHint.textContent = `โซนการมองเห็น: ขึ้น-ตกปกติ (−${circLim.toFixed(1)}° < δ < +${circLim.toFixed(1)}°)`;
-    }
 
-    // Parallactic Angle q & Relative Airmass X
-    const qSigned = computeParallacticSigned(state.haDeg, state.effDecDeg, state.latDeg);
-    el.valParaDeg.textContent = `${qSigned >= 0 ? '+' : ''}${qSigned.toFixed(2)}°`;
+      // Primary KPIs (adapt cleanly for Forward Eq->Horiz vs Reverse Horiz->Eq)
+      if (state.convDir === 'horiz2eq') {
+        el.kpi1TitleLabel.textContent = 'ไรต์แอสเซนชัน (RA, α)';
+        el.kpi1RightHint.textContent = 'คำนวณย้อนกลับจาก Az, Alt';
+        setHmsText(el.resAzDeg, formatHms(state.effRaDeg));
+        el.resAzDms.textContent = `${state.effRaDeg.toFixed(3)}°`;
+        el.resCompassDir.textContent = `Az ${state.azDeg.toFixed(1)}° (${compassShort(state.azDeg)})`;
 
-    const airmass = computeAirmass(state.altAppDeg);
-    if (airmass !== null) {
-      el.valAirmass.textContent = airmass.toFixed(3);
-      el.valAirmassNote.textContent = airmass < 1.5 ? 'ทัศนวิสัยดี (ใกล้จุดเหนือศีรษะ)' : (airmass < 2.5 ? 'มวลอากาศปานกลาง' : 'ใกล้ขอบฟ้า (ลดทอนแสงสูง)');
-    } else {
-      el.valAirmass.textContent = '—';
-      el.valAirmassNote.textContent = 'วัตถุอยู่ใต้ขอบฟ้า';
-    }
+        el.altCardTitleLabel.textContent = 'เดคลิเนชัน (Dec, δ)';
+        el.altRefractBadge.textContent = `Alt ${state.altDeg >= 0 ? '+' : ''}${state.altDeg.toFixed(1)}°`;
+        el.resAltDeg.textContent = `${state.effDecDeg >= 0 ? '+' : ''}${state.effDecDeg.toFixed(2)}°`;
+        el.resAltDms.textContent = formatSignedDms(state.effDecDeg);
+        setHmsText(el.revEqResultPreview, `→ α: ${formatHms(state.effRaDeg)} • δ: ${formatSignedDms(state.effDecDeg)}`);
+      } else {
+        el.kpi1TitleLabel.textContent = 'มุมทิศ (Azimuth, Az)';
+        el.kpi1RightHint.textContent = 'N=0° E=90° S=180° W=270°';
+        if (el.resAzDeg.dataset) el.resAzDeg.dataset.lastHmsRaw = '';
+        el.resAzDeg.textContent = `${state.azDeg.toFixed(2)}°`;
+        el.resAzDms.textContent = formatAzDms(state.azDeg);
+        el.resCompassDir.textContent = compassLabel(state.azDeg);
 
-    // Live Step-by-Step Spherical Trigonometry Derivation (throttled & cached DOM blocks)
-    const sinAlt0 = Math.sin(decR) * Math.sin(latR) + Math.cos(decR) * Math.cos(latR) * Math.cos(state.haDeg * DEG2RAD);
-    const yAz = -Math.cos(decR) * Math.sin(state.haDeg * DEG2RAD);
-    const xAz = Math.sin(decR) * Math.cos(latR) - Math.cos(decR) * Math.sin(latR) * Math.cos(state.haDeg * DEG2RAD);
-    const stepsOpen = Boolean(el.disclosureParams && el.disclosureParams.open && el.stepByStepDetails && el.stepByStepDetails.open);
-    if ((!state.isPlaying || stepsOpen) && (!state.isPlaying || lastStepLatexMs === 0 || (nowPerfRts - lastStepLatexMs >= 180))) {
-      lastStepLatexMs = nowPerfRts;
-      const airmassTxt = airmass !== null ? airmass.toFixed(3) : 'ใต้ขอบฟ้า';
-      const airmassTex = airmass !== null ? airmass.toFixed(3) : '\\text{ใต้ขอบฟ้า}';
-      const decStr = state.effDecDeg.toFixed(2);
-      const latStr = state.latDeg.toFixed(2);
-      const haStr2 = state.haDeg.toFixed(2);
-      const altGeomSigned = `${state.altGeomDeg >= 0 ? '+' : ''}${state.altGeomDeg.toFixed(3)}`;
-      const altAppSigned = `${state.altAppDeg >= 0 ? '+' : ''}${state.altAppDeg.toFixed(3)}`;
-      const stepsData = [
-        {
-          t: 'ขั้นที่ 1: คำนวณมุมชั่วโมง (Hour Angle, H)',
-          m: `H = (LST − α) mod 360° = (${state.lstDeg.toFixed(3)}° − ${state.effRaDeg.toFixed(3)}°) mod 360° = ${state.haDeg.toFixed(4)}° (${formatHms(state.haDeg)})`,
-          tex: `\\begin{aligned} H &= (\\mathrm{LST} - \\alpha) \\bmod 360^\\circ = (${state.lstDeg.toFixed(3)}^\\circ - ${state.effRaDeg.toFixed(3)}^\\circ) \\bmod 360^\\circ \\\\ &= ${state.haDeg.toFixed(4)}^\\circ \\; (${formatHmsTex(state.haDeg)}) \\end{aligned}`
-        },
-        {
-          t: 'ขั้นที่ 2: กฎโคไซน์ทรงกลมหาค่ามุมเงยเรขาคณิต (Alt₀) และระยะจุดเหนือศีรษะ (z₀)',
-          m: `sin(Alt₀) = sin(${decStr}°)·sin(${latStr}°) + cos(${decStr}°)·cos(${latStr}°)·cos(${haStr2}°)\nsin(Alt₀) = ${sinAlt0.toFixed(5)}  →  Alt₀ = ${altGeomSigned}°  (z₀ = 90° − Alt₀ = ${zd.toFixed(3)}°)`,
-          tex: `\\begin{aligned} \\sin(\\mathrm{Alt}_0) &= \\sin(${decStr}^\\circ)\\sin(${latStr}^\\circ) + \\cos(${decStr}^\\circ)\\cos(${latStr}^\\circ)\\cos(${haStr2}^\\circ) \\\\ &= ${sinAlt0.toFixed(5)} \\\\ \\mathrm{Alt}_0 &= ${altGeomSigned}^\\circ, \\qquad z_0 = 90^\\circ - \\mathrm{Alt}_0 = ${zd.toFixed(3)}^\\circ \\end{aligned}`
-        },
-        {
-          t: 'ขั้นที่ 3: หามุมทิศ (Azimuth) ด้วย atan2 เพื่อระบุจตุภาคที่ถูกต้อง',
-          m: `แกนตะวันออก Y = −cos(δ)·sin(H) = ${yAz.toFixed(5)} , แกนเหนือ X = sin(δ)·cos(φ) − cos(δ)·sin(φ)·cos(H) = ${xAz.toFixed(5)}\nAz = atan2(Y, X) mod 360° = ${state.azDeg.toFixed(3)}° (${compassLabel(state.azDeg)})`,
-          tex: `\\begin{aligned} Y &= -\\cos\\delta\\sin H = ${yAz.toFixed(5)} \\\\ X &= \\sin\\delta\\cos\\varphi - \\cos\\delta\\sin\\varphi\\cos H = ${xAz.toFixed(5)} \\\\ \\mathrm{Az} &= \\operatorname{atan2}(Y, X) \\bmod 360^\\circ = ${state.azDeg.toFixed(3)}^\\circ \\; (\\text{${compassLabel(state.azDeg)}}) \\end{aligned}`
-        },
-        {
-          t: 'ขั้นที่ 4: แก้การหักเหแสงบรรยากาศ (ΔR) และมวลอากาศ (Airmass X)',
-          m: `ΔR = +${refArcmin.toFixed(2)}' (+${state.refractionDeg.toFixed(4)}°)  →  Alt_ปรากฏ = ${altAppSigned}°  •  Airmass X = ${airmassTxt}`,
-          tex: `\\Delta R = +${refArcmin.toFixed(2)}'\\;(+${state.refractionDeg.toFixed(4)}^\\circ) \\implies \\mathrm{Alt}_{\\text{ปรากฏ}} = ${altAppSigned}^\\circ, \\quad X_{\\text{airmass}} = ${airmassTex}`
-        }
-      ];
-      const nodes = ensureStepBlockNodes();
-      stepsData.forEach((st, idx) => {
-        const node = nodes[idx];
-        node.tl.textContent = st.t;
-        if (MathRender) {
-          MathRender.renderTex(node.mt, st.tex, { displayMode: true, fallbackText: st.m });
+        if (state.useRefraction) {
+          el.altCardTitleLabel.textContent = 'มุมเงยปรากฏ (แก้หักเหแล้ว)';
+          el.altRefractBadge.textContent = `ΔR +${refArcmin.toFixed(1)}' (Alt₀ ${state.altGeomDeg >= 0 ? '+' : ''}${state.altGeomDeg.toFixed(2)}°)`;
         } else {
-          node.mt.textContent = st.m;
+          el.altCardTitleLabel.textContent = 'มุมเงยเรขาคณิต (Altitude)';
+          el.altRefractBadge.textContent = `ไม่รวม ΔR (${refArcmin.toFixed(1)}')`;
         }
-      });
+
+        const altSign = state.altDeg >= 0 ? '+' : '';
+        el.resAltDeg.textContent = `${altSign}${state.altDeg.toFixed(2)}°`;
+        el.resAltDms.textContent = formatSignedDms(state.altDeg);
+      }
+
+      if (state.altDeg >= 0) {
+        el.altKpiCard.classList.remove('below-horizon');
+        el.resHorizonStatus.className = 'status-pill up';
+        el.resHorizonStatus.textContent = 'อยู่เหนือขอบฟ้า (มองเห็นได้)';
+      } else {
+        el.altKpiCard.classList.add('below-horizon');
+        el.resHorizonStatus.className = 'status-pill down';
+        el.resHorizonStatus.textContent = 'อยู่ใต้ขอบฟ้า (ลับขอบฟ้า)';
+      }
+
+      const riseTxt = rts.riseEvent ? formatHoursToClock(rts.riseEvent.hLocal) : '—';
+      const transTxt = formatHoursToClock(rts.transitEvent.hLocal);
+      const setTxt = rts.setEvent ? formatHoursToClock(rts.setEvent.hLocal) : '—';
+
+      if (rts.isCircumpolar) {
+        el.resRtsHeadline.textContent = `ค้างฟ้าตลอด 24 ชม.`;
+        el.resRtsSub.textContent = `สูงสุด ${transTxt} น. (${rts.transitEvent.altDisp >= 0 ? '+' : ''}${rts.transitEvent.altDisp.toFixed(1)}°)`;
+      } else if (rts.isNeverRise) {
+        el.resRtsHeadline.textContent = `ไม่ขึ้นพ้นขอบฟ้า`;
+        el.resRtsSub.textContent = `อยู่ใต้ขอบฟ้าตลอดทั้งวัน ณ ละติจูดนี้`;
+      } else {
+        el.resRtsHeadline.textContent = `↑ ${riseTxt} • ★ ${transTxt} • ↓ ${setTxt}`;
+        const rAzTxt = rts.riseEvent ? `Azขึ้น ${rts.riseEvent.az.toFixed(0)}°` : '';
+        const sAzTxt = rts.setEvent ? `Azตก ${rts.setEvent.az.toFixed(0)}°` : '';
+        el.resRtsSub.textContent = `${rAzTxt}${rAzTxt && sAzTxt ? ' • ' : ''}${sAzTxt}`;
+      }
+
+      // Breakdown table
+      if (state.timeMode === 'clock') {
+        el.rowJd.classList.remove('hidden');
+        el.rowGmst.classList.remove('hidden');
+        const signTz = state.tzOffset >= 0 ? '+' : '';
+        el.valJdNote.textContent = `UTC${signTz}${state.tzOffset}`;
+        el.valJd.textContent = state.jd.toFixed(5);
+        setHmsText(el.valGmstHms, formatHms(state.gmstDeg));
+        el.valGmstDeg.textContent = `${state.gmstDeg.toFixed(4)}°`;
+      } else {
+        el.rowJd.classList.add('hidden');
+        el.rowGmst.classList.add('hidden');
+      }
+
+      setHmsText(el.valLstHms, formatHms(state.lstDeg));
+      el.valLstDeg.textContent = `${state.lstDeg.toFixed(4)}°`;
+      setHmsText(el.valHaHms, formatHms(state.haDeg));
+      el.valHaDeg.textContent = `${state.haDeg.toFixed(4)}°`;
+
+      const zd = 90 - state.altGeomDeg;
+      el.valZdDms.textContent = formatSignedDms(zd).replace(/^\+/, '');
+      el.valZdDeg.textContent = `${zd.toFixed(4)}°`;
+      el.valRefractionArcmin.textContent = `+${refArcmin.toFixed(2)}'`;
+      el.valRefractionDeg.textContent = `+${state.refractionDeg.toFixed(4)}°`;
+
+      const isSolarLunar = state.convDir === 'horiz2eq' || state.selectedStarId === 'sun' || state.selectedStarId === 'moon' || isPlanetSel;
+      const obsYear = (state.dateStr || '2025-01-15').slice(0, 4);
+      if (isSolarLunar) {
+        el.precessionQuickHint.textContent = 'วัตถุระบบสุริยะ/โหมดย้อนกลับใช้ยุคปัจจุบัน';
+        el.rowPrecession.classList.add('hidden');
+      } else if (state.usePrecession) {
+        el.precessionQuickHint.textContent = `กำลังใช้งาน (J2000 → ยุคปี ${obsYear})`;
+        el.rowPrecession.classList.remove('hidden');
+        setHmsText(el.valPrecRa, formatHms(state.effRaDeg));
+        el.valPrecDec.textContent = formatSignedDms(state.effDecDeg);
+      } else {
+        el.precessionQuickHint.textContent = 'ไม่ได้ใช้งาน (ใช้พิกัด J2000 โดยตรง)';
+        el.rowPrecession.classList.add('hidden');
+      }
+
+      setHmsText(el.lstDirectHmsHint, formatHms(state.directLstDeg));
+
+      // Sun & Moon strips
+      el.valSunStatus.textContent = state.sunAltDeg >= -0.833 ? 'กลางวัน / เหนือขอบฟ้า' : 'กลางคืน / ใต้ขอบฟ้า';
+      el.valSunEcl.textContent = `λ ${state.sunLambdaDeg.toFixed(2)}° • β 0.00°`;
+      const sunHms = degToHmsParts(state.sunRaDeg);
+      setHmsText(el.valSunEq, `${pad2(sunHms.h)}h ${pad2(sunHms.m)}m • ${state.sunDecDeg >= 0 ? '+' : ''}${state.sunDecDeg.toFixed(2)}°`);
+      el.valSunHoriz.textContent = `Az ${state.sunAzDeg.toFixed(1)}° • Alt ${state.sunAltDeg >= 0 ? '+' : ''}${state.sunAltDeg.toFixed(1)}°`;
+
+      el.valMoonPhaseBadge.textContent = `${state.moonPhaseName.split(' (')[0]} • ${(state.moonIllumFrac * 100).toFixed(0)}%`;
+      el.valMoonEcl.textContent = `λ ${state.moonLambdaDeg.toFixed(1)}° • β ${state.moonBetaDeg >= 0 ? '+' : ''}${state.moonBetaDeg.toFixed(1)}°`;
+      const moonHms = degToHmsParts(state.moonRaDeg);
+      setHmsText(el.valMoonEq, `${pad2(moonHms.h)}h ${pad2(moonHms.m)}m • ${state.moonDecDeg >= 0 ? '+' : ''}${state.moonDecDeg.toFixed(1)}°`);
+      el.valMoonHoriz.textContent = `Az ${state.moonAzDeg.toFixed(1)}° • Alt ${state.moonAltDeg >= 0 ? '+' : ''}${state.moonAltDeg.toFixed(1)}°`;
+
+      // Dynamic Spherical Triangle (P-Z-X)
+      const sidePZ = 90 - state.latDeg;
+      const sidePX = 90 - state.effDecDeg;
+      const sideZX = 90 - state.altGeomDeg;
+      const angleP = state.haDeg <= 180 ? state.haDeg : 360 - state.haDeg;
+      const angleZ = state.azDeg <= 180 ? state.azDeg : 360 - state.azDeg;
+
+      const latR = state.latDeg * DEG2RAD;
+      const decR = state.effDecDeg * DEG2RAD;
+      const altR = state.altGeomDeg * DEG2RAD;
+      const denomQ = Math.cos(decR) * Math.cos(altR);
+      let angleQ = 0;
+      if (Math.abs(denomQ) > 1e-6) {
+        const cosQ = (Math.sin(latR) - Math.sin(decR) * Math.sin(altR)) / denomQ;
+        angleQ = Math.acos(clamp(cosQ, -1, 1)) * RAD2DEG;
+      }
+
+      el.sphTrianglePanel.classList.toggle('hidden', !state.showSphTriangle);
+      el.valSidePZ.textContent = `${sidePZ.toFixed(2)}°`;
+      el.valSidePX.textContent = `${sidePX.toFixed(2)}°`;
+      el.valSideZX.textContent = `${sideZX.toFixed(2)}°`;
+      const haHms = degToHmsParts(state.haDeg);
+      setHmsText(el.valAnglePHa, `${pad2(haHms.h)}h ${pad2(haHms.m)}m (${state.haDeg.toFixed(1)}°) • ∠P ${angleP.toFixed(1)}°`);
+      el.valAngleZQ.textContent = `∠Z ${angleZ.toFixed(1)}° • q ${angleQ.toFixed(1)}°`;
+      if (state.showSphTriangle && (!state.isPlaying || el.valSphLawFormula.dataset.katexDone !== '1' || (nowPerfRts - lastSphLawLatexMs >= 160))) {
+        lastSphLawLatexMs = nowPerfRts;
+        const sphLawFallback = `cos(${sideZX.toFixed(1)}°) = cos(${sidePZ.toFixed(1)}°)·cos(${sidePX.toFixed(1)}°) + sin(${sidePZ.toFixed(1)}°)·sin(${sidePX.toFixed(1)}°)·cos(${state.haDeg.toFixed(1)}°)`;
+        if (MathRender) {
+          const sphLawTex = `\\cos(${sideZX.toFixed(1)}^\\circ) = \\cos(${sidePZ.toFixed(1)}^\\circ)\\cos(${sidePX.toFixed(1)}^\\circ) + \\sin(${sidePZ.toFixed(1)}^\\circ)\\sin(${sidePX.toFixed(1)}^\\circ)\\cos(${state.haDeg.toFixed(1)}^\\circ)`;
+          MathRender.renderTex(el.valSphLawFormula, sphLawTex, { displayMode: false, fallbackText: sphLawFallback });
+        } else {
+          el.valSphLawFormula.textContent = sphLawFallback;
+        }
+      }
+
+      // Tab 3 Detailed Updates (gated strictly on analysis tab or open Details popover)
+      if (state.activeTab === 'analysis' || detailsPopOpen) {
+        el.rtsTargetNameLabel.textContent = getTargetDisplayName();
+        const signTz = state.tzOffset >= 0 ? '+' : '';
+        el.rtsDateTzHint.textContent = `วันที่ ${state.dateStr} (UTC${signTz}${state.tzOffset})`;
+        el.rtsRiseTime.textContent = rts.isCircumpolar ? 'ค้างฟ้า' : (rts.isNeverRise ? 'ไม่ขึ้น' : `${riseTxt} น.`);
+        el.rtsRiseAz.textContent = rts.riseEvent ? `มุมทิศขึ้น: ${rts.riseEvent.az.toFixed(1)}° (${compassShort(rts.riseEvent.az)})` : 'ไม่มีจุดตัดขอบฟ้าขาขึ้น';
+        el.rtsTransitTime.textContent = `${transTxt} น.`;
+        el.rtsTransitAlt.textContent = `มุมเงยสูงสุด: ${rts.transitEvent.altDisp >= 0 ? '+' : ''}${rts.transitEvent.altDisp.toFixed(2)}°`;
+        el.rtsSetTime.textContent = rts.isCircumpolar ? 'ค้างฟ้า' : (rts.isNeverRise ? 'ไม่ขึ้น' : `${setTxt} น.`);
+        el.rtsSetAz.textContent = rts.setEvent ? `มุมทิศตก: ${rts.setEvent.az.toFixed(1)}° (${compassShort(rts.setEvent.az)})` : 'ไม่มีจุดตัดขอบฟ้าขาตก';
+        el.rtsDayLength.textContent = `เหนือขอบฟ้า ${rts.hoursAbove.toFixed(1)} ชม.`;
+        el.rtsCircumpolarNote.textContent = rts.isCircumpolar
+          ? 'ดาวค้างฟ้า (Circumpolar) มองเห็นได้ตลอดคืน'
+          : (rts.isNeverRise ? 'อยู่ใต้ขอบฟ้าตลอด 24 ชม.' : 'ขึ้นทางทิศตะวันออกและตกทางทิศตะวันตก');
+
+        const tw = computeDailyTwilights();
+        el.twilightCivil.textContent = tw.civil;
+        el.twilightNautical.textContent = tw.nautical;
+        el.twilightAstro.textContent = tw.astro;
+
+        renderMoonPhaseSvg();
+        el.moonPhaseNameFull.textContent = state.moonPhaseName;
+        el.moonIllumPct.textContent = `${(state.moonIllumFrac * 100).toFixed(1)}%`;
+        el.moonAgeDays.textContent = state.moonAgeDays.toFixed(1);
+        el.moonElongationInfo.textContent = `มุมห่างจากดวงอาทิตย์ (Elongation): ${state.moonElongDeg.toFixed(1)}°`;
+        el.moonTblEcl.textContent = `λ ${state.moonLambdaDeg.toFixed(2)}° , β ${state.moonBetaDeg >= 0 ? '+' : ''}${state.moonBetaDeg.toFixed(2)}°`;
+        setHmsText(el.moonTblEq, `${formatHms(state.moonRaDeg)} , ${formatSignedDms(state.moonDecDeg)}`);
+        el.moonTblHoriz.textContent = `Az ${state.moonAzDeg.toFixed(2)}° , Alt ${state.moonAltDeg >= 0 ? '+' : ''}${state.moonAltDeg.toFixed(2)}°`;
+
+        el.refGeomVal.textContent = `${state.altGeomDeg >= 0 ? '+' : ''}${state.altGeomDeg.toFixed(3)}°`;
+        el.refDeltaVal.textContent = `+${refArcmin.toFixed(2)}' (+${state.refractionDeg.toFixed(3)}°)`;
+        el.refAppVal.textContent = `${state.altAppDeg >= 0 ? '+' : ''}${state.altAppDeg.toFixed(3)}°`;
+      }
+
+      // 4 Celestial Coordinate Systems + Visibility Zone Classification
+      const eclTarget = eqToEcliptic(state.effRaDeg, state.effDecDeg, state.obliquityDeg);
+      const galEqJ2000 = isSolarLunar
+        ? precessDateToJ2000(state.effRaDeg, state.effDecDeg, state.jd)
+        : { raDeg: state.raDeg, decDeg: state.decDeg };
+      const galTarget = eqToGalacticJ2000(galEqJ2000.raDeg, galEqJ2000.decDeg);
+      setHmsText(el.matEqVal, `α ${formatHms(state.effRaDeg)}  •  δ ${state.effDecDeg >= 0 ? '+' : ''}${state.effDecDeg.toFixed(2)}°`);
+      el.matHorizVal.textContent = `Az ${state.azDeg.toFixed(2)}°  •  Alt ${state.altDeg >= 0 ? '+' : ''}${state.altDeg.toFixed(2)}°`;
+      el.matEclVal.textContent = `λ ${eclTarget.lambdaDeg.toFixed(2)}°  •  β ${eclTarget.betaDeg >= 0 ? '+' : ''}${eclTarget.betaDeg.toFixed(2)}°`;
+      el.matGalVal.textContent = `l ${galTarget.lDeg.toFixed(2)}°  •  b ${galTarget.bDeg >= 0 ? '+' : ''}${galTarget.bDeg.toFixed(2)}°`;
+
+      const circLim = 90 - Math.abs(state.latDeg);
+      if (Math.abs(state.latDeg) < 1e-4) {
+        if (Math.abs(state.effDecDeg) >= 89.999) {
+          el.visZoneBadgeHint.textContent = 'โซนการมองเห็น: แนบขอบฟ้าตลอดเวลา (ผู้สังเกตอยู่ที่เส้นศูนย์สูตร)';
+        } else {
+          el.visZoneBadgeHint.textContent = 'โซนการมองเห็น: ขึ้น-ตกปกติ (ผู้สังเกตอยู่ที่เส้นศูนย์สูตร)';
+        }
+      } else if (rts.isCircumpolar) {
+        const hemiTxt = state.latDeg >= 0 ? 'ซีกเหนือ' : 'ซีกใต้';
+        el.visZoneBadgeHint.textContent = `โซนการมองเห็น: ดาวค้างฟ้า${hemiTxt} (ขอบเรขาคณิต |δ| ≥ ${circLim.toFixed(1)}°)`;
+      } else if (rts.isNeverRise) {
+        const signLim = state.latDeg >= 0 ? `−${circLim.toFixed(1)}°` : `+${circLim.toFixed(1)}°`;
+        el.visZoneBadgeHint.textContent = `โซนการมองเห็น: ไม่ขึ้นพ้นขอบฟ้า (ขอบเรขาคณิต δ ${state.latDeg >= 0 ? '≤' : '≥'} ${signLim})`;
+      } else {
+        el.visZoneBadgeHint.textContent = `โซนการมองเห็น: ขึ้น-ตกปกติ (−${circLim.toFixed(1)}° < δ < +${circLim.toFixed(1)}°)`;
+      }
+
+      // Parallactic Angle q & Relative Airmass X
+      const qSigned = computeParallacticSigned(state.haDeg, state.effDecDeg, state.latDeg);
+      el.valParaDeg.textContent = `${qSigned >= 0 ? '+' : ''}${qSigned.toFixed(2)}°`;
+
+      const airmass = computeAirmass(state.altAppDeg);
+      if (airmass !== null) {
+        el.valAirmass.textContent = airmass.toFixed(3);
+        el.valAirmassNote.textContent = airmass < 1.5 ? 'ทัศนวิสัยดี (ใกล้จุดเหนือศีรษะ)' : (airmass < 2.5 ? 'มวลอากาศปานกลาง' : 'ใกล้ขอบฟ้า (ลดทอนแสงสูง)');
+      } else {
+        el.valAirmass.textContent = '—';
+        el.valAirmassNote.textContent = 'วัตถุอยู่ใต้ขอบฟ้า';
+      }
+
+      // Live Step-by-Step Spherical Trigonometry Derivation (gated strictly on stepsOpen even when paused)
+      const stepsOpen = Boolean(detailsPopOpen && el.disclosureParams && el.disclosureParams.open && el.stepByStepDetails && el.stepByStepDetails.open);
+      if (stepsOpen && (!state.isPlaying || lastStepLatexMs === 0 || (nowPerfRts - lastStepLatexMs >= 180))) {
+        lastStepLatexMs = nowPerfRts;
+        const sinAlt0 = Math.sin(decR) * Math.sin(latR) + Math.cos(decR) * Math.cos(latR) * Math.cos(state.haDeg * DEG2RAD);
+        const yAz = -Math.cos(decR) * Math.sin(state.haDeg * DEG2RAD);
+        const xAz = Math.sin(decR) * Math.cos(latR) - Math.cos(decR) * Math.sin(latR) * Math.cos(state.haDeg * DEG2RAD);
+        const airmassTxt = airmass !== null ? airmass.toFixed(3) : 'ใต้ขอบฟ้า';
+        const airmassTex = airmass !== null ? airmass.toFixed(3) : '\\text{ใต้ขอบฟ้า}';
+        const decStr = state.effDecDeg.toFixed(2);
+        const latStr = state.latDeg.toFixed(2);
+        const haStr2 = state.haDeg.toFixed(2);
+        const altGeomSigned = `${state.altGeomDeg >= 0 ? '+' : ''}${state.altGeomDeg.toFixed(3)}`;
+        const altAppSigned = `${state.altAppDeg >= 0 ? '+' : ''}${state.altAppDeg.toFixed(3)}`;
+        const stepsData = [
+          {
+            t: 'ขั้นที่ 1: คำนวณมุมชั่วโมง (Hour Angle, H)',
+            m: `H = (LST − α) mod 360° = (${state.lstDeg.toFixed(3)}° − ${state.effRaDeg.toFixed(3)}°) mod 360° = ${state.haDeg.toFixed(4)}° (${formatHms(state.haDeg)})`,
+            tex: `\\begin{aligned} H &= (\\mathrm{LST} - \\alpha) \\bmod 360^\\circ = (${state.lstDeg.toFixed(3)}^\\circ - ${state.effRaDeg.toFixed(3)}^\\circ) \\bmod 360^\\circ \\\\ &= ${state.haDeg.toFixed(4)}^\\circ \\; (${formatHmsTex(state.haDeg)}) \\end{aligned}`
+          },
+          {
+            t: 'ขั้นที่ 2: กฎโคไซน์ทรงกลมหาค่ามุมเงยเรขาคณิต (Alt₀) และระยะจุดเหนือศีรษะ (z₀)',
+            m: `sin(Alt₀) = sin(${decStr}°)·sin(${latStr}°) + cos(${decStr}°)·cos(${latStr}°)·cos(${haStr2}°)\nsin(Alt₀) = ${sinAlt0.toFixed(5)}  →  Alt₀ = ${altGeomSigned}°  (z₀ = 90° − Alt₀ = ${zd.toFixed(3)}°)`,
+            tex: `\\begin{aligned} \\sin(\\mathrm{Alt}_0) &= \\sin(${decStr}^\\circ)\\sin(${latStr}^\\circ) + \\cos(${decStr}^\\circ)\\cos(${latStr}^\\circ)\\cos(${haStr2}^\\circ) \\\\ &= ${sinAlt0.toFixed(5)} \\\\ \\mathrm{Alt}_0 &= ${altGeomSigned}^\\circ, \\qquad z_0 = 90^\\circ - \\mathrm{Alt}_0 = ${zd.toFixed(3)}^\\circ \\end{aligned}`
+          },
+          {
+            t: 'ขั้นที่ 3: หามุมทิศ (Azimuth) ด้วย atan2 เพื่อระบุจตุภาคที่ถูกต้อง',
+            m: `แกนตะวันออก Y = −cos(δ)·sin(H) = ${yAz.toFixed(5)} , แกนเหนือ X = sin(δ)·cos(φ) − cos(δ)·sin(φ)·cos(H) = ${xAz.toFixed(5)}\nAz = atan2(Y, X) mod 360° = ${state.azDeg.toFixed(3)}° (${compassLabel(state.azDeg)})`,
+            tex: `\\begin{aligned} Y &= -\\cos\\delta\\sin H = ${yAz.toFixed(5)} \\\\ X &= \\sin\\delta\\cos\\varphi - \\cos\\delta\\sin\\varphi\\cos H = ${xAz.toFixed(5)} \\\\ \\mathrm{Az} &= \\operatorname{atan2}(Y, X) \\bmod 360^\\circ = ${state.azDeg.toFixed(3)}^\\circ \\; (\\text{${compassLabel(state.azDeg)}}) \\end{aligned}`
+          },
+          {
+            t: 'ขั้นที่ 4: แก้การหักเหแสงบรรยากาศ (ΔR) และมวลอากาศ (Airmass X)',
+            m: `ΔR = +${refArcmin.toFixed(2)}' (+${state.refractionDeg.toFixed(4)}°)  →  Alt_ปรากฏ = ${altAppSigned}°  •  Airmass X = ${airmassTxt}`,
+            tex: `\\Delta R = +${refArcmin.toFixed(2)}'\\;(+${state.refractionDeg.toFixed(4)}^\\circ) \\implies \\mathrm{Alt}_{\\text{ปรากฏ}} = ${altAppSigned}^\\circ, \\quad X_{\\text{airmass}} = ${airmassTex}`
+          }
+        ];
+        const nodes = ensureStepBlockNodes();
+        stepsData.forEach((st, idx) => {
+          const node = nodes[idx];
+          node.tl.textContent = st.t;
+          if (MathRender) {
+            MathRender.renderTex(node.mt, st.tex, { displayMode: true, fallbackText: st.m });
+          } else {
+            node.mt.textContent = st.m;
+          }
+        });
+      }
+
+      // Angular Separation Calculator
+      if (el.sepObjASelect.options.length > 0) {
+        const objA = getObjectLiveCoords(state.sepObjA);
+        const objB = getObjectLiveCoords(state.sepObjB);
+        const sep = computeAngularSeparation(objA.raDeg, objA.decDeg, objB.raDeg, objB.decDeg);
+        el.sepAngleVal.textContent = `${sep.sepDeg.toFixed(3)}° (${formatSignedDms(sep.sepDeg).replace(/^\+/, '')})`;
+        el.sepPaVal.textContent = `${sep.paDeg.toFixed(2)}° (${compassShort(sep.paDeg)})`;
+      }
+
+      // Astronomical Time Scales Lab
+      if (!state.isPlaying || state.activeTab === 'analysis') {
+        const stdMeridian = state.tzOffset * 15;
+        const dLonMin = (state.lonDeg - stdMeridian) * 4;
+        const sunNow = solarCoordsAtJd(state.jd);
+        let eotDiff = sunNow.meanLon - sunNow.raDeg;
+        if (eotDiff > 180) eotDiff -= 360;
+        if (eotDiff < -180) eotDiff += 360;
+        const eotMin = eotDiff * 4;
+
+        const tParts = (state.timeStr || '21:00:00').split(':').map(Number);
+        const stdTotalSec = ((tParts[0] || 0) * 3600) + ((tParts[1] || 0) * 60) + (tParts[2] || 0);
+        const fmtSecClock = (totSec) => {
+          const w = ((Math.round(totSec) % 86400) + 86400) % 86400;
+          const hh = Math.floor(w / 3600);
+          const mm = Math.floor((w % 3600) / 60);
+          const ss = w % 60;
+          return `${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`;
+        };
+        const lmtSec = stdTotalSec + dLonMin * 60;
+        const lastSec = lmtSec + eotMin * 60;
+
+        el.timeLabLonBadge.textContent = `เมอริเดียนเขตเวลา: ${stdMeridian >= 0 ? '+' : ''}${stdMeridian.toFixed(1)}° • ผู้สังเกต: ${state.lonDeg.toFixed(2)}°`;
+        el.timeLabStd.textContent = fmtSecClock(stdTotalSec);
+        el.timeLabStdSub.textContent = `UTC${state.tzOffset >= 0 ? '+' : ''}${state.tzOffset}`;
+        el.timeLabLmt.textContent = fmtSecClock(lmtSec);
+        el.timeLabLmtSub.textContent = `แก้ลองจิจูด ${dLonMin >= 0 ? '+' : ''}${dLonMin.toFixed(1)} นาที`;
+        el.timeLabLast.textContent = fmtSecClock(lastSec);
+        el.timeLabLastSub.textContent = `สมการเวลา EoT ${eotMin >= 0 ? '+' : ''}${eotMin.toFixed(1)} นาที`;
+        setHmsText(el.timeLabLst, formatHms(state.lstDeg));
+        el.timeLabLstSub.textContent = `${state.lstDeg.toFixed(2)}° (ดาว α=LST อยู่บนเมอริเดียน)`;
+      }
+
+      updateCornerCoordHud();
+      if (el.clearTargetBtn) {
+        el.clearTargetBtn.classList.toggle('hidden', state.targetHidden);
+      }
+      syncTargetToggleUI();
+      syncSkyInspectChipLive();
+      syncImmersiveHudPills();
     }
-
-    // Angular Separation Calculator
-    if (el.sepObjASelect.options.length > 0) {
-      const objA = getObjectLiveCoords(state.sepObjA);
-      const objB = getObjectLiveCoords(state.sepObjB);
-      const sep = computeAngularSeparation(objA.raDeg, objA.decDeg, objB.raDeg, objB.decDeg);
-      el.sepAngleVal.textContent = `${sep.sepDeg.toFixed(3)}° (${formatSignedDms(sep.sepDeg).replace(/^\+/, '')})`;
-      el.sepPaVal.textContent = `${sep.paDeg.toFixed(2)}° (${compassShort(sep.paDeg)})`;
-    }
-
-    // Astronomical Time Scales Lab
-    if (!state.isPlaying || state.activeTab === 'analysis') {
-    const stdMeridian = state.tzOffset * 15;
-    const dLonMin = (state.lonDeg - stdMeridian) * 4;
-    const sunNow = solarCoordsAtJd(state.jd);
-    let eotDiff = sunNow.meanLon - sunNow.raDeg;
-    if (eotDiff > 180) eotDiff -= 360;
-    if (eotDiff < -180) eotDiff += 360;
-    const eotMin = eotDiff * 4;
-
-    const tParts = (state.timeStr || '21:00:00').split(':').map(Number);
-    const stdTotalSec = ((tParts[0] || 0) * 3600) + ((tParts[1] || 0) * 60) + (tParts[2] || 0);
-    const fmtSecClock = (totSec) => {
-      const w = ((Math.round(totSec) % 86400) + 86400) % 86400;
-      const hh = Math.floor(w / 3600);
-      const mm = Math.floor((w % 3600) / 60);
-      const ss = w % 60;
-      return `${pad2(hh)}:${pad2(mm)}:${pad2(ss)}`;
-    };
-    const lmtSec = stdTotalSec + dLonMin * 60;
-    const lastSec = lmtSec + eotMin * 60;
-
-    el.timeLabLonBadge.textContent = `เมอริเดียนเขตเวลา: ${stdMeridian >= 0 ? '+' : ''}${stdMeridian.toFixed(1)}° • ผู้สังเกต: ${state.lonDeg.toFixed(2)}°`;
-    el.timeLabStd.textContent = fmtSecClock(stdTotalSec);
-    el.timeLabStdSub.textContent = `UTC${state.tzOffset >= 0 ? '+' : ''}${state.tzOffset}`;
-    el.timeLabLmt.textContent = fmtSecClock(lmtSec);
-    el.timeLabLmtSub.textContent = `แก้ลองจิจูด ${dLonMin >= 0 ? '+' : ''}${dLonMin.toFixed(1)} นาที`;
-    el.timeLabLast.textContent = fmtSecClock(lastSec);
-    el.timeLabLastSub.textContent = `สมการเวลา EoT ${eotMin >= 0 ? '+' : ''}${eotMin.toFixed(1)} นาที`;
-    setHmsText(el.timeLabLst, formatHms(state.lstDeg));
-    el.timeLabLstSub.textContent = `${state.lstDeg.toFixed(2)}° (ดาว α=LST อยู่บนเมอริเดียน)`;
-    }
-
-    updateCornerCoordHud();
-    if (el.clearTargetBtn) {
-      el.clearTargetBtn.classList.toggle('hidden', state.targetHidden);
-    }
-    syncTargetToggleUI();
-    syncSkyInspectChipLive();
-    syncImmersiveHudPills();
 
     if (state.activeTab === 'gui') {
       drawCelestialSphere();
     } else if (state.activeTab === 'allsky') {
       drawAllSkyChart();
-      const nowPerf = performance.now();
-      if (!state.isPlaying || (nowPerf - lastPlanetCardRenderTs) > 250) {
-        lastPlanetCardRenderTs = nowPerf;
+      if (!state.isPlaying || (nowPerfRts - lastPlanetCardRenderTs) > 250) {
+        lastPlanetCardRenderTs = nowPerfRts;
         renderPlanetCards();
       }
     } else if (state.activeTab === 'analysis') {
@@ -2031,7 +2060,7 @@
       const nextTheme = getVisualMode() === 'dark' ? 'light' : 'dark';
       document.documentElement.removeAttribute('data-theme');
       document.documentElement.setAttribute('data-color-mode', nextTheme);
-      try { localStorage.setItem('gg_color_mode', nextTheme); localStorage.setItem(STORAGE_KEY_THEME, nextTheme); } catch (_e) {}
+      try { localStorage.setItem('theme', nextTheme); localStorage.setItem('gg_color_mode', nextTheme); localStorage.setItem(STORAGE_KEY_THEME, nextTheme); } catch (_e) {}
     });
   }
 
@@ -2175,6 +2204,18 @@
       t.btn.setAttribute('aria-selected', String(active));
       t.panel.classList.toggle('active', active);
     });
+    if (!isImmersive) {
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      lastAnimTs = 0;
+    } else if (state.isPlaying && !document.hidden && !animFrameId) {
+      lastAnimTs = 0;
+      lastAnimHudTs = 0;
+      animFrameId = requestAnimationFrame(stepTimeAnimation);
+    }
+    lastDomHudTs = 0;
     requestAnimationFrame(() => renderOutputs());
   }
 
@@ -2800,6 +2841,7 @@
   // Play / Pause Animation Loop
   let animFrameId = null;
   let lastAnimTs = 0;
+  let lastAnimHudTs = 0;
 
   const SVG_ICON_PLAY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
   const SVG_ICON_PAUSE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>';
@@ -2849,10 +2891,19 @@
   }
 
   function stepTimeAnimation(nowTs) {
-    if (!state.isPlaying) return;
+    if (!state.isPlaying) {
+      animFrameId = null;
+      return;
+    }
+    if (lastAnimTs && (nowTs - lastAnimTs) < 15.5) {
+      animFrameId = requestAnimationFrame(stepTimeAnimation);
+      return;
+    }
     if (!lastAnimTs) lastAnimTs = nowTs;
     const dtSec = Math.min(Math.max((nowTs - lastAnimTs) / 1000, 0), 0.1);
     lastAnimTs = nowTs;
+    const shouldSyncAnimInputs = lastAnimHudTs === 0 || (nowTs - lastAnimHudTs >= 80);
+    if (shouldSyncAnimInputs) lastAnimHudTs = nowTs;
     const rateMult = (state.timeRateMult || 1) * (state.timeDirection >= 0 ? 1 : -1);
 
     if (state.timeMode === 'clock') {
@@ -2869,7 +2920,9 @@
           const dObj = new Date(baseDateMs);
           const nextDateStr = `${dObj.getUTCFullYear()}-${pad2(dObj.getUTCMonth() + 1)}-${pad2(dObj.getUTCDate())}`;
           state.dateStr = nextDateStr;
-          if (document.activeElement !== el.obsDate) el.obsDate.value = nextDateStr;
+        }
+        if (shouldSyncAnimInputs && document.activeElement !== el.obsDate && el.obsDate.value !== state.dateStr) {
+          el.obsDate.value = state.dateStr;
         }
       } else {
         const simRateMs = state.simSpeed === 'fast' ? (120 * 60 * 1000) : (18 * 60 * 1000);
@@ -2895,13 +2948,19 @@
         const nextDateStr = `${yyyy}-${mo}-${dd}`;
         if (state.dateStr !== nextDateStr) {
           state.dateStr = nextDateStr;
-          if (document.activeElement !== el.obsDate) el.obsDate.value = nextDateStr;
+        }
+        if (shouldSyncAnimInputs && document.activeElement !== el.obsDate && el.obsDate.value !== state.dateStr) {
+          el.obsDate.value = state.dateStr;
         }
 
         const nextTimeStr = `${hh}:${mi}:${ss}`;
         if (state.timeStr !== nextTimeStr) {
           state.timeStr = nextTimeStr;
-          if (document.activeElement !== el.obsTime) el.obsTime.value = nextTimeStr;
+        }
+        if (shouldSyncAnimInputs) {
+          if (document.activeElement !== el.obsTime && el.obsTime.value !== state.timeStr) {
+            el.obsTime.value = state.timeStr;
+          }
           const mins = dObj.getUTCHours() * 60 + dObj.getUTCMinutes();
           el.dayMinutesSlider.value = mins;
           el.dayMinutesHint.textContent = `${hh}:${mi} น.`;
@@ -2910,8 +2969,10 @@
     } else {
       const degPerSec = state.simSpeed === 'fast' ? 30.0 : 4.5123;
       state.directLstDeg = mod360(state.directLstDeg + dtSec * degPerSec * rateMult);
-      if (document.activeElement !== el.lstDirectDeg) el.lstDirectDeg.value = state.directLstDeg.toFixed(2);
-      el.lstDirectSlider.value = state.directLstDeg.toFixed(1);
+      if (shouldSyncAnimInputs) {
+        if (document.activeElement !== el.lstDirectDeg) el.lstDirectDeg.value = state.directLstDeg.toFixed(2);
+        el.lstDirectSlider.value = state.directLstDeg.toFixed(1);
+      }
     }
 
     renderOutputs();
@@ -2922,7 +2983,8 @@
     if (!state.isPlaying) {
       state.isPlaying = true;
       lastAnimTs = 0;
-      if (!animFrameId) animFrameId = requestAnimationFrame(stepTimeAnimation);
+      lastAnimHudTs = 0;
+      if (!document.hidden && !animFrameId) animFrameId = requestAnimationFrame(stepTimeAnimation);
     }
   }
 
@@ -2955,10 +3017,19 @@
     syncPlayButtonsUI();
     if (state.isPlaying) {
       lastAnimTs = 0;
-      animFrameId = requestAnimationFrame(stepTimeAnimation);
-    } else if (animFrameId) {
-      cancelAnimationFrame(animFrameId);
-      animFrameId = null;
+      lastAnimHudTs = 0;
+      if (!document.hidden && !animFrameId) {
+        animFrameId = requestAnimationFrame(stepTimeAnimation);
+      }
+    } else {
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      lastAnimTs = 0;
+      lastAnimHudTs = 0;
+      lastDomHudTs = 0;
+      renderOutputs();
     }
   }
 
@@ -2981,8 +3052,9 @@
         animFrameId = null;
       }
       lastAnimTs = 0;
-    } else if (state.isPlaying && !animFrameId) {
+    } else if (state.isPlaying && !animFrameId && (state.activeTab === 'gui' || state.activeTab === 'allsky' || (state.activeTab === 'analysis' && state.simSpeed === 'sidereal_day'))) {
       lastAnimTs = 0;
+      lastAnimHudTs = 0;
       animFrameId = requestAnimationFrame(stepTimeAnimation);
     }
   });
