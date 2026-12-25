@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const astro = require('../js/astronomy.js');
 const catalogs = require('../js/catalogs.js');
@@ -481,4 +485,46 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
     { type: 'hms', h: '10', m: '29', s: null },
     { type: 'text', value: ' (157.4°)' }
   ]);
+});
+
+test('v26: drawLabelPill uses Clean Halo Text (zero roundRect pills), bumps cache to v26, and keeps zero emoji', () => {
+  const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v26'"));
+
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  assert.equal(html.includes('?v=25'), false, 'Found stale ?v=25 query string');
+  assert.ok(html.includes('./js/sphere3d.js?v=26'));
+  assert.ok(html.includes('./share/aurora-shell.css?v=8'));
+
+  const s3d = fs.readFileSync(path.join(ROOT_DIR, 'js/sphere3d.js'), 'utf8');
+  assert.equal(s3d.includes('roundRect'), false, 'sphere3d.js must not draw roundRect pill boxes');
+  assert.ok(s3d.includes("ctx.lineJoin = 'round'"));
+  assert.ok(s3d.includes('ctx.miterLimit = 2'));
+  assert.ok(s3d.includes("'#060b19d9'"));
+  assert.ok(s3d.includes("'#f8fafcd9'"));
+  assert.ok(s3d.includes('ctx.strokeText('));
+  assert.ok(s3d.includes('ctx.fillText('));
+  assert.equal(s3d.includes('targetSym'), false, 'Target labels must drop leading Unicode prefix');
+
+  const charts = fs.readFileSync(path.join(ROOT_DIR, 'js/charts.js'), 'utf8');
+  assert.ok(charts.includes('const analemmaLabels = []'));
+  assert.ok(charts.includes('analemmaLabels'));
+
+  const emojiRe = /\p{Extended_Pictographic}/gu;
+  const exts = new Set(['.html', '.css', '.js', '.mjs', '.svg', '.webmanifest']);
+  const hits = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        if (entry.name === 'share' || entry.name === '.git' || entry.name === '.github') continue;
+        walk(path.join(dir, entry.name));
+      } else if (exts.has(path.extname(entry.name).toLowerCase())) {
+        const fp = path.join(dir, entry.name);
+        const m = fs.readFileSync(fp, 'utf8').match(emojiRe);
+        if (m) hits.push({ file: path.relative(ROOT_DIR, fp), matches: m });
+      }
+    }
+  };
+  walk(ROOT_DIR);
+  assert.deepEqual(hits, [], `Found pictographic emojis: ${JSON.stringify(hits)}`);
 });

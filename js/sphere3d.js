@@ -255,11 +255,13 @@
     return color;
   }
 
-  function drawLabelPill(ctx, text, px, py, color, bgAlpha) {
+  function drawLabelPill(ctx, text, px, py, color, bgAlpha, placedList) {
     const mode = getVisualMode();
+    const list = Array.isArray(placedList) ? placedList : activePlacedLabels;
+    ctx.save();
     ctx.font = '600 12px "Sarabun", sans-serif';
     const m = ctx.measureText(text);
-    const w = m.width + 10;
+    const w = m.width + 6;
     const h = 20;
 
     const minY = h / 2 + 16;
@@ -269,15 +271,15 @@
       const y1 = yTest - h / 2 - 1;
       const x2 = px + w / 2 + 2;
       const y2 = yTest + h / 2 + 1;
-      for (let i = 0; i < activePlacedLabels.length; i++) {
-        const b = activePlacedLabels[i];
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
         if (x1 < b.x2 && x2 > b.x1 && y1 < b.y2 && y2 > b.y1) return true;
       }
       return false;
     };
 
     if (overlaps(finalY)) {
-      const offsets = [22, -22, 44, -44, 66, -66];
+      const offsets = [20, -20, 40, -40, 60, -60];
       for (let i = 0; i < offsets.length; i++) {
         const candidateY = Math.max(minY, py + offsets[i]);
         if (!overlaps(candidateY)) {
@@ -287,40 +289,27 @@
       }
     }
     finalY = Math.max(minY, finalY);
-    activePlacedLabels.push({
+    list.push({
       x1: px - w / 2 - 2,
       y1: finalY - h / 2 - 1,
       x2: px + w / 2 + 2,
       y2: finalY + h / 2 + 1
     });
 
-    if (mode === 'night-vision') {
-      ctx.fillStyle = `rgba(22, 3, 3, ${Math.max(0.86, bgAlpha || 0.86)})`;
-    } else if (mode === 'light') {
-      ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.9, bgAlpha || 0.9)})`;
-    } else {
-      ctx.fillStyle = `rgba(11, 20, 43, ${bgAlpha || 0.78})`;
-    }
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(px - w / 2, finalY - h / 2, w, h, 5);
-    } else {
-      ctx.rect(px - w / 2, finalY - h / 2, w, h);
-    }
-    ctx.fill();
-    if (mode === 'light') {
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
-      ctx.stroke();
-    } else if (mode === 'night-vision') {
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(220, 38, 38, 0.42)';
-      ctx.stroke();
-    }
-    ctx.fillStyle = themeColor(color, mode);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = mode === 'light'
+      ? '#f8fafcd9'
+      : (mode === 'night-vision' ? 'rgba(5, 0, 0, 0.95)' : '#060b19d9');
+    if (typeof ctx.strokeText === 'function') {
+      ctx.strokeText(text, px, finalY + 0.5);
+    }
+    ctx.fillStyle = themeColor(color, mode);
     ctx.fillText(text, px, finalY + 0.5);
+    ctx.restore();
   }
 
   function drawHaloLabel(ctx, text, px, py, color, fontSpec, alpha) {
@@ -364,11 +353,14 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
     ctx.lineWidth = 3.2;
     ctx.strokeStyle = mode === 'light'
-      ? 'rgba(248, 250, 252, 0.94)'
-      : (mode === 'night-vision' ? 'rgba(5, 0, 0, 0.95)' : 'rgba(5, 7, 11, 0.92)');
-    ctx.strokeText(text, px, finalY);
+      ? '#f8fafcd9'
+      : (mode === 'night-vision' ? 'rgba(5, 0, 0, 0.95)' : '#060b19d9');
+    if (typeof ctx.strokeText === 'function') {
+      ctx.strokeText(text, px, finalY);
+    }
     ctx.fillStyle = themeColor(color, mode);
     ctx.fillText(text, px, finalY);
     ctx.restore();
@@ -1292,18 +1284,17 @@
       }
 
       const shortNameOnly = getTargetDisplayName();
-      const targetSym = isSunTarget ? '☉' : (isMoonTarget ? '☾' : '★');
       if (state.coordPos === 'sphere') {
         drawLabelPill(
           ctx,
-          `${targetSym} ${shortNameOnly} • Az ${state.azDeg.toFixed(1)}° | Alt ${state.altDeg >= 0 ? '+' : ''}${state.altDeg.toFixed(1)}°`,
+          `${shortNameOnly} • Az ${state.azDeg.toFixed(1)}° | Alt ${state.altDeg >= 0 ? '+' : ''}${state.altDeg.toFixed(1)}°`,
           pStar.px,
           pStar.py - 21,
           starColor,
           0.88
         );
       } else {
-        drawLabelPill(ctx, `${targetSym} ${shortNameOnly}`, pStar.px, pStar.py - 19, starColor, 0.82);
+        drawLabelPill(ctx, `${shortNameOnly}`, pStar.px, pStar.py - 19, starColor, 0.82);
       }
     } else if (!state.targetHidden && isInside && (!isDome || star.z >= 0)) {
       // Off-screen target pointer chevron along viewport edge in Inside-Out View
@@ -1327,8 +1318,7 @@
         : (angDeg > 45 && angDeg <= 135) ? '↓'
         : (angDeg > -135 && angDeg <= -45) ? '↑' : '←';
       const starColor = state.altDeg >= 0 ? '#fde047' : '#fca5a5';
-      const sym = isSunTarget ? '☉' : (isMoonTarget ? '☾' : '★');
-      drawLabelPill(ctx, `${arrow} ${sym} ${getTargetDisplayName()}`, ptrX, ptrY, starColor, 0.88);
+      drawLabelPill(ctx, `${arrow} ${getTargetDisplayName()}`, ptrX, ptrY, starColor, 0.88);
     }
 
     // Final safety pass: in Night-Vision mode, force canvas output through red-only luminance

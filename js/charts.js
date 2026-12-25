@@ -808,6 +808,7 @@
       { m: 11, d: 21, label: 'เหมายัน (21 ธ.ค.)', dx: 74, dy: 2, color: '#93c5fd' }
     ];
 
+    const analemmaLabels = [];
     milestones.forEach((ms) => {
       const msJd = utcMsFromParts(Y, ms.m, ms.d, 12, 0, 0) / 86400000 + 2440587.5;
       const msSun = solarCoordsAtJd(msJd);
@@ -818,7 +819,7 @@
       const my = yOfDec(msSun.decDeg);
 
       ctx.beginPath();
-      ctx.arc(mx, my, 3.8, 0, Math.PI * 2);
+      ctx.arc(mx, my, 3, 0, Math.PI * 2);
       ctx.fillStyle = ms.color;
       ctx.fill();
 
@@ -828,7 +829,8 @@
         clamp(mx + ms.dx, padL + 62, w - padR - 62),
         clamp(my + ms.dy, padT + 12, padT + ph - 12),
         ms.color,
-        0.78
+        0.78,
+        analemmaLabels
       );
     });
 
@@ -866,7 +868,8 @@
       clamp(sx, padL + 88, w - padR - 88),
       clamp(sy - 18, padT + 14, padT + ph - 14),
       '#fde047',
-      0.9
+      0.9,
+      analemmaLabels
     );
 
     ctx.restore();
