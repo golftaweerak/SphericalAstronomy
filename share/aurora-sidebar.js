@@ -3,7 +3,7 @@
  * Zero-Build ES Module — Synced with Physics-and-EarthScience-Quiz
  */
 
-import { QUIZ_HUB_URL, SIM_CATEGORIES, SIM_CATALOG, findSimByKey } from './sims-catalog.js?v=9';
+import { QUIZ_HUB_URL, SIM_CATEGORIES, SIM_CATALOG, findSimByKey, getCategoryById } from './sims-catalog.js?v=10';
 
 const THEME_KEYS = ['selectedTheme', 'quiz_theme', 'gg_theme'];
 const COLOR_MODE_KEYS = ['theme', 'gg_color_mode', 'color-theme'];
@@ -238,6 +238,9 @@ export function initAuroraSidebar({
     renderLabSwitcher(switcherSlot, currentLab, sidebar);
   }
 
+  // Enable Smart Hybrid Lab-Switch Transition Loader (progress bar + delayed Aurora card)
+  initLabTransitionLoader();
+
   // Prevent standalone brand link from pointing to Hub or showing misleading tooltip
   const isHubContext = isHubMode();
   if (!isHubContext) {
@@ -300,7 +303,7 @@ function renderLabSwitcher(container, currentLab, sidebar) {
       const shouldOpen = category.id === activeCategoryId;
       const itemsHtml = sims.length > 0
         ? sims.map((sim) => `
-              <a class="gg-tree-item${sim.isActive ? ' gg-nav-active' : ''}" href="${sim.href}"${sim.isActive ? ' aria-current="page"' : ''}>
+              <a class="gg-tree-item${sim.isActive ? ' gg-nav-active' : ''}" href="${sim.href}" data-sim-id="${sim.id}" data-sim-category="${sim.category}"${sim.isActive ? ' aria-current="page"' : ''}>
                 ${sim.iconSvg}
                 <span>${sim.shortTitleTh || sim.titleTh}</span>
               </a>`).join('')
@@ -340,4 +343,171 @@ function renderLabSwitcher(container, currentLab, sidebar) {
       </a>
     </nav>
   `;
+}
+
+// ==========================================================================
+// Smart Hybrid Lab-Switch Transition Loader (Top Progress Bar + 120ms Overlay)
+// ==========================================================================
+const HUB_GRID_ICON_SVG =
+  '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>';
+
+let navLoaderInitialized = false;
+let navOverlayTimer = 0;
+let navSafetyTimer = 0;
+let navProgressEl = null;
+let navOverlayEl = null;
+
+function ensureNavLoaderDom() {
+  if (!navProgressEl) {
+    navProgressEl = document.getElementById('ggNavProgress');
+    if (!navProgressEl) {
+      navProgressEl = document.createElement('div');
+      navProgressEl.id = 'ggNavProgress';
+      navProgressEl.className = 'gg-nav-progress';
+      navProgressEl.setAttribute('aria-hidden', 'true');
+      navProgressEl.innerHTML = '<div class="gg-nav-progress-bar"></div>';
+      document.body.appendChild(navProgressEl);
+    }
+  }
+  if (!navOverlayEl) {
+    navOverlayEl = document.getElementById('ggNavOverlay');
+    if (!navOverlayEl) {
+      navOverlayEl = document.createElement('div');
+      navOverlayEl.id = 'ggNavOverlay';
+      navOverlayEl.className = 'gg-nav-overlay';
+      navOverlayEl.setAttribute('role', 'status');
+      navOverlayEl.setAttribute('aria-live', 'polite');
+      navOverlayEl.setAttribute('aria-atomic', 'true');
+      navOverlayEl.innerHTML = `
+        <div class="gg-nav-card">
+          <div class="gg-nav-spinner-wrap" aria-hidden="true">
+            <span class="gg-nav-spinner-ring"></span>
+            <span class="gg-nav-icon"></span>
+          </div>
+          <div class="gg-nav-title"></div>
+          <div class="gg-nav-sub"></div>
+        </div>
+      `;
+      document.body.appendChild(navOverlayEl);
+    }
+  }
+}
+
+export function hideLabTransitionLoader() {
+  clearTimeout(navOverlayTimer);
+  clearTimeout(navSafetyTimer);
+  navOverlayTimer = 0;
+  navSafetyTimer = 0;
+  if (navProgressEl) {
+    navProgressEl.classList.remove('is-active');
+  }
+  if (navOverlayEl) {
+    navOverlayEl.classList.remove('is-visible');
+  }
+}
+
+function resolveNavTargetMeta(link, destUrl) {
+  const simId = link.getAttribute('data-sim-id');
+  let sim = simId ? findSimByKey(simId) : null;
+  if (!sim) {
+    sim = SIM_CATALOG.find((entry) => {
+      if (entry.hubPath && destUrl.pathname.toLowerCase().includes(entry.hubPath.toLowerCase())) {
+        return true;
+      }
+      if (entry.standaloneUrl) {
+        try {
+          const sUrl = new URL(entry.standaloneUrl);
+          return sUrl.origin === destUrl.origin && destUrl.pathname.startsWith(sUrl.pathname);
+        } catch {
+          return false;
+        }
+      }
+      return false;
+    }) || null;
+  }
+
+  const root = document.documentElement;
+  const isDark = root.classList.contains('dark') || root.getAttribute('data-color-mode') === 'dark';
+
+  if (sim) {
+    const cat = getCategoryById(sim.category);
+    const accent = cat ? (isDark ? cat.accentDark : cat.accentLight) : '';
+    return {
+      accent,
+      iconSvg: sim.iconSvg || HUB_GRID_ICON_SVG,
+      title: `กำลังเปิด ${sim.shortTitleTh || sim.titleTh}`,
+      sub: cat ? `หมวด${cat.nameTh}` : 'ห้องทดลองวิทยาศาสตร์เสมือน'
+    };
+  }
+
+  return {
+    accent: '',
+    iconSvg: HUB_GRID_ICON_SVG,
+    title: 'กำลังกลับหน้าหลัก',
+    sub: 'คลังห้องทดลองวิทยาศาสตร์เสมือน'
+  };
+}
+
+export function initLabTransitionLoader() {
+  if (navLoaderInitialized) return;
+  navLoaderInitialized = true;
+
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!(e.target instanceof Element)) return;
+    const link = e.target.closest('a.gg-tree-item[href], a.lab-card[href], a.gg-brand-link[href]');
+    if (!link) return;
+    if (link.target === '_blank' || link.hasAttribute('download') || link.getAttribute('aria-current') === 'page') return;
+
+    let destUrl;
+    try {
+      destUrl = new URL(link.href, window.location.href);
+    } catch {
+      return;
+    }
+    if (destUrl.href === window.location.href) return;
+
+    ensureNavLoaderDom();
+    hideLabTransitionLoader();
+
+    const meta = resolveNavTargetMeta(link, destUrl);
+    if (meta.accent) {
+      navProgressEl.style.setProperty('--gg-nav-accent', meta.accent);
+      navOverlayEl.style.setProperty('--gg-nav-accent', meta.accent);
+    } else {
+      navProgressEl.style.removeProperty('--gg-nav-accent');
+      navOverlayEl.style.removeProperty('--gg-nav-accent');
+    }
+
+    const iconSlot = navOverlayEl.querySelector('.gg-nav-icon');
+    const titleSlot = navOverlayEl.querySelector('.gg-nav-title');
+    const subSlot = navOverlayEl.querySelector('.gg-nav-sub');
+    if (iconSlot) iconSlot.innerHTML = meta.iconSvg;
+    if (titleSlot) titleSlot.textContent = meta.title;
+    if (subSlot) subSlot.textContent = meta.sub;
+
+    // Stage 1 (0ms): instant category-accent top progress bar
+    void navProgressEl.offsetWidth;
+    navProgressEl.classList.add('is-active');
+
+    // Stage 2 (120ms smart delay): Aurora glass card only if navigation isn't instant
+    navOverlayTimer = setTimeout(() => {
+      navOverlayEl?.classList.add('is-visible');
+    }, 120);
+
+    // Safety fallback if navigation is aborted/cancelled
+    navSafetyTimer = setTimeout(() => {
+      hideLabTransitionLoader();
+    }, 10000);
+  });
+
+  window.addEventListener('pageshow', () => {
+    hideLabTransitionLoader();
+  });
+  window.addEventListener('pagehide', () => {
+    clearTimeout(navOverlayTimer);
+    clearTimeout(navSafetyTimer);
+    navOverlayTimer = 0;
+    navSafetyTimer = 0;
+  });
 }
