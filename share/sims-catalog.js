@@ -149,6 +149,22 @@ export const SIM_CATALOG = [
     status: 'live',
     iconSvg:
       '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M4.5 9.5c3-.8 5.5 1.8 8.5 1s4.5-2 6.5-1.2"></path><path d="M4.8 14.5c2.8 1 5.2-1.8 8.2-1s4.2 1.8 6.2.8"></path></svg>'
+  },
+  {
+    id: 'climate-change-energy',
+    slug: 'climate-change-energy',
+    category: 'meteorology',
+    titleTh: 'สมดุลพลังงานและการเปลี่ยนแปลงภูมิอากาศ',
+    shortTitleTh: 'สมดุลพลังงานโลก',
+    titleEn: 'Earth Energy Budget & Climate Change',
+    descriptionTh: 'สำรวจงบประมาณพลังงานโลก 100 หน่วย ปรากฏการณ์เรือนกระจก วัฏจักรมิลานโควิตช์ ภูเขาไฟระเบิด วงจรป้อนกลับภูมิอากาศ และฉากทัศน์ระดับน้ำทะเล (บทที่ 9 สสวท.)',
+    topics: ['งบประมาณพลังงาน 100 หน่วย', 'วัฏจักรมิลานโควิตช์', 'วงจรป้อนกลับภูมิอากาศ', 'ฉากทัศน์ SSP & ระดับน้ำ'],
+    hubPath: 'meteorology/climate-change-energy/',
+    standaloneUrl: 'https://golftaweerak.github.io/climate-change-energy/',
+    standaloneFolder: 'climate-change-energy',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M7 15a5 5 0 0 1 10 0"></path><path d="M12 3v3M5.6 5.6l2.1 2.1M18.4 5.6l-2.1 2.1"></path><path d="M8 18h8"></path></svg>'
   }
 ];
 
