@@ -490,7 +490,7 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
   const htmlEarly = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v48'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v49'"));
   assert.ok(htmlEarly.includes('id="latWarpPoleBtn"') && htmlEarly.includes('id="latWarpBkkBtn"') && htmlEarly.includes('id="latWarpEqBtn"'));
   assert.ok(htmlEarly.includes('id="sphMobileClearTargetBtn"') && htmlEarly.includes('id="sphDetailsClearTargetBtn"'));
   const cssEarly = fs.readFileSync(path.join(ROOT_DIR, 'styles', 'main.css'), 'utf8');
@@ -508,7 +508,7 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=48'));
+  assert.ok(html.includes('./js/sphere3d.js?v=49'));
   assert.ok(html.includes('id="allSkyExportPngBtn"'));
   assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('id="sphToggleHudBtn"'));
@@ -575,4 +575,25 @@ test('v35: Hipparcos mag6 catalog has >= 4800 stars and accurate J2000 benchmark
     }
     assert.ok(found, 'Benchmark star missing or inaccurate: ' + b.name);
   }
+});
+
+test('plainFallbackFromTex strips raw LaTeX tokens across all lessons-quiz.js points', () => {
+  const src = fs.readFileSync(path.join(ROOT_DIR, 'js/lessons-quiz.js'), 'utf8');
+  const pointsBlockMatches = [...src.matchAll(/points:\s*\[([\s\S]*?)\]/g)];
+  assert.ok(pointsBlockMatches.length >= 1, 'Expected lessons-quiz.js to contain lesson points arrays');
+  let checkedCount = 0;
+  for (const m of pointsBlockMatches) {
+    const strMatches = [...m[1].matchAll(/'((?:\\.|[^'\\])*)'/g)];
+    for (const sm of strMatches) {
+      const rawPoint = sm[1].replace(/\\\\/g, '\\').replace(/\\'/g, "'");
+      const segs = mathRender.parseMathSegments(rawPoint);
+      for (const seg of segs) {
+        if (seg.type !== 'math') continue;
+        const out = mathRender.plainFallbackFromTex(seg.value);
+        assert.equal(/\\mathrm|\\rightarrow|\^\\circ|\\varphi/.test(out), false, `Raw LaTeX leaked in "${seg.value}" -> "${out}"`);
+        checkedCount += 1;
+      }
+    }
+  }
+  assert.ok(checkedCount > 10, `Expected to check > 10 math segments in lesson points, got ${checkedCount}`);
 });

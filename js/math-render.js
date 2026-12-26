@@ -72,6 +72,30 @@
     return typeof window !== 'undefined' && Boolean(window.katex && typeof window.katex.render === 'function');
   }
 
+  function plainFallbackFromTex(tex) {
+    let s = String(tex == null ? '' : tex);
+    s = s.replace(/\\\$/g, '$').replace(/\$/g, '');
+    s = s.replace(/\\(?:mathrm|text|operatorname)\{([^{}]*)\}/g, '$1');
+    s = s.replace(/\^\\circ/g, '°');
+    s = s.replace(/\^\{\\mathrm\{h\}\}/g, 'ʰ');
+    s = s.replace(/\^h\b/g, 'ʰ');
+    s = s.replace(/\\rightarrow|\\to/g, '→');
+    s = s.replace(/\\leftrightarrow/g, '\u2194');
+    s = s.replace(/\\varphi/g, 'φ').replace(/\\phi/g, 'φ');
+    s = s.replace(/\\alpha/g, 'α').replace(/\\delta/g, 'δ').replace(/\\gamma/g, 'γ');
+    s = s.replace(/\\lambda/g, 'λ').replace(/\\beta/g, 'β').replace(/\\theta/g, 'θ');
+    s = s.replace(/\\varepsilon/g, 'ε').replace(/\\odot/g, '☉').replace(/\\circ/g, '°');
+    s = s.replace(/\\ge\b|\\geq\b/g, '≥').replace(/\\le\b|\\leq\b/g, '≤');
+    s = s.replace(/\\times/g, '×').replace(/\\bmod/g, 'mod').replace(/\\approx/g, '≈');
+    s = s.replace(/\\big\|/g, '|').replace(/\\quad|\\;|\\,|\\!/g, ' ');
+    s = s.replace(/\\max/g, 'max').replace(/\\min/g, 'min');
+    s = s.replace(/\\left|\\right/g, '');
+    s = s.replace(/[{}]/g, '');
+    s = s.replace(/\\\\/g, ' ');
+    s = s.replace(/\s+/g, ' ').trim();
+    return s;
+  }
+
   /**
    * Renders a pure LaTeX string into a target DOM element with caching and offline fallback.
    * @param {HTMLElement|null} el
@@ -115,7 +139,7 @@
       return true;
     }
 
-    el.textContent = fallbackText;
+    el.textContent = plainFallbackFromTex(fallbackText);
     if (el.dataset) {
       el.dataset.lastTex = texStr;
       el.dataset.katexDone = '0';
@@ -151,7 +175,7 @@
     }
 
     if (!ready) {
-      el.textContent = fallback;
+      el.textContent = plainFallbackFromTex(fallback);
       if (el.dataset) {
         el.dataset.lastMixed = mixed;
         el.dataset.katexDone = '0';
@@ -305,6 +329,7 @@
 
   return {
     parseMathSegments,
+    plainFallbackFromTex,
     isKaTeXReady,
     renderTex,
     renderInlineMathText,

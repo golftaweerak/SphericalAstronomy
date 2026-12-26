@@ -178,10 +178,25 @@
     return p.px >= -m && p.px <= w + m && p.py >= -m && p.py <= h + m;
   }
 
+  const EXTRA_CONST_THAI = {
+    'Andromeda': 'แอนดรอเมดา',
+    'Corona Borealis': 'มงกุฎเหนือ',
+    'Triangulum Australe': 'สามเหลี่ยมใต้',
+    'Canes Venatici': 'สุนัขล่าเนื้อ',
+    'Chamaeleon': 'กิ้งก่าคาเมเลียน',
+    'Coma Berenices': 'ผมเบเรนิซ',
+    'Corona Australis': 'มงกุฎใต้',
+    'Dorado': 'ปลากระโทงทอง',
+    'Microscopium': 'กล้องจุลทรรศน์',
+    'Telescopium': 'กล้องโทรทรรศน์'
+  };
+
   function formatConstLabel(rawName) {
-    const m = String(rawName || '').match(/^([^(]+)\(([^)]+)\)$/);
+    const s = String(rawName || '');
+    const m = s.match(/^([^(]+)\(([^)]+)\)$/);
     if (m) return `${m[2].trim()} (${m[1].trim()})`;
-    return String(rawName || '');
+    const th = EXTRA_CONST_THAI[s.trim()];
+    return th ? `${th} (${s.trim()})` : s;
   }
 
   function drawSampledCurve(ctx, points3D, cx, cy, R, frontStyle, backStyle, lineWidth, backDash, passFilter = 'both') {
@@ -846,7 +861,8 @@
 
           if (isFront && state.show3DConstNames !== false && nVis >= 2) {
             const mTh = con.name.match(/\(([^)]+)\)/);
-            const shortName = mTh ? mTh[1].trim() : con.name.split(' (')[0];
+            const enKey = con.name.split(' (')[0].trim();
+            const shortName = mTh ? mTh[1].trim() : (EXTRA_CONST_THAI[enKey] || enKey);
             drawHaloLabel(ctx, shortName, sumX / nVis, (sumY / nVis) - 10, isLight ? '#0369a1' : '#7dd3fc', '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.92);
           }
         });

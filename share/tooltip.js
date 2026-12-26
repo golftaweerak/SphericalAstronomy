@@ -390,6 +390,33 @@
 
     window.addEventListener('resize', hideImmediate);
     window.addEventListener('blur', hideImmediate);
+    document.addEventListener(
+      'pointerdown',
+      () => {
+        if (showTimer) {
+          window.clearTimeout(showTimer);
+          showTimer = null;
+        }
+        if (activeTrigger || tooltipEl.classList.contains('is-visible')) {
+          hideImmediate();
+        }
+      },
+      true
+    );
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (showTimer) {
+          window.clearTimeout(showTimer);
+          showTimer = null;
+        }
+        const t = e.target && e.target.closest ? e.target.closest('[role="tab"], button') : null;
+        if (t && (activeTrigger || tooltipEl.classList.contains('is-visible'))) {
+          hideImmediate();
+        }
+      },
+      true
+    );
 
     return {
       hide: hideImmediate,

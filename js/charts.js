@@ -540,6 +540,19 @@
       });
     }
 
+  const EXTRA_CONST_THAI = {
+    'Andromeda': 'แอนดรอเมดา',
+    'Corona Borealis': 'มงกุฎเหนือ',
+    'Triangulum Australe': 'สามเหลี่ยมใต้',
+    'Canes Venatici': 'สุนัขล่าเนื้อ',
+    'Chamaeleon': 'กิ้งก่าคาเมเลียน',
+    'Coma Berenices': 'ผมเบเรนิซ',
+    'Corona Australis': 'มงกุฎใต้',
+    'Dorado': 'ปลากระโทงทอง',
+    'Microscopium': 'กล้องจุลทรรศน์',
+    'Telescopium': 'กล้องโทรทรรศน์'
+  };
+
     // 8. Smart Constellation Names (concise Thai names preferred for effortless classroom scanning)
     if (state.skyShowConstNames) {
       CONSTELLATIONS.forEach((con) => {
@@ -552,7 +565,8 @@
         });
         if (count >= 2) {
           const mTh = con.name.match(/\(([^)]+)\)/);
-          const shortCon = mTh ? mTh[1].trim() : (con.name === 'Andromeda' ? 'แอนดรอเมดา' : con.name.split(' (')[0]);
+          const enKey = con.name.split(' (')[0].trim();
+          const shortCon = mTh ? mTh[1].trim() : (EXTRA_CONST_THAI[enKey] || enKey);
           drawCleanSkyText(
             shortCon,
             sumX / count,

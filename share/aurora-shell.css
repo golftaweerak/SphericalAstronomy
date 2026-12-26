@@ -707,7 +707,7 @@ html[data-theme="night-vision"] .gg-sidebar-header {
   overflow-y: auto;
   overscroll-behavior: contain;
   margin-right: 2px;
-  padding: 0.9rem 0.9rem 1.15rem 1rem;
+  padding: 0.9rem 0.9rem 1.5rem 1rem;
 }
 
 .gg-sidebar-footer {
@@ -1286,6 +1286,9 @@ html[data-color-mode="dark"] .gg-aurora-surface input[type="checkbox"]:checked {
 }
 .gg-aurora-surface input[type="checkbox"]:checked::after {
   transform: translateX(16px);
+}
+.gg-aurora-surface input[type="checkbox"]:not(:checked)::after {
+  transform: translateX(0) !important;
 }
 .gg-aurora-surface input[type="checkbox"]:focus-visible {
   outline: none;
@@ -1870,6 +1873,37 @@ html[data-theme="night-vision"] .app-tooltip-kbd {
     height: 36px !important;
     min-width: 36px !important;
     min-height: 36px !important;
+  }
+}
+
+button,
+[role="tab"],
+[role="button"],
+.seg-btn,
+.tab-btn,
+.gg-icon-btn,
+.gg-menu-pill,
+label,
+summary,
+.gg-topbar button,
+.gg-main-tabs button,
+.gg-aurora-sidebar button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+#ggLabSwitcherSlot {
+  position: static;
+  margin-top: 12px;
+  padding-bottom: 8px;
+}
+
+@media (max-width: 1099px) {
+  .gg-aurora-surface {
+    background: rgba(255, 255, 255, 0.96) !important;
+  }
+  html.dark .gg-aurora-surface,
+  html[data-color-mode="dark"] .gg-aurora-surface {
+    background: rgba(10, 16, 30, 0.94) !important;
   }
 }
 

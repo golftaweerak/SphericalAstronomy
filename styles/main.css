@@ -312,12 +312,13 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) .tab-btn[aria-sele
 .seg-btn {
   font: inherit;
   font-size: 0.75rem;
-  font-weight: 500;
+  font-weight: 600;
   padding: 4px 9px;
   border-radius: 5px;
   border: none;
   background: transparent;
   color: var(--muted);
+  -webkit-tap-highlight-color: transparent;
   cursor: pointer;
   transition: background 0.14s ease, color 0.14s ease;
 }
@@ -790,6 +791,12 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) .status-pill.down 
   color: var(--ink-secondary);
   cursor: pointer;
   user-select: none;
+  white-space: nowrap;
+}
+
+.refraction-box .chk-label {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .chk-label input {
@@ -3565,6 +3572,7 @@ aside#converterSidebar.converter-sidebar.gg-aurora-sidebar.is-open {
     top: 10px !important;
     bottom: 10px !important;
     left: 10px !important;
+    margin: 0 !important;
   }
 
   main.container.gg-workspace-main {
@@ -5956,4 +5964,58 @@ body.sph-immersive-tab #panelGui.is-sph-hud-collapsed #sphDetailsPopoverBtn {
     height: auto !important;
     aspect-ratio: 1 / 1 !important;
   }
+}
+
+/* ==========================================================================
+   v49 Zero Top-Menu Flicker & All-Sky Planets Popover Layout Fix
+   ========================================================================== */
+.seg-btn,
+.btn,
+.btn-compact,
+.sph-hud-pill,
+.sph-hud-info-btn,
+.sph-hud-collapse-btn,
+.sph-quick-chip,
+.sph-hud-eye-btn,
+.sph-hud-clear-btn {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 768px) {
+  body.sph-immersive-tab .sphere-toolbar-row {
+    min-width: min(640px, calc(100vw - 48px));
+    justify-content: center !important;
+    transition: min-width 150ms ease;
+  }
+
+  body.sph-immersive-tab #sphereShapeSwitch[hidden] {
+    display: none !important;
+  }
+}
+
+.sph-top-hud-wrap .seg-btn,
+.sph-top-hud-wrap .btn-compact,
+.sph-top-hud-wrap .sph-quick-chip,
+.sph-top-hud-wrap .sph-hud-info-btn,
+.sph-top-hud-wrap .sph-hud-collapse-btn,
+.sph-top-hud-wrap .sph-hud-eye-btn,
+.sph-top-hud-wrap .sph-hud-clear-btn {
+  transition: none !important;
+}
+
+.sph-top-hud-wrap .btn:active,
+.sph-top-hud-wrap .seg-btn:active,
+.sph-hud-eye-btn:hover,
+.sph-hud-eye-btn:active {
+  transform: none !important;
+}
+
+.sph-details-body .sky-inspect-chip {
+  position: static !important;
+  bottom: auto !important;
+  left: auto !important;
+  right: auto !important;
+  margin: 0 0 10px 0 !important;
+  width: 100% !important;
+  max-width: none !important;
 }
