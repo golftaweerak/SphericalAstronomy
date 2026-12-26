@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles/tokens.css?v=47">
-  <link rel="stylesheet" href="./styles/main.css?v=47">
+  <link rel="stylesheet" href="./styles/tokens.css?v=48">
+  <link rel="stylesheet" href="./styles/main.css?v=48">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -567,6 +567,7 @@
                       <span id="sphMobileStarChipText">Betelgeuse (+0.0°)</span>
                       <span aria-hidden="true">ⓘ</span>
                     </button>
+                    <button type="button" class="btn btn-compact sph-mobile-clear-btn" id="sphMobileClearTargetBtn" aria-label="ยกเลิกการเลือกวัตถุ" title="ยกเลิกการเลือกวัตถุ" hidden>✕</button>
                   </div>
                     </div>
                 </div>
@@ -807,7 +808,10 @@
             <div id="sphDetailsPopover" popover="auto" role="dialog" class="layers-popover sph-details-popover" aria-label="รายละเอียดพิกัดและสมการ">
               <div class="layers-popover-head sph-details-head">
                 <span class="layers-popover-title">รายละเอียดพิกัด • เวลาขึ้น–ตก • สมการ P–Z–X</span>
-                <button type="button" class="btn btn-icon-sm" popovertarget="sphDetailsPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างรายละเอียดพิกัด">✕</button>
+                <div style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">
+                  <button type="button" id="sphDetailsClearTargetBtn" class="sph-hud-clear-btn" aria-label="ยกเลิกการเลือกวัตถุ">✕ ยกเลิกเลือก</button>
+                  <button type="button" class="btn btn-icon-sm" popovertarget="sphDetailsPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างรายละเอียดพิกัด">✕</button>
+                </div>
               </div>
               <div class="sph-details-body">
                 <!-- Prominent Horizontal (or Reverse Equatorial) Coordinate Results + Quick Rise/Transit/Set Summary -->
@@ -1730,15 +1734,15 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
     <kbd id="appTooltipKbd" class="app-tooltip-kbd" hidden></kbd>
   </div>
 
-  <script defer src="./js/math-render.js?v=47"></script>
-  <script defer src="./js/catalogs.js?v=47"></script>
-  <script defer src="./js/stars-mag6.js?v=47"></script>
-  <script defer src="./js/astronomy.js?v=47"></script>
-  <script defer src="./js/sphere3d.js?v=47"></script>
-  <script defer src="./js/charts.js?v=47"></script>
-  <script defer src="./js/lessons-quiz.js?v=47"></script>
+  <script defer src="./js/math-render.js?v=48"></script>
+  <script defer src="./js/catalogs.js?v=48"></script>
+  <script defer src="./js/stars-mag6.js?v=48"></script>
+  <script defer src="./js/astronomy.js?v=48"></script>
+  <script defer src="./js/sphere3d.js?v=48"></script>
+  <script defer src="./js/charts.js?v=48"></script>
+  <script defer src="./js/lessons-quiz.js?v=48"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=47"></script>
+  <script defer src="./js/app.js?v=48"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';

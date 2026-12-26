@@ -490,8 +490,11 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
   const htmlEarly = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v47'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v48'"));
   assert.ok(htmlEarly.includes('id="latWarpPoleBtn"') && htmlEarly.includes('id="latWarpBkkBtn"') && htmlEarly.includes('id="latWarpEqBtn"'));
+  assert.ok(htmlEarly.includes('id="sphMobileClearTargetBtn"') && htmlEarly.includes('id="sphDetailsClearTargetBtn"'));
+  const cssEarly = fs.readFileSync(path.join(ROOT_DIR, 'styles', 'main.css'), 'utf8');
+  assert.ok(cssEarly.includes('-webkit-tap-highlight-color: transparent'));
   assert.ok(htmlEarly.includes('sph-advanced-coords'));
   assert.ok(sw.includes("'./assets/milkyway-gaia.jpg'"), 'milkyway-gaia.jpg must be precached in sw.js');
   const mwStat = fs.statSync(path.join(ROOT_DIR, 'assets', 'milkyway-gaia.jpg'));
@@ -505,7 +508,7 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=47'));
+  assert.ok(html.includes('./js/sphere3d.js?v=48'));
   assert.ok(html.includes('id="allSkyExportPngBtn"'));
   assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('id="sphToggleHudBtn"'));

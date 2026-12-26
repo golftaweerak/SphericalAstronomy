@@ -1551,6 +1551,9 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) .planet-mini-card:
 
 .allsky-stage {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .allsky-stage.white-mode .canvas-float-play {
@@ -3979,6 +3982,17 @@ html[data-theme="night-vision"] .stage-info-bar .stage-info-close {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.canvas-stage,
+#celestialCanvas {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* Override inline style.color set by app.js on .stage-info-item inside #cornerCoordHud */
@@ -5355,6 +5369,14 @@ html[data-color-mode="light"]:not(.dark) .sph-quick-chip.active {
   display: none !important;
 }
 
+.sph-mobile-clear-btn {
+  display: none !important;
+}
+
+.sph-mobile-clear-btn[hidden] {
+  display: none !important;
+}
+
 .sph-toolbar-subrow {
   display: contents;
 }
@@ -5539,7 +5561,24 @@ html[data-color-mode="light"]:not(.dark) .sph-quick-chip.active {
     display: inline-flex !important;
     align-items: center !important;
     gap: 3px !important;
-    max-width: 132px !important;
+    max-width: 112px !important;
+  }
+
+  body.sph-immersive-tab .sph-mobile-clear-btn:not([hidden]) {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 32px !important;
+    padding: 0 8px !important;
+    background: rgba(239, 68, 68, 0.22) !important;
+    border-color: rgba(248, 113, 113, 0.5) !important;
+    color: #fecaca !important;
+  }
+
+  html[data-color-mode="light"]:not(.dark) body.sph-immersive-tab .sph-mobile-clear-btn:not([hidden]) {
+    background: rgba(254, 226, 226, 0.92) !important;
+    color: #b91c1c !important;
+    border-color: rgba(220, 38, 38, 0.38) !important;
   }
 
   body.sph-immersive-tab #sphMobileStarChipText {

@@ -1441,7 +1441,8 @@
       drawCelestialSphere();
     } else if (state.activeTab === 'allsky') {
       drawAllSkyChart();
-      if (!state.isPlaying || (nowPerfRts - lastPlanetCardRenderTs) > 250) {
+      const planetsPopOpen = Boolean(document.getElementById('allSkyPlanetsPopover')?.matches?.(':popover-open'));
+      if (planetsPopOpen && (!state.isPlaying || (nowPerfRts - lastPlanetCardRenderTs) > 250)) {
         lastPlanetCardRenderTs = nowPerfRts;
         renderPlanetCards();
       }
@@ -2188,8 +2189,13 @@
     }
     const sphClearBtn = document.getElementById('sphHudClearTargetBtn');
     const skyClearBtn = document.getElementById('allSkyClearTargetBtn');
-    if (sphClearBtn) sphClearBtn.toggleAttribute('hidden', Boolean(state.targetHidden));
-    if (skyClearBtn) skyClearBtn.toggleAttribute('hidden', Boolean(state.targetHidden));
+    const sphMobClearBtn = document.getElementById('sphMobileClearTargetBtn');
+    const sphDetailsClearBtn = document.getElementById('sphDetailsClearTargetBtn');
+    const isHidden = Boolean(state.targetHidden);
+    if (sphClearBtn) sphClearBtn.toggleAttribute('hidden', isHidden);
+    if (skyClearBtn) skyClearBtn.toggleAttribute('hidden', isHidden);
+    if (sphMobClearBtn) sphMobClearBtn.toggleAttribute('hidden', isHidden);
+    if (sphDetailsClearBtn) sphDetailsClearBtn.toggleAttribute('hidden', isHidden);
   }
 
   function syncImmersiveHudPills() {
@@ -2198,8 +2204,8 @@
     const skyTxt = document.getElementById('allSkyHudSummaryText');
     if (!sphTxt && !skyTxt && !sphMobTxt) return;
 
-    const rawName = (el.starPresetSelect && el.starPresetSelect.selectedOptions?.[0]?.textContent) || 'เป้าหมาย';
-    const shortName = rawName.split(/[—•(]/)[0].trim() || 'เป้าหมาย';
+    const rawName = (el.starPresetSelect && el.starPresetSelect.selectedOptions?.[0]?.textContent) || '';
+    const shortName = state.customTargetLabel || rawName.split(/[—•(]/)[0].trim() || 'เป้าหมาย';
     const azTxt = el.resAzDeg?.textContent?.trim() || '0.0°';
     const altTxt = el.resAltDeg?.textContent?.trim() || '0.0°';
     const statusRaw = el.resHorizonStatus?.textContent || '';
@@ -3578,6 +3584,18 @@
     e.stopPropagation();
     clearTargetSelection();
   });
+  document.getElementById('sphMobileClearTargetBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearTargetSelection();
+  });
+  document.getElementById('sphDetailsClearTargetBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearTargetSelection();
+    try { document.getElementById('sphDetailsPopover')?.hidePopover?.(); } catch {}
+  });
+  document.getElementById('allSkyPlanetsPopover')?.addEventListener('toggle', (e) => {
+    if (e.newState === 'open') renderPlanetCards();
+  });
   document.getElementById('sphToggleHudBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     const panel = document.getElementById('panelGui');
@@ -3844,10 +3862,10 @@
     }
     updateStarMetaUI();
     renderOutputs();
-    if (opts.aimCamera !== false) {
+    if (state.activeTab === 'gui' && opts.aimCamera !== false) {
       aimInsideCameraToTarget();
     }
-    requestSphereRedraw();
+    if (state.activeTab === 'gui') requestSphereRedraw();
   }
 
   function selectSkyStarKey(starKey, explicitConstName, opts = {}) {
@@ -3885,10 +3903,10 @@
       el.starMetaHint.textContent = conName;
     }
     renderOutputs();
-    if (opts.aimCamera !== false) {
+    if (state.activeTab === 'gui' && opts.aimCamera !== false) {
       aimInsideCameraToTarget();
     }
-    requestSphereRedraw();
+    if (state.activeTab === 'gui') requestSphereRedraw();
   }
 
 

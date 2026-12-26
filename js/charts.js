@@ -35,6 +35,7 @@
     } = catalogs;
 
     let last2DHitItems = [];
+    let allSkyBuffer = null;
     let analemmaChartCacheYear = null;
     let analemmaChartCachePts = null;
     const constVertexKeys = new Set();
@@ -599,6 +600,25 @@
     if (rw === 0 || rh === 0) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const size = Math.round(Math.min(rw, rh));
+    const bsize = Math.round(size * dpr);
+    if (typeof document !== 'undefined') {
+      if (!allSkyBuffer) allSkyBuffer = document.createElement('canvas');
+      const offCtx = allSkyBuffer.getContext && allSkyBuffer.getContext('2d');
+      if (offCtx) {
+        renderAllSkyToCanvas(allSkyBuffer, size, dpr, { exportMode: false, recordHits: true });
+        if (canvas.width !== bsize || canvas.height !== bsize) {
+          canvas.width = bsize;
+          canvas.height = bsize;
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(allSkyBuffer, 0, 0);
+        ctx.restore();
+        return;
+      }
+    }
     renderAllSkyToCanvas(canvas, size, dpr, { exportMode: false, recordHits: true });
   }
 
