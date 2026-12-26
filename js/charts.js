@@ -408,7 +408,7 @@
         // Stereographic radial projection from NWU (+X=N, +Y=W, +Z=Zenith)
         // North = top (py -), East = LEFT (px -), West = RIGHT (px +)
         const inv = R / (1 + zh);
-        const px = cx - yh * inv;
+        const px = cx + yh * inv;
         const py = cy - xh * inv;
         const rDot = starDotRadius2D(mag);
         const sCol = isWhite ? '#0f172a' : mag6Colors2D[i];

@@ -1714,9 +1714,11 @@
             if (d < bestDist) { bestDist = d; best = it; }
           });
           if (best && best.kind === 'preset') {
-            selectPresetObjectById(best.id);
+            selectPresetObjectById(best.id, { aimCamera: false });
           } else if (best && best.kind === 'skyStar') {
-            selectSkyStarKey(best.key);
+            selectSkyStarKey(best.key, undefined, { aimCamera: false });
+          } else if (!state.targetHidden) {
+            clearTargetSelection();
           }
         }
       }
@@ -1767,7 +1769,7 @@
   function aimInsideCameraToTarget() {
     if (state.sphereViewMode !== 'inside') return;
     if (!state.targetHidden && state.altDeg > -2) {
-      aimInsideCameraTo(state.azDeg, clamp(state.altDeg * 0.25 + 14, 20, 26));
+      aimInsideCameraTo(state.azDeg, clamp(state.altDeg, 12, 82));
     } else {
       aimInsideCameraTo(state.latDeg < 0 ? 0 : 180, 22);
     }
@@ -2184,6 +2186,10 @@
       if (offSvg) offSvg.toggleAttribute('hidden', isVisible);
       eb.classList.toggle('is-muted', !isVisible);
     }
+    const sphClearBtn = document.getElementById('sphHudClearTargetBtn');
+    const skyClearBtn = document.getElementById('allSkyClearTargetBtn');
+    if (sphClearBtn) sphClearBtn.toggleAttribute('hidden', Boolean(state.targetHidden));
+    if (skyClearBtn) skyClearBtn.toggleAttribute('hidden', Boolean(state.targetHidden));
   }
 
   function syncImmersiveHudPills() {
@@ -2206,7 +2212,7 @@
 
     if (sphTxt) {
       if (state.targetHidden) {
-        sphTxt.textContent = 'ซ่อนวัตถุเป้าหมายอยู่ • กดไอคอนตาเพื่อแสดง';
+        sphTxt.textContent = 'ยังไม่ได้เลือกวัตถุ • แตะดาวเพื่อดูพิกัด';
       } else {
         const parts = [shortName, `Az ${azTxt}`, `Alt ${altTxt}${statusShort ? ` (${statusShort})` : ''}`];
         if (rtsTxt && rtsTxt !== '— • — • —') parts.push(rtsTxt);
@@ -3556,6 +3562,14 @@
       b.setAttribute('aria-pressed', String(Boolean(on)));
     });
   };
+  document.getElementById('sphHudClearTargetBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearTargetSelection();
+  });
+  document.getElementById('allSkyClearTargetBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearTargetSelection();
+  });
   document.getElementById('allSkyToggleTargetBtn')?.addEventListener('click', () => {
     state.targetHidden = !state.targetHidden;
     syncTargetToggleUI();
@@ -3623,6 +3637,9 @@
   function clearTargetSelection() {
     state.targetHidden = true;
     state.highlightedConstName = '';
+    state.customTargetLabel = '';
+    syncTargetToggleUI();
+    updateLayerCountBadges();
     renderOutputs();
   }
 
@@ -3774,7 +3791,7 @@
     }
   });
 
-  function selectPresetObjectById(presetId) {
+  function selectPresetObjectById(presetId, opts = {}) {
     state.targetHidden = false;
     state.customInspectVmag = null;
     setConversionDirection('eq2horiz');
@@ -3790,11 +3807,13 @@
     }
     updateStarMetaUI();
     renderOutputs();
-    aimInsideCameraToTarget();
+    if (opts.aimCamera !== false) {
+      aimInsideCameraToTarget();
+    }
     requestSphereRedraw();
   }
 
-  function selectSkyStarKey(starKey, explicitConstName) {
+  function selectSkyStarKey(starKey, explicitConstName, opts = {}) {
     const st = SKY_STARS[starKey];
     if (!st) return;
     state.targetHidden = false;
@@ -3829,7 +3848,9 @@
       el.starMetaHint.textContent = conName;
     }
     renderOutputs();
-    aimInsideCameraToTarget();
+    if (opts.aimCamera !== false) {
+      aimInsideCameraToTarget();
+    }
     requestSphereRedraw();
   }
 
