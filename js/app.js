@@ -3566,6 +3566,16 @@
     e.stopPropagation();
     clearTargetSelection();
   });
+  document.getElementById('sphToggleHudBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const panel = document.getElementById('panelGui');
+    if (!panel) return;
+    const collapsed = panel.classList.toggle('is-sph-hud-collapsed');
+    const btn = e.currentTarget;
+    btn.textContent = collapsed ? 'แสดงแถบ' : 'พับแถบ';
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    requestAnimationFrame(() => drawCelestialSphere());
+  });
   document.getElementById('allSkyClearTargetBtn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     clearTargetSelection();

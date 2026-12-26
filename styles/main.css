@@ -4619,8 +4619,8 @@ body.sph-immersive-tab .allsky-stage-shell {
 }
 
 body.sph-immersive-tab #allSkyStage.allsky-stage {
-  width: min(calc(100% - 16px), calc(100dvh - var(--gg-header-height) - 222px), 820px) !important;
-  height: min(calc(100% - 16px), calc(100dvh - var(--gg-header-height) - 222px), 820px) !important;
+  width: min(calc(100% - 16px), calc(100dvh - var(--gg-header-height) - 188px), 840px) !important;
+  height: auto !important;
   max-width: none !important;
   max-height: none !important;
   aspect-ratio: 1 / 1 !important;
@@ -4634,11 +4634,29 @@ body.sph-immersive-tab #allSkyStage.allsky-stage {
   overflow: visible !important;
 }
 
-/* Give 2D star chart North (N) full breathing room below top HUD on desktop */
+/* Give 2D star chart North (N) full breathing room below 2-row top HUD on desktop */
 @media (min-width: 1100px) and (min-height: 600px) {
   body.sph-immersive-tab .allsky-wrap {
-    padding: 138px 16px 76px !important;
+    padding: 104px 16px 76px !important;
   }
+}
+
+.allsky-bar-sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(148, 163, 184, 0.28);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+body.sph-immersive-tab .allsky-chip-bar #allSkyQuickChips {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: none !important;
+  overflow: visible !important;
 }
 
 .sph-hud-collapse-btn {
@@ -4689,7 +4707,8 @@ body.sph-immersive-tab #panelAllSky.is-allsky-hud-collapsed .allsky-wrap {
 }
 body.sph-immersive-tab #panelAllSky.is-allsky-hud-collapsed #allSkyStage.allsky-stage {
   width: min(calc(100% - 16px), calc(100dvh - var(--gg-header-height) - 102px), 880px) !important;
-  height: min(calc(100% - 16px), calc(100dvh - var(--gg-header-height) - 102px), 880px) !important;
+  height: auto !important;
+  aspect-ratio: 1 / 1 !important;
 }
 
 html[data-color-mode="light"]:not(.dark) body.sph-immersive-tab #allSkyStage.allsky-stage {
@@ -5124,7 +5143,13 @@ html[data-color-mode="light"]:not(.dark) .sph-legend-popover {
 
   body.sph-immersive-tab #allSkyStage.allsky-stage {
     width: min(94vw, calc(100dvh - var(--gg-header-height) - 242px)) !important;
-    height: min(94vw, calc(100dvh - var(--gg-header-height) - 242px)) !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
+  }
+
+  body.sph-immersive-tab .allsky-chip-bar {
+    justify-content: flex-start !important;
+    max-width: calc(100vw - 16px) !important;
   }
 
   body.sph-immersive-tab #sphereControlBar.stage-control-bar,
@@ -5822,7 +5847,8 @@ body.sph-immersive-tab #panelGui #sphereStageShell:has(#insideCompassBar.is-visi
 
   body.sph-immersive-tab #allSkyStage.allsky-stage {
     width: min(94vw, calc(100dvh - var(--gg-header-height) - 118px)) !important;
-    height: min(94vw, calc(100dvh - var(--gg-header-height) - 118px)) !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
   }
 
   body.sph-immersive-tab .sph-onboarding-tip {
@@ -5848,5 +5874,47 @@ body.sph-immersive-tab #panelGui #sphereStageShell:has(#insideCompassBar.is-visi
     min-width: 34px;
     min-height: 34px;
     padding: 6px 10px;
+  }
+}
+
+/* ==========================================================================
+   v46 Unified Collapsed HUD (Both 2D Star Chart & 3D Celestial Sphere)
+   Placed last so mobile width overrides never stretch the collapsed pill!
+   ========================================================================== */
+body.sph-immersive-tab #panelAllSky.is-allsky-hud-collapsed #allSkyTopHudWrap,
+body.sph-immersive-tab #panelGui.is-sph-hud-collapsed #sphTopHudWrap {
+  width: max-content !important;
+  max-width: max-content !important;
+  left: auto !important;
+  right: 12px !important;
+  transform: none !important;
+}
+
+body.sph-immersive-tab #panelAllSky.is-allsky-hud-collapsed #allSkyHudPill,
+body.sph-immersive-tab #panelGui.is-sph-hud-collapsed #sphHudPill {
+  width: max-content !important;
+  max-width: max-content !important;
+  padding: 0.24rem !important;
+  gap: 0 !important;
+}
+
+body.sph-immersive-tab #panelGui.is-sph-hud-collapsed .sphere-toolbar-row,
+body.sph-immersive-tab #panelGui.is-sph-hud-collapsed #sphQuickLayerChips,
+body.sph-immersive-tab #panelGui.is-sph-hud-collapsed #sphHudSummaryText,
+body.sph-immersive-tab #panelGui.is-sph-hud-collapsed #sphHudTargetToggleBtn,
+body.sph-immersive-tab #panelGui.is-sph-hud-collapsed #sphHudClearTargetBtn,
+body.sph-immersive-tab #panelGui.is-sph-hud-collapsed #sphDetailsPopoverBtn {
+  display: none !important;
+}
+
+@media (max-width: 1099px), (max-height: 599px) {
+  body.sph-immersive-tab #panelAllSky.is-allsky-hud-collapsed .allsky-wrap {
+    padding: 46px 8px 132px !important;
+  }
+
+  body.sph-immersive-tab #panelAllSky.is-allsky-hud-collapsed #allSkyStage.allsky-stage {
+    width: min(94vw, calc(100dvh - var(--gg-header-height) - 186px)) !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important;
   }
 }
