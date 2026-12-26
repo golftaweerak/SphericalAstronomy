@@ -120,15 +120,9 @@
     ctx.restore();
   }
 
-  function drawAllSkyChart() {
-    const canvas = el.allSkyCanvas;
-    const rect = canvas.getBoundingClientRect();
-    const pRect = canvas.parentElement.getBoundingClientRect();
-    const rw = rect.width || pRect.width;
-    const rh = rect.height || pRect.height;
-    if (rw === 0 || rh === 0) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = Math.round(Math.min(rw, rh));
+  function renderAllSkyToCanvas(canvas, size, dpr, opts = {}) {
+    const exportMode = Boolean(opts.exportMode);
+    const recordHits = opts.recordHits !== false && !exportMode;
     const bsize = Math.round(size * dpr);
     if (canvas.width !== bsize || canvas.height !== bsize) {
       canvas.width = bsize;
@@ -139,30 +133,33 @@
     ctx.save();
     ctx.scale(bsize / size, bsize / size);
     ctx.clearRect(0, 0, size, size);
-    last2DHitItems = [];
+    if (recordHits) last2DHitItems = [];
 
     const chartMode = getChartMode();
     const isNv = chartMode === 'night-vision';
     const isWhite = !isNv && state.skyColorMode === 'white';
     const cx = size * 0.5;
     const cy = size * 0.5;
+    const showCardinals = Boolean(state.skyShowCardinals);
     const R_outer = size * 0.484;
-    const R = size * 0.436;
+    const R = (exportMode && !showCardinals) ? R_outer : size * 0.436;
 
-    // In immersive mode let the circular star dome float cleanly on the Aurora backdrop
-    if (!document.body.classList.contains('sph-immersive-tab')) {
+    // Never fill outer rectangle in export mode (keep transparent outside circle!)
+    if (!exportMode && !document.body.classList.contains('sph-immersive-tab')) {
       ctx.fillStyle = isWhite ? '#ffffff' : '#07090e';
       ctx.fillRect(0, 0, size, size);
     }
 
-    // Minimalist Graduated Azimuth Ring Bezel (between R and R_outer)
-    ctx.beginPath();
-    ctx.arc(cx, cy, R_outer, 0, Math.PI * 2);
-    ctx.fillStyle = isWhite ? '#fafaf9' : '#0b0e16';
-    ctx.fill();
-    ctx.lineWidth = 1.0;
-    ctx.strokeStyle = isWhite ? '#d4d4d8' : '#272c3a';
-    ctx.stroke();
+    // Minimalist Graduated Azimuth Ring Bezel (only when cardinals shown or live view)
+    if (!exportMode || showCardinals) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R_outer, 0, Math.PI * 2);
+      ctx.fillStyle = isWhite ? '#fafaf9' : '#0b0e16';
+      ctx.fill();
+      ctx.lineWidth = 1.0;
+      ctx.strokeStyle = isWhite ? '#d4d4d8' : '#272c3a';
+      ctx.stroke();
+    }
 
     // Sky dome disc inside R
     ctx.beginPath();
@@ -205,7 +202,7 @@
     }
 
     // Draw refined 1°, 5°, and 10° tick marks & optional cardinal/degree numbers around bezel
-    for (let deg = 0; deg < 360; deg += 1) {
+    if (!exportMode || showCardinals) for (let deg = 0; deg < 360; deg += 1) {
       const azR = deg * DEG2RAD;
       const isCardinal = deg % 90 === 0;
       const isTen = deg % 10 === 0;
@@ -455,7 +452,7 @@
         ctx.fillStyle = isWhite ? '#09090b' : '#f4f4f5';
         ctx.fill();
       }
-      last2DHitItems.push({ kind: 'skystar', key: s.key, px: s.px, py: s.py, azDeg: s.azDeg, altDeg: s.altDeg });
+      if (recordHits) last2DHitItems.push({ kind: 'skystar', key: s.key, px: s.px, py: s.py, azDeg: s.azDeg, altDeg: s.altDeg });
     });
 
     // 6. Optional Sun, Moon & 5 Naked-Eye Planets (prioritized labels)
@@ -481,7 +478,7 @@
       state.planets.forEach((pl) => {
         if (pl.altDeg < 0) return;
         const p = projAllSky(pl.azDeg, pl.altDeg);
-        last2DHitItems.push({ kind: 'preset', id: pl.id, label: `${pl.sym} ${pl.name}`, px: p.px, py: p.py, azDeg: pl.azDeg, altDeg: pl.altDeg });
+        if (recordHits) last2DHitItems.push({ kind: 'preset', id: pl.id, label: `${pl.sym} ${pl.name}`, px: p.px, py: p.py, azDeg: pl.azDeg, altDeg: pl.altDeg });
         ctx.beginPath();
         ctx.arc(p.px, p.py, 3.3, 0, Math.PI * 2);
         ctx.fillStyle = isWhite ? '#ffffff' : pl.color;
@@ -496,7 +493,7 @@
 
       if (state.moonAltDeg >= 0) {
         const pm = projAllSky(state.moonAzDeg, state.moonAltDeg);
-        last2DHitItems.push({ kind: 'preset', id: 'moon', label: `ดวงจันทร์ (${(state.moonIllumFrac * 100).toFixed(0)}%)`, px: pm.px, py: pm.py, azDeg: state.moonAzDeg, altDeg: state.moonAltDeg });
+        if (recordHits) last2DHitItems.push({ kind: 'preset', id: 'moon', label: `ดวงจันทร์ (${(state.moonIllumFrac * 100).toFixed(0)}%)`, px: pm.px, py: pm.py, azDeg: state.moonAzDeg, altDeg: state.moonAltDeg });
         ctx.beginPath();
         ctx.arc(pm.px, pm.py, 5.4, 0, Math.PI * 2);
         ctx.fillStyle = isWhite ? '#d4d4d8' : '#e4e4e7';
@@ -511,7 +508,7 @@
 
       if (state.sunAltDeg >= 0) {
         const ps = projAllSky(state.sunAzDeg, state.sunAltDeg);
-        last2DHitItems.push({ kind: 'preset', id: 'sun', label: 'ดวงอาทิตย์ (Sun)', px: ps.px, py: ps.py, azDeg: state.sunAzDeg, altDeg: state.sunAltDeg });
+        if (recordHits) last2DHitItems.push({ kind: 'preset', id: 'sun', label: 'ดวงอาทิตย์ (Sun)', px: ps.px, py: ps.py, azDeg: state.sunAzDeg, altDeg: state.sunAltDeg });
         ctx.beginPath();
         ctx.arc(ps.px, ps.py, 5.8, 0, Math.PI * 2);
         ctx.fillStyle = '#fde047';
@@ -583,13 +580,64 @@
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.strokeStyle = isWhite ? '#18181b' : '#3f4758';
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = exportMode ? 1.8 : 1.2;
     ctx.stroke();
 
     ctx.restore();
     if (isNv) {
       applyNightVisionCanvasFilter(ctx, canvas);
     }
+  }
+
+  function drawAllSkyChart() {
+    const canvas = el.allSkyCanvas;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const pRect = canvas.parentElement.getBoundingClientRect();
+    const rw = rect.width || pRect.width;
+    const rh = rect.height || pRect.height;
+    if (rw === 0 || rh === 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = Math.round(Math.min(rw, rh));
+    renderAllSkyToCanvas(canvas, size, dpr, { exportMode: false, recordHits: true });
+  }
+
+  function exportAllSkyPng(opts = {}) {
+    const size = 1024;
+    const dpr = 2;
+    const off = document.createElement('canvas');
+    renderAllSkyToCanvas(off, size, dpr, { exportMode: true, recordHits: false });
+    const datePart = (state.dateStr || 'sky').replace(/[^0-9-]/g, '');
+    const timePart = (state.timeStr || '0000').slice(0, 5).replace(':', '');
+    const modePart = state.skyColorMode === 'white' ? 'white' : 'dark';
+    const filename = `star-chart-${datePart}-${timePart}-${modePart}.png`;
+    const dataUrl = off.toDataURL('image/png');
+    if (opts.download !== false && typeof document !== 'undefined') {
+      const trigger = (href, revoke) => {
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        if (revoke) setTimeout(() => URL.revokeObjectURL(href), 1500);
+      };
+      if (typeof off.toBlob === 'function' && typeof URL?.createObjectURL === 'function') {
+        off.toBlob((blob) => {
+          if (blob) trigger(URL.createObjectURL(blob), true);
+          else trigger(dataUrl, false);
+        }, 'image/png');
+      } else {
+        trigger(dataUrl, false);
+      }
+    }
+    return {
+      width: off.width,
+      height: off.height,
+      filename,
+      hasCardinals: Boolean(state.skyShowCardinals),
+      dataUrl
+    };
   }
 
   function renderPlanetCards() {
@@ -998,6 +1046,7 @@
 
     return {
       drawAllSkyChart,
+      exportAllSkyPng,
       renderPlanetCards,
       drawDiurnalChart,
       drawAnalemmaChart,

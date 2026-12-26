@@ -779,6 +779,79 @@
         ctx.restore();
       };
 
+      // Helper: Draw 3D constellations on the celestial sphere in Equatorial Hour-Angle frame (behind/front of Earth)
+      const drawNcpConstellations = (side) => {
+        if (!state.show3DConstellations || !state.selected3DConstellations || state.selected3DConstellations.size === 0 || CONSTELLATIONS.length === 0) return;
+        const eqToNcpVec = (raDeg, decDeg) => {
+          const c = state.usePrecession ? precessJ2000ToDate(raDeg, decDeg, state.jd) : { raDeg, decDeg };
+          const hR = (state.lstDeg - c.raDeg) * DEG2RAD;
+          const dR = c.decDeg * DEG2RAD;
+          return { x: Math.cos(dR) * Math.cos(hR), y: -Math.cos(dR) * Math.sin(hR), z: Math.sin(dR) };
+        };
+        const isFront = side === 'front';
+        const lineCol = isFront
+          ? (isNv ? 'rgba(248, 113, 113, 0.72)' : (isLight ? 'rgba(2, 132, 199, 0.72)' : 'rgba(125, 211, 252, 0.76)'))
+          : (isNv ? 'rgba(185, 28, 28, 0.25)' : (isLight ? 'rgba(15, 23, 42, 0.16)' : 'rgba(125, 211, 252, 0.20)'));
+        const starCol = isFront
+          ? (isNv ? '#fecaca' : (isLight ? '#0f172a' : '#f8fafc'))
+          : (isNv ? 'rgba(248, 113, 113, 0.45)' : (isLight ? 'rgba(15, 23, 42, 0.30)' : 'rgba(226, 232, 240, 0.35)'));
+
+        CONSTELLATIONS.forEach((con) => {
+          if (!state.selected3DConstellations.has(con.name)) return;
+          const pts = {};
+          const keys = new Set(con.stars || []);
+          (con.lines || []).forEach(([k1, k2]) => { keys.add(k1); keys.add(k2); });
+          keys.forEach((k) => {
+            const st = SKY_STARS[k];
+            if (!st) return;
+            const v = eqToNcpVec(st.ra, st.dec);
+            const p = project3D(v, cx, cy, R);
+            pts[k] = { st, v, p };
+          });
+
+          if (state.show3DConstLines !== false) {
+            ctx.save();
+            ctx.strokeStyle = lineCol;
+            ctx.lineWidth = isFront ? 1.35 : 0.85;
+            (con.lines || []).forEach(([k1, k2]) => {
+              const a = pts[k1], b = pts[k2];
+              if (!a || !b) return;
+              const midDepth = (a.p.depth + b.p.depth) * 0.5;
+              if (isFront ? midDepth < 0 : midDepth >= 0) return;
+              ctx.beginPath();
+              ctx.moveTo(a.p.px, a.p.py);
+              ctx.lineTo(b.p.px, b.p.py);
+              ctx.stroke();
+            });
+            ctx.restore();
+          }
+
+          let sumX = 0, sumY = 0, nVis = 0;
+          Object.keys(pts).forEach((k) => {
+            const { st, p } = pts[k];
+            if (isFront ? p.depth < 0 : p.depth >= 0) return;
+            const rad = clamp((isFront ? 2.8 : 1.9) - (st.mag || 3) * 0.35, 1.0, 3.2);
+            ctx.beginPath();
+            ctx.arc(p.px, p.py, rad, 0, Math.PI * 2);
+            ctx.fillStyle = starCol;
+            ctx.fill();
+            if (isFront) {
+              last3DHitItems.push({ kind: 'skyStar', key: k, px: p.px, py: p.py });
+              sumX += p.px; sumY += p.py; nVis += 1;
+              if (state.show3DConstStarNames !== false && st.name && (st.mag || 4) <= 2.1) {
+                drawHaloLabel(ctx, st.name, p.px + rad + 4, p.py, isLight ? '#0f172a' : 'rgba(241, 245, 249, 0.90)', '500 9px "IBM Plex Sans Thai", sans-serif', 0.90);
+              }
+            }
+          });
+
+          if (isFront && state.show3DConstNames !== false && nVis >= 2) {
+            const mTh = con.name.match(/\(([^)]+)\)/);
+            const shortName = mTh ? mTh[1].trim() : con.name.split(' (')[0];
+            drawHaloLabel(ctx, shortName, sumX / nVis, (sumY / nVis) - 10, isLight ? '#0369a1' : '#7dd3fc', '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.92);
+          }
+        });
+      };
+
       // ================================================================
       // PASS 1: OUTER SPHERE BACKDROP & BACK HEMISPHERE (BEHIND EARTH)
       // ================================================================
@@ -821,6 +894,7 @@
       if (pO.depth < -0.02) {
         drawObserverHemisphereDome(0.55);
       }
+      drawNcpConstellations('back');
 
       // ================================================================
       // PASS 2: CENTER 3D NASA BLUE-MARBLE EARTH (NCP STRAIGHT UP +Z)
@@ -878,6 +952,7 @@
       if (diurnalPts) {
         drawSampledCurve(ctx, diurnalPts, cx, cy, R, '#f59e0b', 'rgba(245, 158, 11, 0.30)', 1.65, [4, 4], 'front');
       }
+      drawNcpConstellations('front');
 
       // Target star dot & sightline from O
       if (!state.targetHidden) {

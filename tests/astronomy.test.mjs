@@ -489,7 +489,7 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v44'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v45'"));
   assert.ok(sw.includes("'./assets/milkyway-gaia.jpg'"), 'milkyway-gaia.jpg must be precached in sw.js');
   const mwStat = fs.statSync(path.join(ROOT_DIR, 'assets', 'milkyway-gaia.jpg'));
   assert.ok(mwStat.size > 30000, `milkyway-gaia.jpg too small (${mwStat.size} bytes)`);
@@ -502,7 +502,9 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=39'));
+  assert.ok(html.includes('./js/sphere3d.js?v=45'));
+  assert.ok(html.includes('id="allSkyExportPngBtn"'));
+  assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('renderCelestialCenterEarth3D'));
   assert.ok(/\/share\/aurora-shell\.css\?v=10/.test(html));
 
@@ -520,6 +522,8 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
   assert.ok(charts.includes('const analemmaLabels = []'));
   assert.ok(charts.includes('cx + yh * inv'), '2D Hipparcos stars must use cx + yh * inv (no E-W mirror)');
   assert.equal(charts.includes('cx - yh * inv'), false, 'Found mirrored cx - yh * inv in charts.js');
+  assert.ok(charts.includes('function exportAllSkyPng('), 'charts.js must provide exportAllSkyPng');
+  assert.ok(s3d.includes('drawNcpConstellations'), 'sphere3d.js must render 3D constellations in ncp-earth mode');
   assert.ok(charts.includes('analemmaLabels'));
 
   const emojiRe = /\p{Extended_Pictographic}/gu;

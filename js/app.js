@@ -3570,6 +3570,21 @@
     e.stopPropagation();
     clearTargetSelection();
   });
+  document.getElementById('allSkyToggleHudBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const panel = document.getElementById('panelAllSky');
+    if (!panel) return;
+    const collapsed = panel.classList.toggle('is-allsky-hud-collapsed');
+    const btn = e.currentTarget;
+    btn.textContent = collapsed ? 'แสดงแถบ' : 'พับแถบ';
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    requestAnimationFrame(() => drawAllSkyChart());
+  });
+  document.getElementById('allSkyExportPngBtn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    chartsRenderer.exportAllSkyPng?.({ download: true });
+  });
+  window.__exportAllSkyPng = (opts) => chartsRenderer.exportAllSkyPng?.(opts);
   document.getElementById('allSkyToggleTargetBtn')?.addEventListener('click', () => {
     state.targetHidden = !state.targetHidden;
     syncTargetToggleUI();
