@@ -3334,6 +3334,18 @@
   el.viewPresetSolarBtn.addEventListener('click', () => { applySpherePreset('solar'); closePresetPopover(); });
   el.viewPresetAllBtn.addEventListener('click', () => { applySpherePreset('all'); closePresetPopover(); });
 
+  const warpObserverLat = (lat) => {
+    state.latDeg = clamp(lat, -90, 90);
+    if (el.latInput) el.latInput.value = state.latDeg.toFixed(4);
+    if (el.latSlider) el.latSlider.value = state.latDeg;
+    markCustomLocation();
+    renderOutputs();
+    closePresetPopover();
+  };
+  document.getElementById('latWarpPoleBtn')?.addEventListener('click', () => warpObserverLat(90));
+  document.getElementById('latWarpBkkBtn')?.addEventListener('click', () => warpObserverLat(13.7563));
+  document.getElementById('latWarpEqBtn')?.addEventListener('click', () => warpObserverLat(0));
+
   // Inside-mode object label toggle & Pure Sky / Show All quick buttons
   const chkObjLbl = document.getElementById('chkInsideObjectLabels');
   chkObjLbl?.addEventListener('change', () => {

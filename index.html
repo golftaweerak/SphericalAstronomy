@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles/tokens.css?v=46">
-  <link rel="stylesheet" href="./styles/main.css?v=46">
+  <link rel="stylesheet" href="./styles/tokens.css?v=47">
+  <link rel="stylesheet" href="./styles/main.css?v=47">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -213,6 +213,8 @@
               </div>
             </div>
 
+            <details class="sph-advanced-coords" style="margin-top:8px;">
+              <summary style="cursor:pointer;font-size:0.78rem;color:var(--text-secondary,#94a3b8);padding:4px 0;user-select:none;">กรอกพิกัดตัวเลขละเอียด (RA / Dec)</summary>
             <!-- Right Ascension -->
             <div class="field-group">
               <div class="field-label-row">
@@ -280,6 +282,7 @@
 
               <input type="range" id="decSlider" min="-90" max="90" step="0.05" value="7.4071">
             </div>
+            </details>
             </div>
 
             <!-- Reverse Mode Inputs: Horizontal (Az, Alt) -> Equatorial (RA, Dec) -->
@@ -589,6 +592,14 @@
                     <button type="button" class="seg-btn" id="viewPresetTriBtn">สามเหลี่ยม P-Z-X</button>
                     <button type="button" class="seg-btn" id="viewPresetSolarBtn">ระบบสุริยะ</button>
                     <button type="button" class="seg-btn" id="viewPresetAllBtn">ดาวทั้งหมด</button>
+                  </div>
+                  <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border-subtle,rgba(148,163,184,0.22));">
+                    <div class="layers-popover-title" style="font-size:0.76rem;margin-bottom:6px;opacity:0.85;">วาร์ปละติจูดดูเส้นทางการเคลื่อนที่ดาว</div>
+                    <div class="sph-preset-list" role="group" aria-label="วาร์ปละติจูดดูการขึ้นตกของดาว">
+                      <button type="button" class="seg-btn" id="latWarpPoleBtn" data-tooltip="ขั้วโลกเหนือ: ดาวหมุนรอบจุดเหนือศีรษะไม่ขึ้นไม่ตก">ขั้วโลกเหนือ 90°N</button>
+                      <button type="button" class="seg-btn" id="latWarpBkkBtn" data-tooltip="กรุงเทพฯ: ขั้วฟ้าเหนือสูง ~13.8° เหนือทิศเหนือ">กรุงเทพฯ 13.8°N</button>
+                      <button type="button" class="seg-btn" id="latWarpEqBtn" data-tooltip="เส้นศูนย์สูตร: ดาวขึ้น-ตกตั้งฉากกับเส้นขอบฟ้า">เส้นศูนย์สูตร 0°</button>
+                    </div>
                   </div>
                 </div>
 
@@ -1719,15 +1730,15 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
     <kbd id="appTooltipKbd" class="app-tooltip-kbd" hidden></kbd>
   </div>
 
-  <script defer src="./js/math-render.js?v=46"></script>
-  <script defer src="./js/catalogs.js?v=46"></script>
-  <script defer src="./js/stars-mag6.js?v=46"></script>
-  <script defer src="./js/astronomy.js?v=46"></script>
-  <script defer src="./js/sphere3d.js?v=46"></script>
-  <script defer src="./js/charts.js?v=46"></script>
-  <script defer src="./js/lessons-quiz.js?v=46"></script>
+  <script defer src="./js/math-render.js?v=47"></script>
+  <script defer src="./js/catalogs.js?v=47"></script>
+  <script defer src="./js/stars-mag6.js?v=47"></script>
+  <script defer src="./js/astronomy.js?v=47"></script>
+  <script defer src="./js/sphere3d.js?v=47"></script>
+  <script defer src="./js/charts.js?v=47"></script>
+  <script defer src="./js/lessons-quiz.js?v=47"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=46"></script>
+  <script defer src="./js/app.js?v=47"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';

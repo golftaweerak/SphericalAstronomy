@@ -1157,7 +1157,7 @@ export function renderLunarCloseUp3D(ctx, cx, cy, radius, elongationDeg, opts = 
     const psiRad = elongationDeg * DEG2RAD;
     const rotZ = opts.rotationRad || 0;
     // Near-side texture u=0.5 faces +Z camera when rotation.y = -PI/2; +rotZ rotates CCW around +Z (matching brightLimbAngleRad)
-    s.moonMesh.rotation.set(0, -Math.PI * 0.5, rotZ);
+    s.moonMesh.rotation.set(0, -Math.PI * 0.5 + (opts.surfaceYawRad || 0), rotZ);
     // Waxing (0..180): lit from RIGHT (+X). Full (180): lit from +Z. Waning (180..360): lit from LEFT (-X).
     // Rotate sun direction by the exact same +rotZ so horizon Zenith-Up view tilts crescent toward Sun!
     const sx0 = Math.sin(psiRad);
