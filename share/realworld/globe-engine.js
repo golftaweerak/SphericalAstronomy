@@ -501,6 +501,10 @@ function initEngine() {
   oceanGyresGroup.visible = false;
   earthSpinGroup.add(oceanGyresGroup);
 
+  const thcGroup = new THREE.Group();
+  thcGroup.visible = false;
+  earthSpinGroup.add(thcGroup);
+
   engine = {
     renderer,
     scene,
@@ -526,6 +530,11 @@ function initEngine() {
     gyreParticles: null,
     gyreGlowTex: null,
     lastGyreKey: '',
+    thcGroup,
+    thcCurves: [],
+    thcParticles: null,
+    thcMarkers: [],
+    lastThcKey: '',
     texturesReady: false,
     textures: [],
     lastJetKey: '',
@@ -687,6 +696,148 @@ function updateOceanGyreParticles(eng, timeSec, windDrive, omegaScale, gyreActiv
   geo.attributes.position.needsUpdate = true;
   geo.attributes.color.needsUpdate = true;
   mat.opacity = gyreActive ? clamp(0.45 + windDrive * 0.45, 0.35, 0.96) : 0.18;
+}
+
+function ensureThermohalineBelt(eng, thcPaths) {
+  const key = Object.keys(thcPaths).sort().map((k) => `${k}:${thcPaths[k].length}`).join('|');
+  if (eng.lastThcKey === key && eng.thcParticles) return;
+
+  while (eng.thcGroup.children.length > 0) {
+    const ch = eng.thcGroup.children.pop();
+    ch.geometry?.dispose?.();
+    if (Array.isArray(ch.material)) ch.material.forEach((m) => m?.dispose?.());
+    else ch.material?.dispose?.();
+  }
+  eng.thcCurves = [];
+  eng.thcMarkers = [];
+
+  const specs = [
+    { key: 'warmSurfaceMain', r: 1.016, tubeR: 0.0072, cA: 0xf97316, cB: 0xef4444, op: 0.86, isWarm: true, weight: 0.42 },
+    { key: 'deepAtlanticPacific', r: 1.007, tubeR: 0.0068, cA: 0x3b82f6, cB: 0x6366f1, op: 0.80, isWarm: false, weight: 0.38 },
+    { key: 'deepIndianBranch', r: 1.007, tubeR: 0.0062, cA: 0x2563eb, cB: 0x60a5fa, op: 0.78, isWarm: false, weight: 0.10 },
+    { key: 'aabwBranch', r: 1.006, tubeR: 0.0062, cA: 0x1d4ed8, cB: 0x818cf8, op: 0.80, isWarm: false, weight: 0.10 }
+  ];
+  const cTmp = new THREE.Color();
+  const cEnd = new THREE.Color();
+
+  for (const sp of specs) {
+    const pts = thcPaths[sp.key];
+    if (!Array.isArray(pts) || pts.length < 2) continue;
+    const rawPts = pts.map(([lon, lat]) => latLonToLocalVec(lat, lon, sp.r));
+    const curve = new THREE.CatmullRomCurve3(rawPts, false, 'catmullrom', 0.45);
+    const tubeGeo = new THREE.TubeGeometry(curve, Math.max(48, pts.length * 6), sp.tubeR, 6, false);
+    const uvAttr = tubeGeo.attributes.uv;
+    const colArr = new Float32Array(uvAttr.count * 3);
+    for (let i = 0; i < uvAttr.count; i += 1) {
+      const f = clamp(uvAttr.getX(i), 0, 1);
+      cTmp.setHex(sp.cA);
+      cEnd.setHex(sp.cB);
+      cTmp.lerp(cEnd, f);
+      colArr[i * 3] = cTmp.r;
+      colArr[i * 3 + 1] = cTmp.g;
+      colArr[i * 3 + 2] = cTmp.b;
+    }
+    tubeGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+    const tubeMat = new THREE.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: sp.op,
+      depthTest: true,
+      depthWrite: false
+    });
+    eng.thcGroup.add(new THREE.Mesh(tubeGeo, tubeMat));
+    eng.thcCurves.push({ curve, r: sp.r + 0.003, isWarm: sp.isWarm, weight: sp.weight });
+  }
+
+  // Sinking (NADW, AABW) and Upwelling (N. Pacific, Indian) tangent marker rings
+  const ringDefs = [
+    { lon: -21, lat: 62.5, col: 0x38bdf8 },
+    { lon: -34, lat: -66, col: 0x38bdf8 },
+    { lon: -155, lat: 42, col: 0xfbbf24 },
+    { lon: 72, lat: -15, col: 0xfbbf24 }
+  ];
+  for (const rd of ringDefs) {
+    const rGeo = new THREE.RingGeometry(0.022, 0.038, 24);
+    const rMat = new THREE.MeshBasicMaterial({
+      color: rd.col,
+      transparent: true,
+      opacity: 0.90,
+      side: THREE.DoubleSide,
+      depthTest: true,
+      depthWrite: false
+    });
+    const rm = new THREE.Mesh(rGeo, rMat);
+    const pos = latLonToLocalVec(rd.lat, rd.lon, 1.022);
+    rm.position.copy(pos);
+    rm.lookAt(pos.clone().multiplyScalar(2));
+    eng.thcGroup.add(rm);
+    eng.thcMarkers.push(rm);
+  }
+
+  // 900 glowing GPU flow particles traveling along warm surface vs deep cold ribbons
+  const pCount = 900;
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pCount * 3), 3));
+  pGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pCount * 3), 3));
+  if (!eng.gyreGlowTex) eng.gyreGlowTex = makeGlobeGlowTex();
+  const pMat = new THREE.PointsMaterial({
+    map: eng.gyreGlowTex,
+    vertexColors: true,
+    size: 0.030,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.94,
+    depthTest: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const ptsMesh = new THREE.Points(pGeo, pMat);
+  eng.thcGroup.add(ptsMesh);
+  eng.thcParticles = { pts: ptsMesh, geo: pGeo, mat: pMat, count: pCount };
+  eng.lastThcKey = key;
+}
+
+function updateThermohalineParticles(eng, timeSec, strengthNorm) {
+  if (!eng.thcParticles || eng.thcCurves.length === 0) return;
+  const { geo, mat, count } = eng.thcParticles;
+  const posArr = geo.attributes.position.array;
+  const colArr = geo.attributes.color.array;
+  const spd = 0.042 * Math.max(0.08, strengthNorm);
+  const tmpPt = new THREE.Vector3();
+  const warmC = new THREE.Color(0xfdba74);
+  const coldC = new THREE.Color(0x93c5fd);
+
+  // Assign particles proportionally to each curve weight
+  const totalW = eng.thcCurves.reduce((acc, c) => acc + c.weight, 0) || 1;
+  let cursor = 0;
+  for (let ci = 0; ci < eng.thcCurves.length; ci += 1) {
+    const item = eng.thcCurves[ci];
+    const nSeg = ci === eng.thcCurves.length - 1
+      ? Math.max(0, count - cursor)
+      : Math.round((item.weight / totalW) * count);
+    const col = item.isWarm ? warmC : coldC;
+    for (let k = 0; k < nSeg && cursor < count; k += 1) {
+      const idx = cursor;
+      cursor += 1;
+      const u = (((k / Math.max(1, nSeg)) + timeSec * spd) % 1 + 1) % 1;
+      item.curve.getPointAt(u, tmpPt);
+      tmpPt.normalize().multiplyScalar(item.r);
+      posArr[idx * 3] = tmpPt.x;
+      posArr[idx * 3 + 1] = tmpPt.y;
+      posArr[idx * 3 + 2] = tmpPt.z;
+      const pulse = 0.72 + 0.28 * Math.sin(u * Math.PI);
+      colArr[idx * 3] = col.r * pulse;
+      colArr[idx * 3 + 1] = col.g * pulse;
+      colArr[idx * 3 + 2] = col.b * pulse;
+    }
+  }
+  geo.attributes.position.needsUpdate = true;
+  geo.attributes.color.needsUpdate = true;
+  mat.opacity = clamp(0.45 + strengthNorm * 0.45, 0.36, 0.96);
+  for (const rm of eng.thcMarkers) {
+    const sc = 0.92 + 0.14 * Math.sin(timeSec * 2.2);
+    rm.scale.set(sc, sc, 1);
+  }
 }
 
 function ensureEarthTextures(eng) {
@@ -903,6 +1054,14 @@ export function renderRealWorldGlobe(ctx, rect, params = {}) {
     }
   }
 
+  // Optional WebGL2 3D Thermohaline Conveyor Belt (Mode 4D NADW/AABW)
+  const hasThc = Boolean(params.thermohalineLoops && typeof params.thermohalineLoops === 'object');
+  eng.thcGroup.visible = hasThc;
+  if (hasThc) {
+    ensureThermohalineBelt(eng, params.thermohalineLoops);
+    updateThermohalineParticles(eng, params.timeSec ?? 0, params.thcStrengthNorm ?? 1.0);
+  }
+
   // Synchronous on-demand WebGL render (ZERO internal rAF!)
   eng.renderer.render(eng.scene, eng.camera);
   ctx.drawImage(eng.renderer.domElement, rect.x, rect.y, w, h);
@@ -954,6 +1113,10 @@ export function disposeGlobeEngine() {
       obj.material?.dispose?.();
     });
     eng.oceanGyresGroup?.traverse?.((obj) => {
+      obj.geometry?.dispose?.();
+      obj.material?.dispose?.();
+    });
+    eng.thcGroup?.traverse?.((obj) => {
       obj.geometry?.dispose?.();
       obj.material?.dispose?.();
     });

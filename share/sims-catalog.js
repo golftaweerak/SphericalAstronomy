@@ -181,6 +181,22 @@ export const SIM_CATALOG = [
     status: 'live',
     iconSvg:
       '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4.5"></circle><path d="M12 12 18.4 5.6"></path><circle cx="12" cy="12" r="1"></circle></svg>'
+  },
+  {
+    id: 'atmospheric-stability-clouds',
+    slug: 'atmospheric-stability-clouds',
+    category: 'meteorology',
+    titleTh: 'ความชื้น เสถียรภาพอากาศ เมฆ และพายุฝนฟ้าคะนอง',
+    shortTitleTh: 'เสถียรภาพอากาศ & เมฆ',
+    titleEn: 'Atmospheric Stability, Clouds & Severe Storms',
+    descriptionTh: 'สำรวจความชื้นสัมพัทธ์ จุดน้ำค้าง การยกตัวแบบอะเดียแบติก (DALR/SALR) เสถียรภาพอากาศ 4 สภาวะ (CAPE/CIN) ชั้นอุณหภูมิผกผันกับฝุ่น PM2.5 เมฆ 10 สกุล และพายุฝนฟ้าคะนอง (เพิ่มเติม เล่ม 3 สสวท./สอวน.)',
+    topics: ['ความชื้น & DALR/SALR', 'เสถียรภาพ & PM2.5', 'เมฆ 10 สกุล & เบอร์เจอรอง', 'พายุ 3 ระยะ & ทอร์นาโด'],
+    hubPath: 'meteorology/atmospheric-stability-clouds/',
+    standaloneUrl: 'https://golftaweerak.github.io/atmospheric-stability-clouds/',
+    standaloneFolder: 'atmospheric-stability-clouds',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 16a4 4 0 0 0 .4-7.98A5.5 5.5 0 0 0 7.2 6.8 3.5 3.5 0 0 0 6.5 14"></path><path d="M11 12l-2 5h4l-2 5"></path></svg>'
   }
 ];
 

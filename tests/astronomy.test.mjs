@@ -489,7 +489,7 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 
 test('v27: drawLabelPill uses Clean Halo Text (zero roundRect pills), bumps cache to v27, and keeps zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v31'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v32'"));
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=26'), false, 'Found stale ?v=26 query string');
