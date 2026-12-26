@@ -1979,18 +1979,11 @@ html[data-color-mode="light"]:not([data-theme="night-vision"]) :is(#ggColorModeB
 }
 
 /* ==========================================================================
-   13. Smart Hybrid Lab-Switch Transition Loader (Root View Transition +
-       Category-Accent Top Progress Bar + Delayed Aurora Glass Overlay)
+   13. Smart Hybrid Lab-Switch Transition Loader (Category-Accent Top
+       Progress Bar + Delayed Aurora Glass Overlay; cross-document View
+       Transitions intentionally disabled to prevent aborted InvalidStateError
+       console rejections across separate GitHub Pages repos)
    ========================================================================== */
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 180ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
 
 .gg-nav-progress {
   position: fixed;
@@ -2146,11 +2139,6 @@ html[data-color-mode="dark"] .gg-nav-title {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 1ms !important;
-  }
-
   .gg-nav-progress,
   .gg-nav-overlay,
   .gg-nav-card {

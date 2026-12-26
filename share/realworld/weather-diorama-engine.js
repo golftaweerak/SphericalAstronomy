@@ -488,30 +488,30 @@ function initCycloneScene() {
   });
   scene.add(terrain.group);
 
-  // Rippled SST Ocean Surface (x in [-0.35, 3.3])
-  const oceanW = 3.72;
+  // Rippled SST Ocean Surface tucked seamlessly under Vietnam beach slope (zero rectangular gap!)
+  const oceanW = 4.10;
   const oceanD = zMax - zMin;
-  const topGeo = new THREE.PlaneGeometry(oceanW, oceanD, 44, 24);
+  const topGeo = new THREE.PlaneGeometry(oceanW, oceanD, 48, 24);
   topGeo.rotateX(-Math.PI * 0.5);
   topGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(topGeo.attributes.position.count * 3), 3));
   const rippleTex = getWaterRippleTexture();
   const topMesh = new THREE.Mesh(topGeo, new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     transparent: true,
-    opacity: 0.84,
-    roughness: 0.18,
+    opacity: 0.86,
+    roughness: 0.16,
     metalness: 0.06,
     bumpMap: rippleTex,
     bumpScale: 0.028,
     side: THREE.DoubleSide
   }));
-  topMesh.position.set(1.44, seaY, 0);
+  topMesh.position.set(1.25, seaY, 0);
   scene.add(topMesh);
 
-  // Translucent sea volume
+  // Translucent sea volume tucked seamlessly against continental shelf
   const volMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, transparent: true, opacity: 0.28, depthWrite: false });
-  const volMesh = new THREE.Mesh(new THREE.BoxGeometry(oceanW - 0.02, seaY - bedY - 0.08, oceanD - 0.02), volMat);
-  volMesh.position.set(1.44, (seaY + bedY + 0.06) * 0.5, 0);
+  const volMesh = new THREE.Mesh(new THREE.BoxGeometry(oceanW - 0.04, seaY - bedY - 0.08, oceanD - 0.02), volMat);
+  volMesh.position.set(1.25, (seaY + bedY + 0.06) * 0.5, 0);
   scene.add(volMesh);
 
   // Cyclone Vortex Group (hollow eye + 64 layered sprites + 3 outer spiral rainbands + CCW ribbons + 240 GPU particles)
@@ -550,12 +550,24 @@ function initCycloneScene() {
   }));
   vortex.add(pPts);
 
-  // Sinking warm dry air arrow in Eye + 2 rising latent heat inflow ribbons
-  const eyeSinkRib = createFlowRibbon(0xfde047, 0.015, 0.84);
-  const heatRibA = createFlowRibbon(0xf97316, 0.014, 0.72);
-  const heatRibB = createFlowRibbon(0xf97316, 0.014, 0.72);
+  // Sinking warm dry air arrow in Eye + 4 bold rising latent heat energy conduits
+  const eyeSinkRib = createFlowRibbon(0xfde047, 0.016, 0.88);
+  const heatRibA = createFlowRibbon(0xf97316, 0.022, 0.88);
+  const heatRibB = createFlowRibbon(0xf97316, 0.022, 0.88);
+  const heatRibC = createFlowRibbon(0xfbbf24, 0.018, 0.82);
+  const heatRibD = createFlowRibbon(0xfbbf24, 0.018, 0.82);
   const outflowRib = createFlowRibbon(0x93c5fd, 0.014, 0.66);
-  vortex.add(eyeSinkRib, heatRibA, heatRibB, outflowRib);
+  const evapGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: getGlowDotTexture(),
+    color: 0xf97316,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  }));
+  evapGlow.position.set(0, 0.06, 0);
+  evapGlow.scale.set(2.2, 0.9, 1);
+  vortex.add(eyeSinkRib, heatRibA, heatRibB, heatRibC, heatRibD, outflowRib, evapGlow);
 
   scene.add(vortex);
 
@@ -563,7 +575,7 @@ function initCycloneScene() {
   scene.add(cloudShadow);
   cyState = {
     scene, camera, topGeo, rippleTex, volMat, vortex, spinGroup, sprites, cloudShadow,
-    pGeo, pCount, eyeSinkRib, heatRibA, heatRibB, outflowRib, seaY, bedY
+    pGeo, pCount, eyeSinkRib, heatRibA, heatRibB, heatRibC, heatRibD, evapGlow, outflowRib, seaY, bedY
   };
   return cyState;
 }
@@ -683,11 +695,18 @@ export function renderCycloneDiorama3D(ctx, rect, cy, cameraOpts = {}, timeSec =
     s.eyeSinkRib.visible = false;
   }
   if (!cy.onLand && cy.sstSufficient) {
-    updateFlowRibbon(s.heatRibA, [[-eyeR - 0.65, 0.06, 0.42], [-eyeR - 0.28, 0.12, 0.36], [-eyeR - 0.14, wallH * 0.52, 0.18]], 0xf97316, 0.12, 20);
-    updateFlowRibbon(s.heatRibB, [[eyeR + 0.65, 0.06, -0.42], [eyeR + 0.28, 0.12, -0.36], [eyeR + 0.14, wallH * 0.52, -0.18]], 0xf97316, 0.12, 20);
+    s.evapGlow.visible = true;
+    s.evapGlow.material.opacity = clamp(0.28 + warmT * 0.28, 0.20, 0.55);
+    updateFlowRibbon(s.heatRibA, [[-eyeR - 0.72, 0.04, 0.44], [-eyeR - 0.30, 0.14, 0.38], [-eyeR - 0.12, wallH * 0.58, 0.18]], 0xf97316, 0.14, 20);
+    updateFlowRibbon(s.heatRibB, [[eyeR + 0.72, 0.04, -0.44], [eyeR + 0.30, 0.14, -0.38], [eyeR + 0.12, wallH * 0.58, -0.18]], 0xf97316, 0.14, 20);
+    updateFlowRibbon(s.heatRibC, [[0.18, 0.04, 0.76], [0.12, 0.16, 0.46], [0.06, wallH * 0.52, eyeR + 0.14]], 0xfbbf24, 0.12, 18);
+    updateFlowRibbon(s.heatRibD, [[-0.18, 0.04, -0.76], [-0.12, 0.16, -0.46], [-0.06, wallH * 0.52, -eyeR - 0.14]], 0xfbbf24, 0.12, 18);
   } else {
+    s.evapGlow.visible = false;
     s.heatRibA.visible = false;
     s.heatRibB.visible = false;
+    s.heatRibC.visible = false;
+    s.heatRibD.visible = false;
   }
   updateFlowRibbon(s.outflowRib, [[eyeR + 0.16, wallH * 0.88, 0.20], [eyeR + 0.65, wallH * 0.94, 0.46], [eyeR + 1.25, wallH * 0.82, 0.24]], 0x93c5fd, 0.12, 20);
   updateCloudShadowPatch(s.cloudShadow, {

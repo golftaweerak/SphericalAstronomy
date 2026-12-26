@@ -2174,13 +2174,15 @@
     const chkTarget = document.getElementById('chkShowTarget');
     if (chkTarget) chkTarget.checked = isVisible;
     const eyeBtn = document.getElementById('sphHudTargetToggleBtn');
-    if (eyeBtn) {
-      eyeBtn.setAttribute('aria-pressed', String(isVisible));
-      const onSvg = eyeBtn.querySelector('.sph-eye-on');
-      const offSvg = eyeBtn.querySelector('.sph-eye-off');
+    const skyEyeBtn = document.getElementById('allSkyToggleTargetBtn');
+    for (const eb of [eyeBtn, skyEyeBtn]) {
+      if (!eb) continue;
+      eb.setAttribute('aria-pressed', String(isVisible));
+      const onSvg = eb.querySelector('.sph-eye-on');
+      const offSvg = eb.querySelector('.sph-eye-off');
       if (onSvg) onSvg.toggleAttribute('hidden', !isVisible);
       if (offSvg) offSvg.toggleAttribute('hidden', isVisible);
-      eyeBtn.classList.toggle('is-muted', !isVisible);
+      eb.classList.toggle('is-muted', !isVisible);
     }
   }
 
@@ -2219,7 +2221,9 @@
       const dtTxt = [dateVal, timeVal ? `${timeVal} น.` : ''].filter(Boolean).join(' ');
       const parts = [locTxt];
       if (dtTxt) parts.push(dtTxt);
-      parts.push(`${shortName} (Alt ${altTxt})`);
+      if (!state.targetHidden && state.skyShowStarNames) {
+        parts.push(`${shortName} (Alt ${altTxt})`);
+      }
       skyTxt.textContent = parts.join(' • ');
     }
   }
@@ -3538,15 +3542,52 @@
   el.skyModeDarkBtn.addEventListener('click', () => setSkyColorMode('dark'));
   el.skyModeWhiteBtn.addEventListener('click', () => setSkyColorMode('white'));
 
-  el.chkSkyConstLines.addEventListener('change', () => { state.skyShowConstLines = el.chkSkyConstLines.checked; updateLayerCountBadges(); drawAllSkyChart(); });
-  el.chkSkyConstNames.addEventListener('change', () => { state.skyShowConstNames = el.chkSkyConstNames.checked; updateLayerCountBadges(); drawAllSkyChart(); });
-  el.chkSkyStarNames.addEventListener('change', () => { state.skyShowStarNames = el.chkSkyStarNames.checked; updateLayerCountBadges(); drawAllSkyChart(); });
+  const syncAllSkyQuickChips = () => {
+    const map = [
+      ['skyChipLines', state.skyShowConstLines],
+      ['skyChipConNames', state.skyShowConstNames],
+      ['skyChipStarNames', state.skyShowStarNames],
+      ['skyChipSolar', state.skyShowSolar]
+    ];
+    map.forEach(([id, on]) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.classList.toggle('is-on', Boolean(on));
+      b.setAttribute('aria-pressed', String(Boolean(on)));
+    });
+  };
+  document.getElementById('allSkyToggleTargetBtn')?.addEventListener('click', () => {
+    state.targetHidden = !state.targetHidden;
+    syncTargetToggleUI();
+    syncImmersiveHudPills();
+    drawAllSkyChart();
+    drawCelestialSphere();
+  });
+  const bindSkyChip = (chipId, chkEl, stateKey) => {
+    document.getElementById(chipId)?.addEventListener('click', () => {
+      state[stateKey] = !state[stateKey];
+      if (chkEl) chkEl.checked = state[stateKey];
+      syncAllSkyQuickChips();
+      updateLayerCountBadges();
+      syncImmersiveHudPills();
+      drawAllSkyChart();
+    });
+  };
+  bindSkyChip('skyChipLines', el.chkSkyConstLines, 'skyShowConstLines');
+  bindSkyChip('skyChipConNames', el.chkSkyConstNames, 'skyShowConstNames');
+  bindSkyChip('skyChipStarNames', el.chkSkyStarNames, 'skyShowStarNames');
+  bindSkyChip('skyChipSolar', el.chkSkySolar, 'skyShowSolar');
+  syncAllSkyQuickChips();
+
+  el.chkSkyConstLines.addEventListener('change', () => { state.skyShowConstLines = el.chkSkyConstLines.checked; syncAllSkyQuickChips(); updateLayerCountBadges(); drawAllSkyChart(); });
+  el.chkSkyConstNames.addEventListener('change', () => { state.skyShowConstNames = el.chkSkyConstNames.checked; syncAllSkyQuickChips(); updateLayerCountBadges(); drawAllSkyChart(); });
+  el.chkSkyStarNames.addEventListener('change', () => { state.skyShowStarNames = el.chkSkyStarNames.checked; syncAllSkyQuickChips(); syncImmersiveHudPills(); updateLayerCountBadges(); drawAllSkyChart(); });
   el.chkSkyGrid.addEventListener('change', () => { state.skyShowGrid = el.chkSkyGrid.checked; updateLayerCountBadges(); drawAllSkyChart(); });
   el.chkSkyMeridian.addEventListener('change', () => { state.skyShowMeridian = el.chkSkyMeridian.checked; updateLayerCountBadges(); drawAllSkyChart(); });
   el.chkSkyCardinals.addEventListener('change', () => { state.skyShowCardinals = el.chkSkyCardinals.checked; updateLayerCountBadges(); drawAllSkyChart(); });
   el.chkSkyEq.addEventListener('change', () => { state.skyShowEq = el.chkSkyEq.checked; updateLayerCountBadges(); drawAllSkyChart(); });
   el.chkSkyEcl.addEventListener('change', () => { state.skyShowEcl = el.chkSkyEcl.checked; updateLayerCountBadges(); drawAllSkyChart(); });
-  el.chkSkySolar.addEventListener('change', () => { state.skyShowSolar = el.chkSkySolar.checked; updateLayerCountBadges(); drawAllSkyChart(); });
+  el.chkSkySolar.addEventListener('change', () => { state.skyShowSolar = el.chkSkySolar.checked; syncAllSkyQuickChips(); updateLayerCountBadges(); drawAllSkyChart(); });
   el.skyMagLimitSelect.addEventListener('change', () => {
     state.skyMagLimit = parseFloat(el.skyMagLimitSelect.value) || 4.5;
     drawAllSkyChart();

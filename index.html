@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles/tokens.css?v=37">
-  <link rel="stylesheet" href="./styles/main.css?v=37">
+  <link rel="stylesheet" href="./styles/tokens.css?v=38">
+  <link rel="stylesheet" href="./styles/main.css?v=38">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -1143,6 +1143,10 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
               <div class="sph-top-hud-wrap" id="allSkyTopHudWrap">
                 <div class="sph-hud-pill" id="allSkyHudPill" role="region" aria-label="สรุปข้อมูลแผนที่ดาว 2 มิติ">
                   <span class="sph-hud-summary" id="allSkyHudSummaryText">แผนที่ดาว 2 มิติ • กรุงเทพฯ</span>
+                  <button type="button" id="allSkyToggleTargetBtn" class="sph-hud-eye-btn" aria-pressed="true" aria-label="ซ่อนหรือแสดงวัตถุเป้าหมาย" data-tooltip="ซ่อน/แสดงชื่อเป้าหมาย">
+                    <svg class="sph-eye-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    <svg class="sph-eye-off" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><line x1="2" y1="2" x2="22" y2="22"></line></svg>
+                  </button>
                   <button type="button" id="allSkyPlanetsPopoverBtn" class="sph-hud-info-btn" popovertarget="allSkyPlanetsPopover" aria-haspopup="dialog">ⓘ ดาวเคราะห์ 5 ดวง</button>
                 </div>
                 <div class="card-header allsky-chip-bar">
@@ -1166,6 +1170,13 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                     <span class="layer-count-badge" id="allSkyLayersBadge">9</span>
                   </button>
                 </div>
+              </div>
+
+              <div class="sph-quick-chips allsky-quick-chips" id="allSkyQuickChips" role="group" aria-label="สลับป้ายและเส้นด่วนบนแผนที่ดาว 2 มิติ">
+                <button type="button" class="sph-quick-chip is-on" id="skyChipLines" aria-pressed="true"><span class="sph-chip-dot" style="background:#38bdf8;"></span><span>เส้นกลุ่มดาว</span></button>
+                <button type="button" class="sph-quick-chip is-on" id="skyChipConNames" aria-pressed="true"><span class="sph-chip-dot" style="background:#7dd3fc;"></span><span>ชื่อกลุ่มดาว</span></button>
+                <button type="button" class="sph-quick-chip is-on" id="skyChipStarNames" aria-pressed="true"><span class="sph-chip-dot" style="background:#e2e8f0;"></span><span>ชื่อดาวสว่าง</span></button>
+                <button type="button" class="sph-quick-chip is-on" id="skyChipSolar" aria-pressed="true"><span class="sph-chip-dot" style="background:#fbbf24;"></span><span>ดาวเคราะห์</span></button>
               </div>
 
               </div>
@@ -1696,15 +1707,15 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
     <kbd id="appTooltipKbd" class="app-tooltip-kbd" hidden></kbd>
   </div>
 
-  <script defer src="./js/math-render.js?v=37"></script>
-  <script defer src="./js/catalogs.js?v=37"></script>
-  <script defer src="./js/stars-mag6.js?v=37"></script>
-  <script defer src="./js/astronomy.js?v=37"></script>
-  <script defer src="./js/sphere3d.js?v=37"></script>
-  <script defer src="./js/charts.js?v=37"></script>
-  <script defer src="./js/lessons-quiz.js?v=37"></script>
+  <script defer src="./js/math-render.js?v=38"></script>
+  <script defer src="./js/catalogs.js?v=38"></script>
+  <script defer src="./js/stars-mag6.js?v=38"></script>
+  <script defer src="./js/astronomy.js?v=38"></script>
+  <script defer src="./js/sphere3d.js?v=38"></script>
+  <script defer src="./js/charts.js?v=38"></script>
+  <script defer src="./js/lessons-quiz.js?v=38"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=37"></script>
+  <script defer src="./js/app.js?v=38"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';

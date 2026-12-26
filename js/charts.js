@@ -361,14 +361,14 @@
       projectedStars[key] = { ...st, key, azDeg: hv.azDeg, altDeg: hv.altDeg, px: p.px, py: p.py };
     });
 
-    // 4. Optional Constellation Stick Figures (precision hairline strokes + highlighted constellation)
+    // 4. Optional Constellation Stick Figures (crisp sky-blue hairline strokes + highlighted constellation)
     if (state.skyShowConstLines) {
       CONSTELLATIONS.forEach((con) => {
         const isHi = state.highlightedConstName && con.name === state.highlightedConstName;
         ctx.strokeStyle = isHi
           ? (isWhite ? '#0284c7' : '#38bdf8')
-          : (isWhite ? 'rgba(24, 24, 27, 0.22)' : 'rgba(148, 163, 184, 0.26)');
-        ctx.lineWidth = isHi ? 1.65 : 0.85;
+          : (isWhite ? 'rgba(15, 23, 42, 0.28)' : 'rgba(125, 211, 252, 0.40)');
+        ctx.lineWidth = isHi ? 1.75 : 0.95;
         con.lines.forEach(([k1, k2]) => {
           const s1 = projectedStars[k1];
           const s2 = projectedStars[k2];
@@ -382,13 +382,13 @@
       });
     }
 
-    // 5. Plot All ~5,044 Real Hipparcos Stars (sleek smaller radii so 2D chart stays airy & crisp!)
+    // 5. Plot All ~5,044 Real Hipparcos Stars (strong magnitude contrast: quiet faint sky + glowing bright stars!)
     const sK = clamp(size / 680, 0.78, 1.15);
     const starDotRadius2D = (mag) => {
-      if (mag <= 0.0) return clamp((2.75 - mag * 0.22) * sK, 2.3, 3.2);
-      if (mag <= 2.5) return clamp((2.35 - mag * 0.44) * sK, 1.15, 2.35);
-      if (mag <= 4.0) return clamp((1.15 - (mag - 2.5) * 0.24) * sK, 0.75, 1.15);
-      return clamp((0.72 - (mag - 4.0) * 0.16) * sK, 0.38, 0.72);
+      if (mag <= 0.0) return clamp((3.15 - mag * 0.24) * sK, 2.7, 3.6);
+      if (mag <= 2.5) return clamp((2.65 - mag * 0.42) * sK, 1.55, 2.65);
+      if (mag <= 4.2) return clamp((1.22 - (mag - 2.5) * 0.30) * sK, 0.72, 1.22);
+      return clamp((0.60 - (mag - 4.2) * 0.11) * sK, 0.36, 0.60);
     };
 
     if (mag6Buf2D) {
@@ -411,13 +411,26 @@
         const px = cx - yh * inv;
         const py = cy - xh * inv;
         const rDot = starDotRadius2D(mag);
+        const sCol = isWhite ? '#0f172a' : mag6Colors2D[i];
+        if (mag <= 1.65 && !isWhite && !isNv) {
+          const gR = rDot * 3.0;
+          const sg = ctx.createRadialGradient(px, py, 0, px, py, gR);
+          sg.addColorStop(0, sCol);
+          sg.addColorStop(0.32, 'rgba(226, 240, 255, 0.28)');
+          sg.addColorStop(1, 'rgba(15, 23, 42, 0)');
+          ctx.globalAlpha = 0.65;
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(px, py, gR, 0, Math.PI * 2);
+          ctx.fill();
+        }
         const al = mag <= 2.5
-          ? (isWhite ? 0.96 : 0.95)
-          : (mag <= 4.0
-            ? (isWhite ? 0.84 : 0.82)
-            : clamp(isWhite ? (0.72 - (mag - 4.0) * 0.18) : (0.74 - (mag - 4.0) * 0.17), 0.34, 0.74));
+          ? (isWhite ? 0.98 : 0.98)
+          : (mag <= 4.2
+            ? clamp(isWhite ? (0.80 - (mag - 2.5) * 0.14) : (0.82 - (mag - 2.5) * 0.15), 0.54, 0.82)
+            : clamp(isWhite ? (0.24 - (mag - 4.2) * 0.065) : (0.26 - (mag - 4.2) * 0.065), 0.12, 0.26));
         ctx.globalAlpha = al;
-        ctx.fillStyle = isWhite ? '#111827' : mag6Colors2D[i];
+        ctx.fillStyle = sCol;
         if (rDot < 0.85) {
           ctx.fillRect(px - rDot, py - rDot, rDot * 2, rDot * 2);
         } else {
@@ -512,23 +525,24 @@
       }
     }
 
-    // 7. Optional Bright Star Names (collision-free, brightest prioritized)
+    // 7. Smart Progressive Landmark Star Names (only top ~22 brightest stars + Polaris to avoid Latin clutter!)
     if (state.skyShowStarNames) {
       visibleStars.forEach((s) => {
         if (!s.name) return;
+        if (s.mag > 1.65 && s.key !== 'polaris') return;
         const rDot = starDotRadius2D(s.mag);
         drawCleanSkyText(
           s.name,
-          s.px + rDot + 3.5,
+          s.px + rDot + 4.0,
           s.py,
-          isWhite ? '#27272a' : 'rgba(228, 228, 231, 0.84)',
-          '500 9px "IBM Plex Sans Thai", sans-serif',
+          isWhite ? '#0f172a' : 'rgba(241, 245, 249, 0.92)',
+          '600 9.5px "IBM Plex Sans Thai", sans-serif',
           'left'
         );
       });
     }
 
-    // 8. Optional Constellation Names (collision-free, concise minimal labels)
+    // 8. Smart Constellation Names (concise Thai names preferred for effortless classroom scanning)
     if (state.skyShowConstNames) {
       CONSTELLATIONS.forEach((con) => {
         let sumX = 0, sumY = 0, count = 0;
@@ -539,13 +553,14 @@
           }
         });
         if (count >= 2) {
-          const shortCon = con.name.split(' (')[0];
+          const mTh = con.name.match(/\(([^)]+)\)/);
+          const shortCon = mTh ? mTh[1].trim() : (con.name === 'Andromeda' ? 'แอนดรอเมดา' : con.name.split(' (')[0]);
           drawCleanSkyText(
             shortCon,
             sumX / count,
             (sumY / count) - 9,
-            isWhite ? 'rgba(63, 63, 70, 0.72)' : 'rgba(148, 163, 184, 0.68)',
-            '600 8.5px "IBM Plex Sans Thai", sans-serif',
+            isWhite ? 'rgba(3, 105, 161, 0.78)' : 'rgba(125, 211, 252, 0.80)',
+            '600 9px "IBM Plex Sans Thai", sans-serif',
             'center'
           );
         }
