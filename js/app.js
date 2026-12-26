@@ -1836,9 +1836,15 @@
     requestSphereRedraw();
   }
 
-  if (el.viewModeOutsideBtn) el.viewModeOutsideBtn.addEventListener('click', () => setSphereViewMode('outside'));
-  if (el.viewModeInsideBtn) el.viewModeInsideBtn.addEventListener('click', () => setSphereViewMode('inside'));
-  if (el.viewModeNcpEarthBtn) el.viewModeNcpEarthBtn.addEventListener('click', () => setSphereViewMode('ncp-earth'));
+  const hideModeTooltip = (btn) => {
+    try { btn?.blur?.(); } catch {}
+    try { document.getElementById('appTooltip')?.hidePopover?.(); } catch {}
+    const tt = document.getElementById('appTooltip');
+    if (tt) tt.classList.remove('is-visible', 'is-open');
+  };
+  if (el.viewModeOutsideBtn) el.viewModeOutsideBtn.addEventListener('click', () => { hideModeTooltip(el.viewModeOutsideBtn); setSphereViewMode('outside'); });
+  if (el.viewModeInsideBtn) el.viewModeInsideBtn.addEventListener('click', () => { hideModeTooltip(el.viewModeInsideBtn); setSphereViewMode('inside'); });
+  if (el.viewModeNcpEarthBtn) el.viewModeNcpEarthBtn.addEventListener('click', () => { hideModeTooltip(el.viewModeNcpEarthBtn); setSphereViewMode('ncp-earth'); });
   if (el.fsViewModeToggleBtn) {
     el.fsViewModeToggleBtn.addEventListener('click', () => {
       setSphereViewMode(state.sphereViewMode === 'inside' ? 'outside' : 'inside');

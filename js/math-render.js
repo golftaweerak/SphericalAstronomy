@@ -75,19 +75,26 @@
   function plainFallbackFromTex(tex) {
     let s = String(tex == null ? '' : tex);
     s = s.replace(/\\\$/g, '$').replace(/\$/g, '');
+    s = s.replace(/\\begin\{aligned\}|\\end\{aligned\}/g, ' ');
+    s = s.replace(/\\dfrac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)');
     s = s.replace(/\\(?:mathrm|text|operatorname)\{([^{}]*)\}/g, '$1');
     s = s.replace(/\^\\circ/g, '°');
     s = s.replace(/\^\{\\mathrm\{h\}\}/g, 'ʰ');
     s = s.replace(/\^h\b/g, 'ʰ');
+    s = s.replace(/\\implies/g, '⇒');
     s = s.replace(/\\rightarrow|\\to/g, '→');
     s = s.replace(/\\leftrightarrow/g, '\u2194');
+    s = s.replace(/\\pm\b/g, '±').replace(/\\in\b/g, '∈');
+    s = s.replace(/\\Delta\b/g, 'Δ');
+    s = s.replace(/\\arcsin\b/g, 'arcsin').replace(/\\arccos\b/g, 'arccos');
+    s = s.replace(/\\sin\b/g, 'sin').replace(/\\cos\b/g, 'cos').replace(/\\sec\b/g, 'sec');
     s = s.replace(/\\varphi/g, 'φ').replace(/\\phi/g, 'φ');
     s = s.replace(/\\alpha/g, 'α').replace(/\\delta/g, 'δ').replace(/\\gamma/g, 'γ');
     s = s.replace(/\\lambda/g, 'λ').replace(/\\beta/g, 'β').replace(/\\theta/g, 'θ');
     s = s.replace(/\\varepsilon/g, 'ε').replace(/\\odot/g, '☉').replace(/\\circ/g, '°');
     s = s.replace(/\\ge\b|\\geq\b/g, '≥').replace(/\\le\b|\\leq\b/g, '≤');
     s = s.replace(/\\times/g, '×').replace(/\\bmod/g, 'mod').replace(/\\approx/g, '≈');
-    s = s.replace(/\\big\|/g, '|').replace(/\\quad|\\;|\\,|\\!/g, ' ');
+    s = s.replace(/\\big\|/g, '|').replace(/\\qquad|\\quad|\\;|\\,|\\!/g, ' ');
     s = s.replace(/\\max/g, 'max').replace(/\\min/g, 'min');
     s = s.replace(/\\left|\\right/g, '');
     s = s.replace(/[{}]/g, '');

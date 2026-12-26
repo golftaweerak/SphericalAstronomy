@@ -315,7 +315,8 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) .tab-btn[aria-sele
   font-weight: 600;
   padding: 4px 9px;
   border-radius: 5px;
-  border: none;
+  border: 1px solid transparent;
+  box-sizing: border-box;
   background: transparent;
   color: var(--muted);
   -webkit-tap-highlight-color: transparent;
