@@ -165,6 +165,22 @@ export const SIM_CATALOG = [
     status: 'live',
     iconSvg:
       '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M7 15a5 5 0 0 1 10 0"></path><path d="M12 3v3M5.6 5.6l2.1 2.1M18.4 5.6l-2.1 2.1"></path><path d="M8 18h8"></path></svg>'
+  },
+  {
+    id: 'meteorological-info',
+    slug: 'meteorological-info',
+    category: 'meteorology',
+    titleTh: 'ข้อมูลสารสนเทศทางอุตุนิยมวิทยาและแผนที่อากาศ',
+    shortTitleTh: 'สารสนเทศอุตุนิยมวิทยา',
+    titleEn: 'Meteorological Information & Synoptic Weather Maps',
+    descriptionTh: 'สำรวจเรดาร์ตรวจอากาศ dBZ ภาพดาวเทียม VIS/IR/WV สัญลักษณ์สถานีตรวจอากาศ WMO การลากเส้นไอโซบาร์ แนวปะทะอากาศ และแผนที่อากาศผิวพื้น (บทที่ 10 สสวท.)',
+    topics: ['เรดาร์ dBZ & ดาวเทียม', 'สถานีตรวจอากาศ WMO', 'มวลอากาศ & แนวปะทะ', 'แผนที่อากาศ & พายุ'],
+    hubPath: 'meteorology/meteorological-info/',
+    standaloneUrl: 'https://golftaweerak.github.io/meteorological-info/',
+    standaloneFolder: 'meteorological-info',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="4.5"></circle><path d="M12 12 18.4 5.6"></path><circle cx="12" cy="12" r="1"></circle></svg>'
   }
 ];
 
