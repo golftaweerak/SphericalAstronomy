@@ -1,4 +1,5 @@
-const CACHE_NAME = 'spherical-astronomy-v32';
+const CACHE_NAME = 'spherical-astronomy-v42';
+const IS_LOCAL_DEV = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
 
 const PRECACHE_URLS = [
   './',
@@ -8,6 +9,7 @@ const PRECACHE_URLS = [
   './styles/main.css',
   './js/math-render.js',
   './js/catalogs.js',
+  './js/stars-mag6.js',
   './js/astronomy.js',
   './js/sphere3d.js',
   './js/charts.js',
@@ -15,9 +17,18 @@ const PRECACHE_URLS = [
   './share/tooltip.js',
   './js/app.js',
   './assets/icon.svg',
+  './assets/milkyway-gaia.jpg',
   './share/aurora-shell.css',
   './share/aurora-sidebar.js',
-  './share/sims-catalog.js'
+  './share/sims-catalog.js',
+  './share/vendor/three.module.min.js',
+  './share/vendor/three.core.min.js',
+  './share/vendor/d3-geo.min.js',
+  './share/vendor/topojson-client.min.js',
+  './share/geo/world-110m.topo.json',
+  './share/realworld/diorama-core.js',
+  './share/realworld/cartography-engine.js',
+  './share/realworld/astro-bodies-3d.js'
 ];
 
 function isCodeAsset(pathname) {
@@ -78,7 +89,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request, { cache: 'no-cache' })
+      fetch(request, { cache: IS_LOCAL_DEV ? 'no-store' : 'no-cache' })
         .then((response) => {
           if (isCacheable(response)) {
             const copy = response.clone();
@@ -95,9 +106,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (isCodeAsset(url.pathname)) {
+  if (IS_LOCAL_DEV || isCodeAsset(url.pathname)) {
     event.respondWith(
-      fetch(request, { cache: 'no-cache' })
+      fetch(request, { cache: IS_LOCAL_DEV ? 'no-store' : 'no-cache' })
         .then((response) => {
           if (isCacheable(response)) {
             const copy = response.clone();

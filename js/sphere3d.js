@@ -51,7 +51,100 @@
     let galCacheNGP = null;
     let const3DCacheKey = '';
     let const3DCacheData = null;
+    let insideSkyCacheKey = '';
+    let insideSkyCacheData = null;
     let curInsideFocal = 260;
+
+    // One-time precomputed Hipparcos mag <= 6.0 Float32Array (stride 5: ex, ey, ez, mag, bv)
+    const bvToRgbCss = (bv) => {
+      if (bv < -0.1) return '#bcd6ff';
+      if (bv < 0.15) return '#dbe9ff';
+      if (bv < 0.40) return '#f2f6ff';
+      if (bv < 0.65) return '#fff7e6';
+      if (bv < 0.95) return '#ffe8c2';
+      if (bv < 1.30) return '#ffd19c';
+      return '#ffb27a';
+    };
+    const mag6Raw = root.SphericalStarsMag6;
+    let mag6Buf = null;
+    let mag6Colors = null;
+    if (mag6Raw && Array.isArray(mag6Raw.data) && mag6Raw.count > 0) {
+      const cnt = mag6Raw.count;
+      mag6Buf = new Float32Array(cnt * 5);
+      mag6Colors = new Array(cnt);
+      const d = mag6Raw.data;
+      for (let i = 0; i < cnt; i++) {
+        const raR = (d[i * 4] * 0.01) * DEG2RAD;
+        const decR = (d[i * 4 + 1] * 0.01) * DEG2RAD;
+        const mag = d[i * 4 + 2] * 0.01;
+        const bv = d[i * 4 + 3] * 0.01;
+        const cd = Math.cos(decR);
+        mag6Buf[i * 5] = cd * Math.cos(raR);
+        mag6Buf[i * 5 + 1] = cd * Math.sin(raR);
+        mag6Buf[i * 5 + 2] = Math.sin(decR);
+        mag6Buf[i * 5 + 3] = mag;
+        mag6Buf[i * 5 + 4] = bv;
+        mag6Colors[i] = bvToRgbCss(bv);
+      }
+    }
+
+    const buildEqToHorizMatrix = (lstDeg, latDeg, usePrec, jd) => {
+      const lstR = lstDeg * DEG2RAD;
+      const latR = latDeg * DEG2RAD;
+      const cL = Math.cos(lstR), sL = Math.sin(lstR);
+      const cP = Math.cos(latR), sP = Math.sin(latR);
+      // Base J2000/Date eq -> horiz matrix (matches eqToHorizVector: +X=N, +Y=W, +Z=Z)
+      const h00 = -sP * cL, h01 = -sP * sL, h02 = cP;
+      const h10 = sL,       h11 = -cL,      h12 = 0;
+      const h20 = cP * cL,  h21 = cP * sL,  h22 = sP;
+      if (!usePrec) {
+        return [h00, h01, h02, h10, h11, h12, h20, h21, h22];
+      }
+      // Build exact 3x3 precession matrix via 3 basis vectors
+      const basis = (ra, dec) => {
+        const eq = precessJ2000ToDate(ra, dec, jd);
+        const r = eq.raDeg * DEG2RAD, dc = eq.decDeg * DEG2RAD;
+        const c = Math.cos(dc);
+        return [c * Math.cos(r), c * Math.sin(r), Math.sin(dc)];
+      };
+      const b0 = basis(0, 0), b1 = basis(90, 0), b2 = basis(0, 90);
+      return [
+        h00 * b0[0] + h01 * b0[1] + h02 * b0[2], h00 * b1[0] + h01 * b1[1] + h02 * b1[2], h00 * b2[0] + h01 * b2[1] + h02 * b2[2],
+        h10 * b0[0] + h11 * b0[1] + h12 * b0[2], h10 * b1[0] + h11 * b1[1] + h12 * b1[2], h10 * b2[0] + h11 * b2[1] + h12 * b2[2],
+        h20 * b0[0] + h21 * b0[1] + h22 * b0[2], h20 * b1[0] + h21 * b1[1] + h22 * b1[2], h20 * b2[0] + h21 * b2[1] + h22 * b2[2]
+      ];
+    };
+    const eqVecFromDeg = (raDeg, decDeg) => {
+      const r = raDeg * DEG2RAD, d = decDeg * DEG2RAD, c = Math.cos(d);
+      return [c * Math.cos(r), c * Math.sin(r), Math.sin(d)];
+    };
+    const gcJ2000 = galacticToEqJ2000(0, 0);
+    const gX = eqVecFromDeg(gcJ2000.raDeg, gcJ2000.decDeg);
+    const gZ = eqVecFromDeg(NGP_RA_DEG, NGP_DEC_DEG);
+    const gY = [
+      gZ[1] * gX[2] - gZ[2] * gX[1],
+      gZ[2] * gX[0] - gZ[0] * gX[2],
+      gZ[0] * gX[1] - gZ[1] * gX[0]
+    ];
+    const eqToGalMat = [
+      gX[0], gX[1], gX[2],
+      gY[0], gY[1], gY[2],
+      gZ[0], gZ[1], gZ[2]
+    ];
+    const buildHorizToGalMatrix = (lstDeg, latDeg, usePrec, jd) => {
+      const m = buildEqToHorizMatrix(lstDeg, latDeg, usePrec, jd);
+      return [
+        eqToGalMat[0] * m[0] + eqToGalMat[1] * m[1] + eqToGalMat[2] * m[2],
+        eqToGalMat[0] * m[3] + eqToGalMat[1] * m[4] + eqToGalMat[2] * m[5],
+        eqToGalMat[0] * m[6] + eqToGalMat[1] * m[7] + eqToGalMat[2] * m[8],
+        eqToGalMat[3] * m[0] + eqToGalMat[4] * m[1] + eqToGalMat[5] * m[2],
+        eqToGalMat[3] * m[3] + eqToGalMat[4] * m[4] + eqToGalMat[5] * m[5],
+        eqToGalMat[3] * m[6] + eqToGalMat[4] * m[7] + eqToGalMat[5] * m[8],
+        eqToGalMat[6] * m[0] + eqToGalMat[7] * m[1] + eqToGalMat[8] * m[2],
+        eqToGalMat[6] * m[3] + eqToGalMat[7] * m[4] + eqToGalMat[8] * m[5],
+        eqToGalMat[6] * m[6] + eqToGalMat[7] * m[7] + eqToGalMat[8] * m[8]
+      ];
+    };
     let curInsideMaxJump = 1800;
 
   function project3D(v, cx, cy, R) {
@@ -91,10 +184,10 @@
     return String(rawName || '');
   }
 
-  function drawSampledCurve(ctx, points3D, cx, cy, R, frontStyle, backStyle, lineWidth, backDash) {
+  function drawSampledCurve(ctx, points3D, cx, cy, R, frontStyle, backStyle, lineWidth, backDash, passFilter = 'both') {
     if (!points3D || points3D.length < 2) return;
     const isInside = state.sphereViewMode === 'inside';
-    const isDome = state.sphereShapeMode === 'dome';
+    const isDome = state.sphereShapeMode === 'dome' && state.sphereViewMode !== 'ncp-earth';
     let curFront = null;
     let pathOpen = false;
     const mode = getVisualMode();
@@ -131,6 +224,11 @@
       }
 
       const isFront = (pA.depth + pB.depth) * 0.5 >= -0.02;
+      if ((passFilter === 'front' && !isFront) || (passFilter === 'back' && isFront)) {
+        flush();
+        curFront = null;
+        return;
+      }
       if (isFront !== curFront) {
         flush();
         curFront = isFront;
@@ -417,7 +515,8 @@
     last3DHitItems = [];
 
     const isInside = state.sphereViewMode === 'inside';
-    const isDome = state.sphereShapeMode === 'dome';
+    const isNcpEarth = state.sphereViewMode === 'ncp-earth';
+    const isDome = state.sphereShapeMode === 'dome' && !isNcpEarth;
     const isImmersive = document.body.classList.contains('sph-immersive-tab');
     const showCE = state.showCE !== false;
     const showPoleAxis = state.showPoleAxis !== false;
@@ -440,7 +539,7 @@
       const baseRadiusFactor = w <= 480 ? 0.43 : 0.40;
       R = Math.min(w, h) * baseRadiusFactor * state.camZoom;
     }
-    curInsideFocal = Math.min(w, h) * 0.45 * state.camZoom;
+    curInsideFocal = Math.min(w, h) * 0.44 * state.camZoom;
     curInsideMaxJump = Math.max(w, h) * 2.2;
 
     const stepsCircle = isInside ? 144 : 96;
@@ -460,90 +559,1308 @@
     const isLight = mode === 'light';
     const isNv = mode === 'night-vision';
 
-    if (isInside) {
-      // 1 & 2 (Inside View): Full-dome sky gradient, batched ground hemisphere & subtle Alt/Az grid
-      const domeGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.hypot(w, h) * 0.65);
-      if (isNv) {
-        domeGrad.addColorStop(0, '#120000');
-        domeGrad.addColorStop(0.65, '#090000');
-        domeGrad.addColorStop(1, '#040000');
-      } else if (isLight) {
-        domeGrad.addColorStop(0, '#f8fafc');
-        domeGrad.addColorStop(0.65, '#eef2f6');
-        domeGrad.addColorStop(1, '#e2e8f0');
-      } else {
-        domeGrad.addColorStop(0, '#0f172a');
-        domeGrad.addColorStop(0.65, '#090e1a');
-        domeGrad.addColorStop(1, '#04060b');
-      }
-      ctx.fillStyle = domeGrad;
-      ctx.fillRect(0, 0, w, h);
+    if (isNcpEarth) {
+      const ncpR = R * 0.90;
+      const lat = state.latDeg * DEG2RAD;
+      const cLat = Math.cos(lat);
+      const sLat = Math.sin(lat);
+      const rE = 0.25;
+      const earthR = clamp(ncpR * rE, 30, 68);
+      const rDome = 0.27;
+      R = ncpR;
 
-      // Subtle translucent ground hemisphere below horizon (Alt 0° -> -90°) drawn in 1 batched fill()
-      const altBands = [0, -22.5, -45, -67.5, -90];
-      const azSegs = 36;
-      ctx.beginPath();
-      for (let bi = 0; bi < altBands.length - 1; bi++) {
-        const a0 = altBands[bi] * DEG2RAD;
-        const a1 = altBands[bi + 1] * DEG2RAD;
-        const c0 = Math.cos(a0), s0 = Math.sin(a0);
-        const c1 = Math.cos(a1), s1 = Math.sin(a1);
-        for (let ai = 0; ai < azSegs; ai++) {
-          const az0 = (ai / azSegs) * Math.PI * 2;
-          const az1 = ((ai + 1) / azSegs) * Math.PI * 2;
-          const p00 = project3D({ x: c0 * Math.cos(az0), y: -c0 * Math.sin(az0), z: s0 }, cx, cy, R);
-          const p01 = project3D({ x: c0 * Math.cos(az1), y: -c0 * Math.sin(az1), z: s0 }, cx, cy, R);
-          const p11 = project3D({ x: c1 * Math.cos(az1), y: -c1 * Math.sin(az1), z: s1 }, cx, cy, R);
-          const p10 = project3D({ x: c1 * Math.cos(az0), y: -c1 * Math.sin(az0), z: s1 }, cx, cy, R);
-          if (!p00.visible || !p01.visible || !p11.visible || !p10.visible) continue;
-          if (Math.min(p00.depth, p01.depth, p11.depth, p10.depth) < -0.52) continue;
-          if (Math.max(
-            Math.hypot(p01.px - p00.px, p01.py - p00.py),
-            Math.hypot(p10.px - p00.px, p10.py - p00.py),
-            Math.hypot(p11.px - p10.px, p11.py - p10.py)
-          ) > curInsideMaxJump) continue;
-          ctx.moveTo(p00.px, p00.py);
-          ctx.lineTo(p01.px, p01.py);
-          ctx.lineTo(p11.px, p11.py);
-          ctx.lineTo(p10.px, p10.py);
-          ctx.closePath();
+      // Precompute outer curves
+      let eclPts = null;
+      if (state.showEcliptic) {
+        const obliq = 23.44 * DEG2RAD;
+        const eqXRad = (state.lstDeg - state.lonDeg) * DEG2RAD;
+        eclPts = [];
+        for (let i = 0; i <= 96; i++) {
+          const lam = (i / 96) * Math.PI * 2;
+          const x0 = Math.cos(lam);
+          const y0 = Math.sin(lam) * Math.cos(obliq);
+          const z0 = Math.sin(lam) * Math.sin(obliq);
+          eclPts.push({
+            x: x0 * Math.cos(eqXRad) - y0 * Math.sin(eqXRad),
+            y: x0 * Math.sin(eqXRad) + y0 * Math.cos(eqXRad),
+            z: z0
+          });
         }
       }
-      if (showHorizonDisc || isDome) {
-        ctx.fillStyle = isDome
-          ? (isNv ? '#180303' : (isLight ? 'rgba(16, 185, 129, 0.22)' : '#061918'))
-          : (isNv ? 'rgba(60, 8, 8, 0.58)' : (isLight ? 'rgba(16, 185, 129, 0.20)' : 'rgba(6, 42, 34, 0.56)'));
+      const decR = state.effDecDeg * DEG2RAD;
+      const haRad = state.haDeg * DEG2RAD;
+      const vStar = { x: Math.cos(decR) * Math.cos(haRad), y: -Math.cos(decR) * Math.sin(haRad), z: Math.sin(decR) };
+      let diurnalPts = null;
+      if (state.showDiurnal && !state.targetHidden) {
+        diurnalPts = [];
+        for (let i = 0; i <= 96; i++) {
+          const H = (i / 96) * Math.PI * 2;
+          diurnalPts.push({ x: Math.cos(decR) * Math.cos(H), y: -Math.cos(decR) * Math.sin(H), z: Math.sin(decR) });
+        }
+      }
+
+      // Observer tangent frame on Earth surface O = (rE cos φ, 0, rE sin φ)
+      const O = { x: rE * cLat, y: 0, z: rE * sLat };
+      const uZ = { x: cLat, y: 0, z: sLat };
+      const uN = { x: -sLat, y: 0, z: cLat };
+      const uE = { x: 0, y: 1, z: 0 };
+      const uS = { x: -uN.x, y: 0, z: -uN.z };
+      const uW = { x: 0, y: -1, z: 0 };
+      const pO = project3D(O, cx, cy, R);
+      const pOrigin = project3D({ x: 0, y: 0, z: 0 }, cx, cy, R);
+      const pNcpDir = state.latDeg >= 0 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 0, z: -1 };
+      const poleTip = { x: O.x + pNcpDir.x * (rDome * 1.32), y: O.y, z: O.z + pNcpDir.z * (rDome * 1.32) };
+      const eEqPts = horizPts.map((pt) => ({ x: pt.x * rE * 1.015, y: pt.y * rE * 1.015, z: 0 }));
+
+      // Helper: Draw 3D Translucent Observer Hemisphere Dome sitting tangent on Earth surface
+      const drawObserverHemisphereDome = (alphaScale = 1.0) => {
+        ctx.save();
+        ctx.globalAlpha = alphaScale;
+        const basePts = [];
+        for (let i = 0; i <= 48; i++) {
+          const th = (i / 48) * Math.PI * 2;
+          const ct = Math.cos(th), st = Math.sin(th);
+          basePts.push({
+            x: O.x + rDome * (ct * uN.x + st * uE.x),
+            y: O.y + rDome * (ct * uN.y + st * uE.y),
+            z: O.z + rDome * (ct * uN.z + st * uE.z)
+          });
+        }
+        // 1. Base tangent horizon disc
+        ctx.beginPath();
+        basePts.forEach((pt, idx) => {
+          const pr = project3D(pt, cx, cy, R);
+          if (idx === 0) ctx.moveTo(pr.px, pr.py);
+          else ctx.lineTo(pr.px, pr.py);
+        });
+        ctx.closePath();
+        ctx.fillStyle = isNv ? 'rgba(185, 28, 28, 0.28)' : 'rgba(16, 185, 129, 0.24)';
+        ctx.fill();
+
+        // 2. 3D Translucent Hemisphere Canopy Shell (multi-band meridian ribs + soft glass dome fill)
+        const domeApex = { x: O.x + rDome * uZ.x, y: O.y + rDome * uZ.y, z: O.z + rDome * uZ.z };
+        const pApex = project3D(domeApex, cx, cy, R);
+        const domeGrad = ctx.createRadialGradient(
+          (pO.px + pApex.px) * 0.5, (pO.py + pApex.py) * 0.5, 2,
+          pO.px, pO.py, Math.max(16, R * rDome * 1.12)
+        );
+        if (isNv) {
+          domeGrad.addColorStop(0, 'rgba(239, 68, 68, 0.26)');
+          domeGrad.addColorStop(1, 'rgba(127, 29, 29, 0.08)');
+        } else if (isLight) {
+          domeGrad.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+          domeGrad.addColorStop(0.65, 'rgba(16, 185, 129, 0.14)');
+          domeGrad.addColorStop(1, 'rgba(14, 116, 144, 0.06)');
+        } else {
+          domeGrad.addColorStop(0, 'rgba(125, 211, 252, 0.24)');
+          domeGrad.addColorStop(0.65, 'rgba(16, 185, 129, 0.14)');
+          domeGrad.addColorStop(1, 'rgba(15, 23, 42, 0.06)');
+        }
+        // Paint smooth 3D latitude-band strips from horizon (0°) to Zenith (90°)
+        const elSteps = 8;
+        const azSteps = 32;
+        ctx.fillStyle = domeGrad;
+        for (let ei = 0; ei < elSteps; ei++) {
+          const e0 = (ei / elSteps) * Math.PI * 0.5;
+          const e1 = ((ei + 1) / elSteps) * Math.PI * 0.5;
+          const ce0 = Math.cos(e0), se0 = Math.sin(e0);
+          const ce1 = Math.cos(e1), se1 = Math.sin(e1);
+          for (let ai = 0; ai < azSteps; ai++) {
+            const a0 = (ai / azSteps) * Math.PI * 2;
+            const a1 = ((ai + 1) / azSteps) * Math.PI * 2;
+            const p00 = project3D({ x: O.x + rDome * (ce0 * (Math.cos(a0) * uN.x + Math.sin(a0) * uE.x) + se0 * uZ.x), y: O.y + rDome * (ce0 * (Math.cos(a0) * uN.y + Math.sin(a0) * uE.y) + se0 * uZ.y), z: O.z + rDome * (ce0 * (Math.cos(a0) * uN.z + Math.sin(a0) * uE.z) + se0 * uZ.z) }, cx, cy, R);
+            const p01 = project3D({ x: O.x + rDome * (ce0 * (Math.cos(a1) * uN.x + Math.sin(a1) * uE.x) + se0 * uZ.x), y: O.y + rDome * (ce0 * (Math.cos(a1) * uN.y + Math.sin(a1) * uE.y) + se0 * uZ.y), z: O.z + rDome * (ce0 * (Math.cos(a1) * uN.z + Math.sin(a1) * uE.z) + se0 * uZ.z) }, cx, cy, R);
+            const p11 = project3D({ x: O.x + rDome * (ce1 * (Math.cos(a1) * uN.x + Math.sin(a1) * uE.x) + se1 * uZ.x), y: O.y + rDome * (ce1 * (Math.cos(a1) * uN.y + Math.sin(a1) * uE.y) + se1 * uZ.y), z: O.z + rDome * (ce1 * (Math.cos(a1) * uN.z + Math.sin(a1) * uE.z) + se1 * uZ.z) }, cx, cy, R);
+            const p10 = project3D({ x: O.x + rDome * (ce1 * (Math.cos(a0) * uN.x + Math.sin(a0) * uE.x) + se1 * uZ.x), y: O.y + rDome * (ce1 * (Math.cos(a0) * uN.y + Math.sin(a0) * uE.y) + se1 * uZ.y), z: O.z + rDome * (ce1 * (Math.cos(a0) * uN.z + Math.sin(a0) * uE.z) + se1 * uZ.z) }, cx, cy, R);
+            ctx.beginPath();
+            ctx.moveTo(p00.px, p00.py);
+            ctx.lineTo(p01.px, p01.py);
+            ctx.lineTo(p11.px, p11.py);
+            ctx.lineTo(p10.px, p10.py);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // 3. Base ring, Alt=45° ring, local meridian (N-Z-S) & prime vertical (E-Z-W) arcs
+        ctx.strokeStyle = isNv ? '#f87171' : '#10b981';
+        ctx.lineWidth = 1.9;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        basePts.forEach((pt, idx) => {
+          const pr = project3D(pt, cx, cy, R);
+          if (idx === 0) ctx.moveTo(pr.px, pr.py);
+          else ctx.lineTo(pr.px, pr.py);
+        });
+        ctx.closePath();
+        ctx.stroke();
+
+        const c45 = Math.SQRT1_2, s45 = Math.SQRT1_2;
+        ctx.strokeStyle = isNv ? 'rgba(248, 113, 113, 0.35)' : (isLight ? 'rgba(14, 116, 144, 0.35)' : 'rgba(125, 211, 252, 0.32)');
+        ctx.lineWidth = 0.9;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        for (let i = 0; i <= 36; i++) {
+          const th = (i / 36) * Math.PI * 2;
+          const ct = Math.cos(th), st = Math.sin(th);
+          const pr = project3D({
+            x: O.x + rDome * (c45 * (ct * uN.x + st * uE.x) + s45 * uZ.x),
+            y: O.y + rDome * (c45 * (ct * uN.y + st * uE.y) + s45 * uZ.y),
+            z: O.z + rDome * (c45 * (ct * uN.z + st * uE.z) + s45 * uZ.z)
+          }, cx, cy, R);
+          if (i === 0) ctx.moveTo(pr.px, pr.py);
+          else ctx.lineTo(pr.px, pr.py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const drawRawArc = (pts, color, width, dash) => {
+          ctx.beginPath();
+          pts.forEach((pt, idx) => {
+            const pr = project3D(pt, cx, cy, R);
+            if (idx === 0) ctx.moveTo(pr.px, pr.py);
+            else ctx.lineTo(pr.px, pr.py);
+          });
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.setLineDash(dash || []);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        };
+        const mArc = [];
+        const pvArc = [];
+        for (let i = 0; i <= 24; i++) {
+          const a = (i / 24) * Math.PI;
+          const ca = Math.cos(a), sa = Math.sin(a);
+          mArc.push({ x: O.x + rDome * (ca * uN.x + sa * uZ.x), y: O.y + rDome * (ca * uN.y + sa * uZ.y), z: O.z + rDome * (ca * uN.z + sa * uZ.z) });
+          pvArc.push({ x: O.x + rDome * (ca * uE.x + sa * uZ.x), y: O.y + rDome * (ca * uE.y + sa * uZ.y), z: O.z + rDome * (ca * uE.z + sa * uZ.z) });
+        }
+        drawRawArc(mArc, isLight ? 'rgba(51, 65, 85, 0.78)' : 'rgba(226, 232, 240, 0.78)', 1.45, []);
+        drawRawArc(pvArc, isLight ? 'rgba(51, 65, 85, 0.48)' : 'rgba(148, 163, 184, 0.50)', 1.05, [3, 3]);
+
+        // 4. Radial Zenith line, latitude φ arc, parallel NCP/SCP proof line & Alt(NCP) = φ sector
+        drawRawArc([O, uZ], '#10b981', 1.85, []);
+        if (Math.abs(state.latDeg) >= 2) {
+          const arcR = rE * 1.42;
+          const latArc = [];
+          for (let i = 0; i <= 18; i++) {
+            const a = (i / 18) * lat;
+            latArc.push({ x: arcR * Math.cos(a), y: 0, z: arcR * Math.sin(a) });
+          }
+          drawRawArc(latArc, '#f59e0b', 2.0, []);
+        }
+        drawRawArc([O, poleTip], '#38bdf8', 2.0, [4, 3]);
+        const eqTip = { x: O.x + rDome * 0.92, y: O.y, z: O.z };
+        drawRawArc([O, eqTip], 'rgba(56, 189, 248, 0.55)', 1.15, [2, 3]);
+        if (Math.abs(state.latDeg) >= 3) {
+          const horizBase = state.latDeg >= 0 ? uN : uS;
+          const altArcR = rDome * 0.56;
+          const altPts = [];
+          for (let i = 0; i <= 16; i++) {
+            const a = (i / 16) * Math.abs(lat);
+            const ca = Math.cos(a), sa = Math.sin(a);
+            altPts.push({
+              x: O.x + altArcR * (ca * horizBase.x + sa * pNcpDir.x),
+              y: O.y + altArcR * (ca * horizBase.y + sa * pNcpDir.y),
+              z: O.z + altArcR * (ca * horizBase.z + sa * pNcpDir.z)
+            });
+          }
+          drawRawArc(altPts, '#fbbf24', 2.2, []);
+        }
+
+        // Exact observer contact dot right at O on Earth surface
+        ctx.beginPath();
+        ctx.arc(pO.px, pO.py, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = isNv ? '#fecaca' : '#34d399';
+        ctx.fill();
+        ctx.strokeStyle = isNv ? '#7f1d1d' : '#022c22';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // ================================================================
+      // PASS 1: OUTER SPHERE BACKDROP & BACK HEMISPHERE (BEHIND EARTH)
+      // ================================================================
+      const sphereGrad = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.12, cx, cy, R * 1.03);
+      if (isNv) {
+        sphereGrad.addColorStop(0, 'rgba(185, 28, 28, 0.08)');
+        sphereGrad.addColorStop(1, 'rgba(220, 38, 38, 0.22)');
+      } else if (isLight) {
+        sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+        sphereGrad.addColorStop(0.82, 'rgba(226, 232, 240, 0.45)');
+        sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.32)');
+      } else {
+        sphereGrad.addColorStop(0, 'rgba(56, 189, 248, 0.07)');
+        sphereGrad.addColorStop(0.8, 'rgba(15, 23, 42, 0.16)');
+        sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.20)');
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 1.005, 0, Math.PI * 2);
+      ctx.fillStyle = sphereGrad;
+      ctx.fill();
+      ctx.lineWidth = 1.15;
+      ctx.strokeStyle = isNv ? 'rgba(220, 38, 38, 0.32)' : (isLight ? 'rgba(51, 65, 85, 0.30)' : 'rgba(148, 163, 184, 0.28)');
+      ctx.stroke();
+
+      if (showCE) {
+        drawSampledCurve(ctx, horizPts, cx, cy, R, '#38bdf8', isLight ? 'rgba(2, 132, 199, 0.34)' : 'rgba(56, 189, 248, 0.30)', 1.9, [5, 4], 'back');
+      }
+      if (eclPts) {
+        drawSampledCurve(ctx, eclPts, cx, cy, R, '#fb923c', 'rgba(251, 146, 60, 0.30)', 1.6, [4, 4], 'back');
+      }
+      if (diurnalPts) {
+        drawSampledCurve(ctx, diurnalPts, cx, cy, R, '#f59e0b', 'rgba(245, 158, 11, 0.30)', 1.5, [4, 4], 'back');
+      }
+      // Subtle internal radial lines behind/inside Earth
+      drawSampledCurve(ctx, [{ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], cx, cy, R, 'rgba(125, 211, 252, 0.38)', 'rgba(125, 211, 252, 0.20)', 1.0, [3, 3]);
+      drawSampledCurve(ctx, [{ x: 0, y: 0, z: 0 }, O], cx, cy, R, 'rgba(16, 185, 129, 0.45)', 'rgba(16, 185, 129, 0.22)', 1.1, [3, 3]);
+      drawSampledCurve(ctx, [{ x: -rE * cLat, y: 0, z: -rE * sLat }, { x: -cLat, y: 0, z: -sLat }], cx, cy, R, 'rgba(148, 163, 184, 0.42)', 'rgba(148, 163, 184, 0.20)', 1.1, [3, 4]);
+      drawSampledCurve(ctx, eEqPts, cx, cy, R, 'rgba(56, 189, 248, 0.85)', 'rgba(56, 189, 248, 0.24)', 1.35, [], 'back');
+
+      if (pO.depth < -0.02) {
+        drawObserverHemisphereDome(0.55);
+      }
+
+      // ================================================================
+      // PASS 2: CENTER 3D NASA BLUE-MARBLE EARTH (NCP STRAIGHT UP +Z)
+      // ================================================================
+      const ncpSunVec = { x: 0.72, y: -0.45, z: 0.28 };
+      const earthDrawn3D = Boolean(
+        !isNv &&
+        root.GGieAstro3D?.renderCelestialCenterEarth3D?.(ctx, pOrigin.px, pOrigin.py, earthR, {
+          ncpUp: true,
+          latDeg: state.latDeg,
+          lonDeg: state.lonDeg,
+          camAz: state.camAz,
+          camEl: state.camEl,
+          sunVec: ncpSunVec,
+          earthTextures: root.GGieAstro3D?.getBakedEarthTextures?.(),
+          isDark: !isLight,
+          dpr: (typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1)
+        })?.rendered
+      );
+      if (!earthDrawn3D) {
+        const eg = ctx.createRadialGradient(pOrigin.px - earthR * 0.28, pOrigin.py - earthR * 0.28, 3, pOrigin.px, pOrigin.py, earthR);
+        if (isNv) {
+          eg.addColorStop(0, '#991b1b'); eg.addColorStop(1, '#3b0707');
+        } else {
+          eg.addColorStop(0, '#38bdf8'); eg.addColorStop(0.65, '#0369a1'); eg.addColorStop(1, '#082f49');
+        }
+        ctx.beginPath();
+        ctx.arc(pOrigin.px, pOrigin.py, earthR, 0, Math.PI * 2);
+        ctx.fillStyle = eg;
+        ctx.fill();
+        ctx.strokeStyle = isNv ? '#f87171' : 'rgba(125, 211, 252, 0.75)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+      // Earth's front equator ring drawn flush over front hemisphere
+      drawSampledCurve(ctx, eEqPts, cx, cy, R, 'rgba(56, 189, 248, 0.85)', 'rgba(56, 189, 248, 0.24)', 1.35, [], 'front');
+
+      // ================================================================
+      // PASS 3: FRONT HEMISPHERE (ALWAYS IN FRONT OF EARTH!)
+      // ================================================================
+      // Outer NCP & SCP axis segments emerging cleanly from Earth's poles
+      drawSampledCurve(ctx, [{ x: 0, y: 0, z: rE }, { x: 0, y: 0, z: 1 }], cx, cy, R, '#38bdf8', '#38bdf8', 1.85, []);
+      drawSampledCurve(ctx, [{ x: 0, y: 0, z: -rE }, { x: 0, y: 0, z: -1 }], cx, cy, R, '#38bdf8', '#38bdf8', 1.85, []);
+
+      if (pO.depth >= -0.02) {
+        drawObserverHemisphereDome(1.0);
+      }
+
+      if (showCE) {
+        drawSampledCurve(ctx, horizPts, cx, cy, R, '#38bdf8', 'rgba(56, 189, 248, 0.30)', 2.1, [5, 4], 'front');
+      }
+      if (eclPts) {
+        drawSampledCurve(ctx, eclPts, cx, cy, R, '#fb923c', 'rgba(251, 146, 60, 0.30)', 1.85, [4, 4], 'front');
+      }
+      if (diurnalPts) {
+        drawSampledCurve(ctx, diurnalPts, cx, cy, R, '#f59e0b', 'rgba(245, 158, 11, 0.30)', 1.65, [4, 4], 'front');
+      }
+
+      // Target star dot & sightline from O
+      if (!state.targetHidden) {
+        const pStarN = project3D(vStar, cx, cy, R);
+        const aboveLocal = (vStar.x - O.x) * uZ.x + (vStar.y - O.y) * uZ.y + (vStar.z - O.z) * uZ.z >= 0;
+        drawSampledCurve(ctx, [O, vStar], cx, cy, R, aboveLocal ? 'rgba(253, 224, 71, 0.78)' : 'rgba(248, 113, 113, 0.45)', 'rgba(253, 224, 71, 0.25)', 1.4, [3, 3]);
+        ctx.beginPath();
+        ctx.arc(pStarN.px, pStarN.py, 5.2, 0, Math.PI * 2);
+        ctx.fillStyle = aboveLocal ? '#fde047' : '#f87171';
+        ctx.fill();
+        drawHaloLabel(ctx, getTargetDisplayName(), pStarN.px, pStarN.py - 12, aboveLocal ? '#fde047' : '#fca5a5', '600 10.5px "IBM Plex Sans Thai", sans-serif', 0.96);
+      }
+
+      // Crisp angle & cardinal labels (zero pill badges)
+      if (Math.abs(state.latDeg) >= 2) {
+        const latMid = { x: rE * 1.48 * Math.cos(lat * 0.5), y: 0, z: rE * 1.48 * Math.sin(lat * 0.5) };
+        const pLatMid = project3D(latMid, cx, cy, R);
+        drawHaloLabel(ctx, `φ = ${state.latDeg >= 0 ? '+' : ''}${state.latDeg.toFixed(1)}°`, pLatMid.px + 20, pLatMid.py + 2, '#fbbf24', '600 10.5px "IBM Plex Sans Thai", sans-serif', 0.96);
+      }
+      if (Math.abs(state.latDeg) >= 3) {
+        const horizBase = state.latDeg >= 0 ? uN : uS;
+        const aMid = Math.abs(lat) * 0.5;
+        const altMid = {
+          x: O.x + rDome * 0.62 * (Math.cos(aMid) * horizBase.x + Math.sin(aMid) * pNcpDir.x),
+          y: O.y + rDome * 0.62 * (Math.cos(aMid) * horizBase.y + Math.sin(aMid) * pNcpDir.y),
+          z: O.z + rDome * 0.62 * (Math.cos(aMid) * horizBase.z + Math.sin(aMid) * pNcpDir.z)
+        };
+        const pAltMid = project3D(altMid, cx, cy, R);
+        const poleLbl = state.latDeg >= 0 ? 'Alt(NCP) = φ' : 'Alt(SCP) = |φ|';
+        drawHaloLabel(ctx, `${poleLbl} (${Math.abs(state.latDeg).toFixed(1)}°)`, pAltMid.px + 12, pAltMid.py - 12, '#fde047', '700 10.5px "IBM Plex Sans Thai", sans-serif', 0.96);
+      }
+
+      const ncpLabels = [
+        { v: { x: 0, y: 0, z: 1 }, text: 'NCP (ขั้วฟ้าเหนือ)', color: '#38bdf8', dy: -12, bold: true },
+        { v: { x: 0, y: 0, z: -1 }, text: 'SCP (ขั้วฟ้าใต้)', color: '#7dd3fc', dy: -12, bold: false },
+        { v: uZ, text: 'Z (เหนือศีรษะ)', color: '#34d399', dy: -12, bold: true },
+        { v: { x: -cLat, y: 0, z: -sLat }, text: 'Na', color: '#94a3b8', dy: 12, bold: false },
+        { v: { x: O.x + rDome * uN.x, y: O.y + rDome * uN.y, z: O.z + rDome * uN.z }, text: 'N', color: '#34d399', dy: -8, bold: true },
+        { v: { x: O.x + rDome * uS.x, y: O.y + rDome * uS.y, z: O.z + rDome * uS.z }, text: 'S', color: '#6ee7b7', dy: 10, bold: false },
+        { v: { x: O.x + rDome * uE.x, y: O.y + rDome * uE.y, z: O.z + rDome * uE.z }, text: 'E', color: '#6ee7b7', dy: -8, bold: false },
+        { v: { x: O.x + rDome * uW.x, y: O.y + rDome * uW.y, z: O.z + rDome * uW.z }, text: 'W', color: '#6ee7b7', dy: -8, bold: false },
+        { v: poleTip, text: state.latDeg >= 0 ? 'ขนาน NCP' : 'ขนาน SCP', color: '#7dd3fc', dy: state.latDeg >= 0 ? -10 : 12, bold: false }
+      ];
+      ncpLabels.forEach((m) => {
+        const p = project3D(m.v, cx, cy, R);
+        if (!isOnScreen(p, w, h, 36)) return;
+        drawHaloLabel(ctx, m.text, p.px, p.py + m.dy, m.color, m.bold ? '700 11px "IBM Plex Sans Thai", sans-serif' : '600 10px "IBM Plex Sans Thai", sans-serif', 0.96);
+      });
+
+      ctx.restore();
+      if (isNv && canvas.width > 0 && canvas.height > 0) {
+        const tmp = document.createElement('canvas');
+        tmp.width = canvas.width; tmp.height = canvas.height;
+        tmp.getContext('2d').drawImage(canvas, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save(); ctx.filter = 'url(#nightVisionFilter)'; ctx.drawImage(tmp, 0, 0); ctx.restore();
+      }
+      return;
+    }
+
+    const lerpRgbArr = (a, b, t) => {
+      const k = clamp(t, 0, 1);
+      return [
+        Math.round(a[0] + (b[0] - a[0]) * k),
+        Math.round(a[1] + (b[1] - a[1]) * k),
+        Math.round(a[2] + (b[2] - a[2]) * k)
+      ];
+    };
+    const rgbStr = (c, a = 1) => (a >= 0.999 ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`);
+    const smooth = (e0, e1, x) => {
+      const t = clamp((x - e0) / ((e1 - e0) || 1e-6), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const ensureGalacticCache = (stepsNeeded) => {
+      const steps = Math.max(96, stepsNeeded || 96);
+      const gKey = `${steps}|${state.lstDeg.toFixed(3)}|${state.latDeg.toFixed(3)}|${state.usePrecession}|${state.jd.toFixed(3)}`;
+      if (gKey !== galCacheKey || !galCachePts) {
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const l = (i / steps) * 360;
+          const eqJ = galacticToEqJ2000(l, 0);
+          const eq = state.usePrecession ? precessJ2000ToDate(eqJ.raDeg, eqJ.decDeg, state.jd) : eqJ;
+          const hv = eqToHorizVector(eq.raDeg, eq.decDeg, state.lstDeg, state.latDeg);
+          pts.push({ x: hv.x, y: hv.y, z: hv.z, l });
+        }
+        const gcEqJ = galacticToEqJ2000(0, 0);
+        const gcEq = state.usePrecession ? precessJ2000ToDate(gcEqJ.raDeg, gcEqJ.decDeg, state.jd) : gcEqJ;
+        const gcHv = eqToHorizVector(gcEq.raDeg, gcEq.decDeg, state.lstDeg, state.latDeg);
+        const ngpEq = state.usePrecession ? precessJ2000ToDate(NGP_RA_DEG, NGP_DEC_DEG, state.jd) : { raDeg: NGP_RA_DEG, decDeg: NGP_DEC_DEG };
+        const ngpHv = eqToHorizVector(ngpEq.raDeg, ngpEq.decDeg, state.lstDeg, state.latDeg);
+        galCacheKey = gKey;
+        galCachePts = pts;
+        galCacheGC = { x: gcHv.x, y: gcHv.y, z: gcHv.z };
+        galCacheNGP = { x: ngpHv.x, y: ngpHv.y, z: ngpHv.z };
+      }
+      return { pts: galCachePts, gc: galCacheGC, ngp: galCacheNGP };
+    };
+    const drawMilkyWayBand = (alphaScale) => {
+      if (alphaScale <= 0.015 || isNv) return;
+      const { pts } = ensureGalacticCache(stepsCircle);
+      ctx.save();
+      const step = isInside ? 2 : 3;
+      for (let i = 0; i < pts.length; i += step) {
+        const pt = pts[i];
+        if (isDome && pt.z < -0.05) continue;
+        const pr = project3D(pt, cx, cy, R);
+        if (!isOnScreen(pr, w, h, 80)) continue;
+        const depthW = isInside ? 1.0 : (pr.depth >= -0.05 ? 1.0 : 0.35);
+        const lDeg = pt.l !== undefined ? pt.l : (i / pts.length) * 360;
+        const gcBoost = Math.pow(Math.max(0, Math.cos(lDeg * DEG2RAD)), 2.2);
+        const radPx = (isInside ? Math.min(w, h) * 0.16 : R * 0.22) * (0.85 + gcBoost * 0.55);
+        const peak = (0.045 + gcBoost * 0.085) * alphaScale * depthW;
+        const mg = ctx.createRadialGradient(pr.px, pr.py, 0, pr.px, pr.py, radPx);
+        mg.addColorStop(0.0, `rgba(216, 200, 245, ${peak.toFixed(3)})`);
+        mg.addColorStop(0.45, `rgba(148, 174, 232, ${(peak * 0.52).toFixed(3)})`);
+        mg.addColorStop(1.0, 'rgba(15, 23, 42, 0)');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(pr.px, pr.py, radPx, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    if (isInside) {
+      // 1 & 2 (Inside View): Physically-Based Rayleigh Day / 3-Stage Twilight / Deep Night + Milky Way
+      const sunAlt = Number.isFinite(state.sunAltDeg) ? state.sunAltDeg : -25;
+      const zNight = [3, 6, 15], hNight = [8, 16, 32];
+      const zAstro = [4, 8, 22], hAstro = [30, 41, 79];
+      const zNaut  = [10, 21, 53], hNaut  = [96, 48, 118];
+      const zCivil = [22, 45, 104], hCivil = [242, 132, 62];
+      const zDay   = [18, 72, 148], hDay   = [124, 196, 250];
+      let zRgb = zNight, hRgb = hNight;
+      if (sunAlt > 0) {
+        const t = smooth(0, 14, sunAlt);
+        zRgb = lerpRgbArr(zCivil, zDay, t);
+        hRgb = lerpRgbArr(hCivil, hDay, t);
+      } else if (sunAlt > -6) {
+        const t = smooth(-6, 0, sunAlt);
+        zRgb = lerpRgbArr(zNaut, zCivil, t);
+        hRgb = lerpRgbArr(hNaut, hCivil, t);
+      } else if (sunAlt > -12) {
+        const t = smooth(-12, -6, sunAlt);
+        zRgb = lerpRgbArr(zAstro, zNaut, t);
+        hRgb = lerpRgbArr(hAstro, hNaut, t);
+      } else if (sunAlt > -18) {
+        const t = smooth(-18, -12, sunAlt);
+        zRgb = lerpRgbArr(zNight, zAstro, t);
+        hRgb = lerpRgbArr(hNight, hAstro, t);
+      }
+
+      // Project true Zenith -> Horizon vertical span so twilight follows camera pitch!
+      const pZenGrad = project3D({ x: 0, y: 0, z: 1 }, cx, cy, R);
+      const pHorGrad = project3D({ x: Math.cos(state.insideAz), y: -Math.sin(state.insideAz), z: 0 }, cx, cy, R);
+      const gradTopY = pZenGrad.visible ? clamp(pZenGrad.py, -h * 0.5, h * 0.45) : 0;
+      const gradBotY = pHorGrad.visible ? clamp(pHorGrad.py, Math.max(gradTopY + 40, h * 0.35), h * 1.35) : h;
+      const skyLin = ctx.createLinearGradient(0, gradTopY, 0, gradBotY);
+      if (isNv) {
+        skyLin.addColorStop(0, '#040000');
+        skyLin.addColorStop(0.65, '#0b0000');
+        skyLin.addColorStop(1, '#180202');
+      } else {
+        // Smoothly blend Light Mode deep-night floor across sunAlt ∈ [-12°, -18°] (zero snap!)
+        const lightFloorT = isLight ? (1.0 - smooth(-18, -12, sunAlt)) : 0;
+        const zOut = lerpRgbArr(zRgb, [11, 18, 36], lightFloorT);
+        const hOut = lerpRgbArr(hRgb, [38, 56, 88], lightFloorT);
+        skyLin.addColorStop(0.0, rgbStr(zOut));
+        skyLin.addColorStop(0.58, rgbStr(lerpRgbArr(zOut, hOut, 0.52)));
+        skyLin.addColorStop(1.0, rgbStr(hOut));
+      }
+      ctx.fillStyle = skyLin;
+      ctx.fillRect(0, 0, w, h);
+
+      // Directional Rayleigh Twilight / Solar Aureole glow centered near Sun's horizon direction
+      if (!isNv && sunAlt > -16 && state.sunVec) {
+        const sunHor = { x: state.sunVec.x, y: state.sunVec.y, z: Math.max(-0.04, state.sunVec.z) };
+        const pSunGlow = project3D(sunHor, cx, cy, R);
+        if (isOnScreen(pSunGlow, w, h, Math.max(w, h) * 0.55)) {
+          const glowR = Math.max(w, h) * 0.52;
+          const twiW = sunAlt > 0 ? 0.34 : smooth(-16, -1, sunAlt) * 0.62;
+          const sg = ctx.createRadialGradient(pSunGlow.px, pSunGlow.py, 8, pSunGlow.px, pSunGlow.py, glowR);
+          if (sunAlt > 4) {
+            sg.addColorStop(0, `rgba(255, 250, 224, ${(0.38 * twiW).toFixed(3)})`);
+            sg.addColorStop(0.45, `rgba(147, 212, 255, ${(0.18 * twiW).toFixed(3)})`);
+            sg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          } else {
+            sg.addColorStop(0, `rgba(251, 146, 60, ${(0.72 * twiW).toFixed(3)})`);
+            sg.addColorStop(0.38, `rgba(217, 70, 120, ${(0.28 * twiW).toFixed(3)})`);
+            sg.addColorStop(1, 'rgba(30, 41, 88, 0)');
+          }
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.arc(pSunGlow.px, pSunGlow.py, glowR, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Real photographic NASA/ESA Gaia DR2 all-sky Milky Way (WebGL2 exact inverse stereographic projection)
+      const mwFade = 1.0 - smooth(-17, -4, sunAlt);
+      const mwBrightness = clamp(state.milkyWayBrightness ?? 0.65, 0, 1);
+      if (mwFade > 0.03 && mwBrightness > 0.005) {
+        const mwImg = root.GGieAstro3D?.getMilkyWayImage?.();
+        if (mwImg && root.GGieAstro3D?.renderMilkyWaySky3D) {
+          const horizToGalMat3 = buildHorizToGalMatrix(state.lstDeg, state.latDeg, state.usePrecession, state.jd);
+          root.GGieAstro3D.renderMilkyWaySky3D(ctx, w, h, {
+            image: mwImg,
+            cx,
+            cy,
+            focal: curInsideFocal,
+            insideAz: state.insideAz,
+            insideAlt: state.insideAlt,
+            horizToGalMat3,
+            brightness: mwBrightness,
+            skyFade: mwFade,
+            isNightVision: isNv,
+            dpr: Math.max(1, Math.min(2, window.devicePixelRatio || 1))
+          });
+        }
+      }
+
+      // Exact J2000 Naked-Eye Deep-Sky Objects (M31 Andromeda Galaxy + 8 DSOs)
+      const dsoVis = isNv ? 0.65 : (1.0 - smooth(-13, -2, sunAlt));
+      if (dsoVis > 0.05) {
+        const EXACT_DSO_CATALOG = [
+          { id: 'M31', label: 'M31', ra: 10.6847, dec: 41.2687, majDeg: 3.1, minDeg: 1.0, paDeg: 35, kind: 'galaxy', warm: true },
+          { id: 'M33', label: 'M33', ra: 23.4621, dec: 30.6599, majDeg: 1.1, minDeg: 0.7, paDeg: 23, kind: 'galaxy', warm: false },
+          { id: 'M42', label: 'M42', ra: 83.8221, dec: -5.3911, majDeg: 1.1, minDeg: 0.9, paDeg: 0, kind: 'nebula' },
+          { id: 'M45', label: 'M45', ra: 56.75, dec: 24.117, majDeg: 1.8, minDeg: 1.5, paDeg: 0, kind: 'cluster' },
+          { id: 'NGC869', label: 'NGC 869', ra: 34.75, dec: 57.13, majDeg: 1.0, minDeg: 0.7, paDeg: 120, kind: 'cluster' },
+          { id: 'M44', label: 'M44', ra: 130.10, dec: 19.67, majDeg: 1.4, minDeg: 1.4, paDeg: 0, kind: 'cluster' },
+          { id: 'M8', label: 'M8', ra: 270.92, dec: -24.38, majDeg: 1.3, minDeg: 0.8, paDeg: 90, kind: 'nebula' },
+          { id: 'wCen', label: 'ω Cen', ra: 201.697, dec: -47.479, majDeg: 0.9, minDeg: 0.9, paDeg: 0, kind: 'globular' },
+          { id: '47Tuc', label: '47 Tuc', ra: 6.024, dec: -72.081, majDeg: 0.8, minDeg: 0.8, paDeg: 0, kind: 'globular' }
+        ];
+        const dsoScale = dsoVis * (0.35 + 0.65 * mwBrightness);
+        const showDsoLabels = state.showInsideObjectLabels !== false;
+        ctx.save();
+        EXACT_DSO_CATALOG.forEach((dso) => {
+          const eq0 = state.usePrecession ? precessJ2000ToDate(dso.ra, dso.dec, state.jd) : { raDeg: dso.ra, decDeg: dso.dec };
+          const hv0 = eqToHorizVector(eq0.raDeg, eq0.decDeg, state.lstDeg, state.latDeg);
+          if (hv0.z < 0.01) return;
+          const p0 = project3D(hv0, cx, cy, R);
+          if (!isOnScreen(p0, w, h, 48)) return;
+
+          // Tangent-plane North & East vectors for exact FOV-scaled angular size & sky Position Angle
+          const stepDeg = 0.5;
+          const eqN = state.usePrecession ? precessJ2000ToDate(dso.ra, clamp(dso.dec + stepDeg, -89.9, 89.9), state.jd) : { raDeg: dso.ra, decDeg: clamp(dso.dec + stepDeg, -89.9, 89.9) };
+          const hvN = eqToHorizVector(eqN.raDeg, eqN.decDeg, state.lstDeg, state.latDeg);
+          const pN = project3D(hvN, cx, cy, R);
+          const cosD = Math.max(0.15, Math.cos(dso.dec * DEG2RAD));
+          const eqE = state.usePrecession ? precessJ2000ToDate(mod360(dso.ra + stepDeg / cosD), dso.dec, state.jd) : { raDeg: mod360(dso.ra + stepDeg / cosD), decDeg: dso.dec };
+          const hvE = eqToHorizVector(eqE.raDeg, eqE.decDeg, state.lstDeg, state.latDeg);
+          const pE = project3D(hvE, cx, cy, R);
+
+          let pxPerDeg = 6;
+          let rotRad = 0;
+          if (pN.visible && pE.visible) {
+            const nx = pN.px - p0.px, ny = pN.py - p0.py;
+            const ex = pE.px - p0.px, ey = pE.py - p0.py;
+            const nLen = Math.hypot(nx, ny);
+            pxPerDeg = clamp(nLen / stepDeg, 2.5, 160);
+            const paR = (dso.paDeg || 0) * DEG2RAD;
+            // Major axis points along cos(PA)*N + sin(PA)*E
+            const ax = nx * Math.cos(paR) + ex * Math.sin(paR);
+            const ay = ny * Math.cos(paR) + ey * Math.sin(paR);
+            rotRad = Math.atan2(ay, ax);
+          }
+
+          const majRx = Math.max(dso.id === 'M31' ? 11 : 6, dso.majDeg * 0.5 * pxPerDeg);
+          const minRy = Math.max(dso.id === 'M31' ? 4.2 : 4.5, dso.minDeg * 0.5 * pxPerDeg);
+
+          ctx.save();
+          ctx.translate(p0.px, p0.py);
+          ctx.rotate(rotRad);
+          ctx.scale(1, minRy / Math.max(0.1, majRx));
+          ctx.globalCompositeOperation = isNv ? 'source-over' : 'screen';
+          const g = ctx.createRadialGradient(0, 0, 0, 0, 0, majRx);
+          if (isNv) {
+            g.addColorStop(0.0, `rgba(220, 38, 38, ${(0.38 * dsoScale).toFixed(3)})`);
+            g.addColorStop(0.45, `rgba(185, 28, 28, ${(0.14 * dsoScale).toFixed(3)})`);
+            g.addColorStop(1.0, 'rgba(127, 29, 29, 0)');
+          } else if (dso.kind === 'galaxy') {
+            if (dso.warm) {
+              g.addColorStop(0.0, `rgba(255, 244, 224, ${(0.72 * dsoScale).toFixed(3)})`);
+              g.addColorStop(0.18, `rgba(232, 218, 198, ${(0.42 * dsoScale).toFixed(3)})`);
+              g.addColorStop(0.52, `rgba(162, 182, 224, ${(0.18 * dsoScale).toFixed(3)})`);
+              g.addColorStop(1.0, 'rgba(30, 41, 88, 0)');
+            } else {
+              g.addColorStop(0.0, `rgba(218, 232, 255, ${(0.42 * dsoScale).toFixed(3)})`);
+              g.addColorStop(0.5, `rgba(148, 178, 228, ${(0.14 * dsoScale).toFixed(3)})`);
+              g.addColorStop(1.0, 'rgba(30, 41, 88, 0)');
+            }
+          } else if (dso.kind === 'nebula') {
+            g.addColorStop(0.0, `rgba(244, 178, 206, ${(0.48 * dsoScale).toFixed(3)})`);
+            g.addColorStop(0.45, `rgba(192, 132, 198, ${(0.20 * dsoScale).toFixed(3)})`);
+            g.addColorStop(1.0, 'rgba(30, 41, 88, 0)');
+          } else {
+            g.addColorStop(0.0, `rgba(220, 236, 255, ${(0.38 * dsoScale).toFixed(3)})`);
+            g.addColorStop(0.5, `rgba(148, 186, 240, ${(0.15 * dsoScale).toFixed(3)})`);
+            g.addColorStop(1.0, 'rgba(30, 41, 88, 0)');
+          }
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(0, 0, majRx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (showDsoLabels && (dso.id === 'M31' || dso.id === 'M42' || dso.id === 'M45' || pxPerDeg >= 10)) {
+            drawHaloLabel(ctx, dso.label, p0.px, p0.py - Math.max(10, minRy + 7), isNv ? '#fca5a5' : (dso.kind === 'galaxy' ? '#fde68a' : '#bae6fd'), '500 9px "IBM Plex Sans Thai", sans-serif', 0.72 * dsoVis);
+          }
+        });
+        ctx.restore();
+      }
+
+      // Layer 2: Subtle above-horizon astronomical reference lines ONLY (Alt >= 0°, thin & calm)
+      const drawAboveHorizonArc = (pts, color, width = 1.0, dash = []) => {
+        if (!pts || pts.length < 2) return;
+        ctx.save();
+        ctx.strokeStyle = isNv ? themeColor(color, mode) : color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        let open = false;
+        let prev = null;
+        for (let i = 0; i < pts.length; i++) {
+          const cur = pts[i];
+          if (prev) {
+            let a = prev;
+            let b = cur;
+            if (a.z >= 0 || b.z >= 0) {
+              if (a.z < 0 && b.z >= 0) {
+                const t = a.z / (a.z - b.z);
+                a = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: 0 };
+                open = false;
+              } else if (a.z >= 0 && b.z < 0) {
+                const t = a.z / (a.z - b.z);
+                b = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: 0 };
+              }
+              const pa = project3D(a, cx, cy, R);
+              const pb = project3D(b, cx, cy, R);
+              if (pa.visible && pb.visible && Math.hypot(pb.px - pa.px, pb.py - pa.py) <= curInsideMaxJump) {
+                if (!open) { ctx.moveTo(pa.px, pa.py); open = true; }
+                ctx.lineTo(pb.px, pb.py);
+              } else {
+                open = false;
+              }
+              if (cur.z < 0) open = false;
+            } else {
+              open = false;
+            }
+          }
+          prev = cur;
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const latIn = state.latDeg * DEG2RAD;
+      if (showCE) {
+        const cePts = [];
+        for (let i = 0; i <= 144; i++) {
+          const H = (i / 144) * Math.PI * 2;
+          cePts.push({ x: -Math.sin(latIn) * Math.cos(H), y: Math.sin(H), z: Math.cos(latIn) * Math.cos(H) });
+        }
+        drawAboveHorizonArc(cePts, 'rgba(56, 189, 248, 0.28)', 1.0, []);
+      }
+      if (state.showEcliptic) {
+        const obliqIn = 23.44 * DEG2RAD;
+        const eKeyIn = `${state.lstDeg.toFixed(3)}|${state.latDeg.toFixed(3)}|${state.usePrecession}|${Math.floor(state.jd)}`;
+        if (eKeyIn !== eclCacheKey || !eclCachePts) {
+          const ePts = [];
+          for (let i = 0; i <= 144; i++) {
+            const lam = (i / 144) * Math.PI * 2;
+            const ra = Math.atan2(Math.sin(lam) * Math.cos(obliqIn), Math.cos(lam)) * RAD2DEG;
+            const dec = Math.asin(Math.sin(lam) * Math.sin(obliqIn)) * RAD2DEG;
+            const eq = state.usePrecession ? precessJ2000ToDate(ra, dec, state.jd) : { raDeg: ra, decDeg: dec };
+            const hv = eqToHorizVector(eq.raDeg, eq.decDeg, state.lstDeg, state.latDeg);
+            ePts.push({ x: hv.x, y: hv.y, z: hv.z });
+          }
+          eclCacheKey = eKeyIn;
+          eclCachePts = ePts;
+        }
+        drawAboveHorizonArc(eclCachePts, 'rgba(251, 146, 60, 0.28)', 1.0, []);
+      }
+      if (showMeridianZenith) {
+        drawAboveHorizonArc(meridianPts, 'rgba(203, 213, 225, 0.22)', 1.0, [4, 4]);
+      }
+      if (state.showDiurnal && !state.targetHidden) {
+        const decRIn = state.effDecDeg * DEG2RAD;
+        const diurPtsIn = [];
+        for (let i = 0; i <= 144; i++) {
+          const H = (i / 144) * Math.PI * 2;
+          diurPtsIn.push({
+            x: Math.sin(decRIn) * Math.cos(latIn) - Math.cos(decRIn) * Math.sin(latIn) * Math.cos(H),
+            y: Math.cos(decRIn) * Math.sin(H),
+            z: Math.sin(decRIn) * Math.sin(latIn) + Math.cos(decRIn) * Math.cos(latIn) * Math.cos(H)
+          });
+        }
+        drawAboveHorizonArc(diurPtsIn, 'rgba(253, 224, 71, 0.36)', 1.15, [3, 4]);
+      }
+      if (state.showGalactic) {
+        const { pts: gPtsIn, gc: gGcIn, ngp: gNgpIn } = ensureGalacticCache(144);
+        drawAboveHorizonArc(gPtsIn, 'rgba(192, 132, 252, 0.42)', 1.25, [5, 4]);
+        if (gGcIn && gGcIn.z >= 0) {
+          const pGC = project3D(gGcIn, cx, cy, R);
+          if (isOnScreen(pGC, w, h, 36)) {
+            ctx.beginPath(); ctx.arc(pGC.px, pGC.py, 3.6, 0, Math.PI * 2);
+            ctx.fillStyle = isNv ? '#f87171' : '#e879f9'; ctx.fill();
+            drawHaloLabel(ctx, 'GC', pGC.px, pGC.py - 10, isNv ? '#fca5a5' : '#f0abfc', '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.9);
+          }
+        }
+        if (gNgpIn && gNgpIn.z >= 0) {
+          const pNGP = project3D(gNgpIn, cx, cy, R);
+          if (isOnScreen(pNGP, w, h, 36)) {
+            ctx.beginPath(); ctx.arc(pNGP.px, pNGP.py, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = isNv ? '#f87171' : '#c084fc'; ctx.fill();
+            drawHaloLabel(ctx, 'NGP', pNGP.px, pNGP.py - 10, isNv ? '#fca5a5' : '#d8b4fe', '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.88);
+          }
+        }
+      }
+      if (state.showVisZones) {
+        const absLatIn = Math.abs(state.latDeg);
+        if (absLatIn > 0.5 && absLatIn < 89.5) {
+          const decCirc = (state.latDeg >= 0 ? (90 - absLatIn) : -(90 - absLatIn)) * DEG2RAD;
+          const decNever = -decCirc;
+          const circIn = []; const neverIn = [];
+          for (let i = 0; i <= 144; i++) {
+            const H = (i / 144) * Math.PI * 2;
+            circIn.push({
+              x: Math.sin(decCirc) * Math.cos(latIn) - Math.cos(decCirc) * Math.sin(latIn) * Math.cos(H),
+              y: Math.cos(decCirc) * Math.sin(H),
+              z: Math.sin(decCirc) * Math.sin(latIn) + Math.cos(decCirc) * Math.cos(latIn) * Math.cos(H)
+            });
+            neverIn.push({
+              x: Math.sin(decNever) * Math.cos(latIn) - Math.cos(decNever) * Math.sin(latIn) * Math.cos(H),
+              y: Math.cos(decNever) * Math.sin(H),
+              z: Math.sin(decNever) * Math.sin(latIn) + Math.cos(decNever) * Math.cos(latIn) * Math.cos(H)
+            });
+          }
+          drawAboveHorizonArc(circIn, 'rgba(52, 211, 153, 0.36)', 1.2, [4, 3]);
+          drawAboveHorizonArc(neverIn, 'rgba(251, 113, 133, 0.36)', 1.2, [4, 3]);
+        }
+      }
+      if (state.showAnalemma) {
+        drawAboveHorizonArc(computeAnalemma3DPoints(), 'rgba(249, 115, 22, 0.58)', 1.6, [2, 3]);
+      }
+      if (state.showHorizArcs && !state.targetHidden && state.starVec) {
+        const vertPts = sampleVerticalCircleToZenith(state.azDeg, Math.max(0, state.altGeomDeg), 28);
+        drawAboveHorizonArc(vertPts, 'rgba(196, 181, 253, 0.45)', 1.3, [3, 3]);
+        if (state.altGeomDeg > 0.2) {
+          const azRIn = state.azDeg * DEG2RAD;
+          const altArcIn = [];
+          for (let i = 0; i <= 24; i++) {
+            const a = (i / 24) * (state.altGeomDeg * DEG2RAD);
+            altArcIn.push({ x: Math.cos(a) * Math.cos(azRIn), y: -Math.cos(a) * Math.sin(azRIn), z: Math.sin(a) });
+          }
+          drawAboveHorizonArc(altArcIn, 'rgba(253, 224, 71, 0.58)', 1.6, []);
+        }
+      }
+      if (state.showEqArcs && !state.targetHidden && state.starVec) {
+        const isSouthIn = state.latDeg < 0;
+        const poleInEq = isSouthIn ? { x: -Math.cos(latIn), y: 0, z: -Math.sin(latIn) } : { x: Math.cos(latIn), y: 0, z: Math.sin(latIn) };
+        const hArcIn = slerpPoints(poleInEq, state.starVec, 28);
+        drawAboveHorizonArc(hArcIn, 'rgba(125, 211, 252, 0.45)', 1.3, [3, 3]);
+      }
+      // Astronomical Spherical Triangle (P-Z-X) directly on the real sky
+      if (state.showSphTriangle && !state.targetHidden && state.starVec) {
+        const isSouthIn = state.latDeg < 0;
+        const absLatIn = Math.abs(state.latDeg);
+        const zenithIn = { x: 0, y: 0, z: 1 };
+        const poleIn = isSouthIn
+          ? { x: -Math.cos(latIn), y: 0, z: -Math.sin(latIn) }
+          : { x: Math.cos(latIn), y: 0, z: Math.sin(latIn) };
+        const starIn = state.starVec;
+        const arcPZ = [];
+        for (let i = 0; i <= 28; i++) {
+          const a = (absLatIn + (i / 28) * (90 - absLatIn)) * DEG2RAD;
+          arcPZ.push({ x: (isSouthIn ? -1 : 1) * Math.cos(a), y: 0, z: Math.sin(a) });
+        }
+        const arcZX = slerpPoints(zenithIn, starIn, 32);
+        const arcXP = slerpPoints(starIn, poleIn, 32);
+
+        const poly3D = [...arcPZ, ...arcZX.slice(1), ...arcXP.slice(1)];
+        const allAbove = poly3D.every((pt) => pt.z >= -0.02);
+        if (allAbove) {
+          const polyProj = poly3D.map((pt) => project3D(pt, cx, cy, R));
+          let polyOk = polyProj.every((p) => p.visible);
+          if (polyOk) {
+            for (let i = 1; i < polyProj.length; i++) {
+              if (Math.hypot(polyProj[i].px - polyProj[i - 1].px, polyProj[i].py - polyProj[i - 1].py) > curInsideMaxJump) {
+                polyOk = false; break;
+              }
+            }
+          }
+          if (polyOk) {
+            ctx.save();
+            ctx.beginPath();
+            polyProj.forEach((p, idx) => {
+              if (idx === 0) ctx.moveTo(p.px, p.py);
+              else ctx.lineTo(p.px, p.py);
+            });
+            ctx.closePath();
+            ctx.fillStyle = isNv ? 'rgba(220, 38, 38, 0.14)' : 'rgba(45, 212, 191, 0.12)';
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        drawAboveHorizonArc(arcPZ, '#2dd4bf', 2.2, []);
+        drawAboveHorizonArc(arcXP, '#e879f9', 2.2, []);
+        drawAboveHorizonArc(arcZX, '#fde047', 2.5, []);
+
+        const sidePZDeg = 90 - absLatIn;
+        const sidePXDeg = isSouthIn ? (90 + state.effDecDeg) : (90 - state.effDecDeg);
+        const signedHaDeg = state.haDeg <= 180 ? state.haDeg : state.haDeg - 360;
+        const haParts = degToHmsParts(state.haDeg);
+        if (sidePZDeg > 5 && sidePXDeg > 5) {
+          const rhoDeg = Math.min(18, Math.max(8, Math.min(sidePZDeg, sidePXDeg) * 0.3));
+          const decWedge = (isSouthIn ? -(90 - rhoDeg) : (90 - rhoDeg)) * DEG2RAD;
+          const wedgeSteps = Math.max(10, Math.round(Math.abs(signedHaDeg) / 5));
+          const wedgePts = [];
+          for (let i = 0; i <= wedgeSteps; i++) {
+            const hStep = (i / wedgeSteps) * (signedHaDeg * DEG2RAD);
+            wedgePts.push({
+              x: Math.sin(decWedge) * Math.cos(latIn) - Math.cos(decWedge) * Math.sin(latIn) * Math.cos(hStep),
+              y: Math.cos(decWedge) * Math.sin(hStep),
+              z: Math.sin(decWedge) * Math.sin(latIn) + Math.cos(decWedge) * Math.cos(latIn) * Math.cos(hStep)
+            });
+          }
+          drawAboveHorizonArc(wedgePts, '#38bdf8', 1.8, [2, 2]);
+          const midH = 0.5 * (signedHaDeg * DEG2RAD);
+          const rhoLbl = Math.min(26, rhoDeg * 1.45);
+          const decLabel = (isSouthIn ? -(90 - rhoLbl) : (90 - rhoLbl)) * DEG2RAD;
+          const haLabelVec = {
+            x: Math.sin(decLabel) * Math.cos(latIn) - Math.cos(decLabel) * Math.sin(latIn) * Math.cos(midH),
+            y: Math.cos(decLabel) * Math.sin(midH),
+            z: Math.sin(decLabel) * Math.sin(latIn) + Math.cos(decLabel) * Math.cos(latIn) * Math.cos(midH)
+          };
+          if (haLabelVec.z >= 0) {
+            const pHaLbl = project3D(haLabelVec, cx, cy, R);
+            if (isOnScreen(pHaLbl, w, h, 40)) {
+              drawHaloLabel(ctx, `HA ${pad2(haParts.h)}h ${pad2(haParts.m)}m`, pHaLbl.px, pHaLbl.py, isNv ? '#fca5a5' : '#7dd3fc', '600 10px "IBM Plex Sans Thai", sans-serif', 0.90);
+            }
+          }
+        }
+        if (sidePZDeg > 8) {
+          const pzVec = arcPZ[Math.floor(arcPZ.length / 2)];
+          if (pzVec.z >= 0) {
+            const mPZ = project3D(pzVec, cx, cy, R);
+            const pzTag = isSouthIn ? `PZ(SCP) ${sidePZDeg.toFixed(1)}°` : `PZ ${sidePZDeg.toFixed(1)}°`;
+            if (isOnScreen(mPZ, w, h, 36)) drawHaloLabel(ctx, pzTag, mPZ.px, mPZ.py - 8, isNv ? '#fca5a5' : '#5eead4', '600 10px "IBM Plex Sans Thai", sans-serif', 0.92);
+          }
+        }
+        if (sidePXDeg > 8) {
+          const pxVec = arcXP[Math.floor(arcXP.length / 2)];
+          if (pxVec.z >= 0) {
+            const mPX = project3D(pxVec, cx, cy, R);
+            if (isOnScreen(mPX, w, h, 36)) drawHaloLabel(ctx, `PX ${sidePXDeg.toFixed(1)}°`, mPX.px, mPX.py - 8, isNv ? '#fca5a5' : '#f0abfc', '600 10px "IBM Plex Sans Thai", sans-serif', 0.92);
+          }
+        }
+        const sideZXDeg = 90 - state.altGeomDeg;
+        if (sideZXDeg > 8) {
+          const zxVec = arcZX[Math.floor(arcZX.length / 2)];
+          if (zxVec.z >= 0) {
+            const mZX = project3D(zxVec, cx, cy, R);
+            if (isOnScreen(mZX, w, h, 36)) drawHaloLabel(ctx, `ZX ${sideZXDeg.toFixed(1)}°`, mZX.px, mZX.py - 8, isNv ? '#fecaca' : '#fde047', '600 10px "IBM Plex Sans Thai", sans-serif', 0.92);
+          }
+        }
+      }
+
+      // Layer 3: Stellarium-grade real starfield, constellations, Sun, Moon, planets & target
+      const starVis = isNv ? 1.0 : (1.0 - smooth(-11, 2, sunAlt));
+      const SPECTRAL_COL = {
+        betelgeuse: '#ffb47a', antares: '#ff9e6d', aldebaran: '#ffba82', arcturus: '#ffc28f',
+        capella: '#fff1c4', pollux: '#ffe5b8', polaris: '#fff2d0', procyon: '#fff7e0',
+        rigel: '#bfdfff', bellatrix: '#c6e0ff', alnilam: '#bfdfff', alnitak: '#bfdfff',
+        saiph: '#c6e0ff', mintaka: '#c6e0ff', spica: '#bcdbff', acrux: '#bfdfff',
+        mimosa: '#bfdfff', sirius: '#e6f2ff', vega: '#e6f2ff', deneb: '#eaf4ff',
+        altair: '#edf4ff', fomalhaut: '#eaf4ff', canopus: '#fff6e4', regulus: '#cde2ff'
+      };
+
+      const skyKey = `${state.lstDeg.toFixed(3)}|${state.latDeg.toFixed(3)}|${state.usePrecession}|${Math.floor(state.jd)}`;
+      if (skyKey !== insideSkyCacheKey || !insideSkyCacheData) {
+        const starMap = {};
+        const starList = [];
+        for (const [key, st] of Object.entries(SKY_STARS)) {
+          const eq = state.usePrecession ? precessJ2000ToDate(st.ra, st.dec, state.jd) : { raDeg: st.ra, decDeg: st.dec };
+          const hv = eqToHorizVector(eq.raDeg, eq.decDeg, state.lstDeg, state.latDeg);
+          const item = { key, st, vec: { x: hv.x, y: hv.y, z: hv.z }, altDeg: hv.altDeg };
+          starMap[key] = item;
+          starList.push(item);
+        }
+        const conList = CONSTELLATIONS.map((con) => {
+          let cxSum = 0, cySum = 0, czSum = 0, cnt = 0;
+          const seen = new Set(con.stars || []);
+          (con.lines || []).forEach(([k1, k2]) => { seen.add(k1); seen.add(k2); });
+          seen.forEach((k) => {
+            const sItem = starMap[k];
+            if (sItem) { cxSum += sItem.vec.x; cySum += sItem.vec.y; czSum += sItem.vec.z; cnt++; }
+          });
+          const edges = (con.lines || [])
+            .map(([k1, k2]) => [starMap[k1], starMap[k2]])
+            .filter(([a, b]) => a && b);
+          const norm = Math.hypot(cxSum, cySum, czSum) || 1;
+          return {
+            con,
+            label: formatConstLabel(con.name),
+            edges,
+            centVec: cnt > 0 ? { x: cxSum / norm, y: cySum / norm, z: czSum / norm } : null
+          };
+        });
+        insideSkyCacheKey = skyKey;
+        insideSkyCacheData = { starMap, starList, conList };
+      }
+
+      const activeTargetLower = (!state.targetHidden && state.convDir === 'eq2horiz') ? getTargetDisplayName().toLowerCase() : '';
+      const activeBuiltinId = (!state.targetHidden && state.convDir === 'eq2horiz') ? state.selectedStarId : '';
+      const showConstLinesIn = state.show3DConstLines !== false;
+      const showConstNamesIn = state.show3DConstNames !== false;
+      const showStarNamesIn = state.show3DConstStarNames !== false;
+      const showObjLabelsIn = state.showInsideObjectLabels !== false;
+
+      if (starVis > 0.04) {
+        // 3a. Soft Constellation stick lines (honors #chk3DConstLines)
+        if (showConstLinesIn) {
+          ctx.save();
+          ctx.strokeStyle = isNv ? `rgba(220, 38, 38, ${(0.28 * starVis).toFixed(3)})` : `rgba(147, 197, 253, ${(0.28 * starVis).toFixed(3)})`;
+          ctx.lineWidth = 0.9;
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          insideSkyCacheData.conList.forEach((entry) => {
+            entry.edges.forEach(([s1, s2]) => {
+              if (s1.altDeg < -1.5 && s2.altDeg < -1.5) return;
+              const p1 = project3D(s1.vec, cx, cy, R);
+              const p2 = project3D(s2.vec, cx, cy, R);
+              if (!p1.visible || !p2.visible) return;
+              if (Math.hypot(p2.px - p1.px, p2.py - p1.py) > curInsideMaxJump) return;
+              ctx.moveTo(p1.px, p1.py);
+              ctx.lineTo(p2.px, p2.py);
+            });
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 3b-i. Real Hipparcos J2000 Starfield (~5,044 stars down to mag +6.0, 3x3 matrix)
+        if (mag6Buf) {
+          const m = buildEqToHorizMatrix(state.lstDeg, state.latDeg, state.usePrecession, state.jd);
+          const faintVis = isNv ? 1.0 : (1.0 - smooth(-14, -4, sunAlt));
+          const cnt = mag6Colors.length;
+          ctx.save();
+          for (let i = 0; i < cnt; i++) {
+            const o = i * 5;
+            const ex = mag6Buf[o], ey = mag6Buf[o + 1], ez = mag6Buf[o + 2];
+            const mag = mag6Buf[o + 3];
+            if (mag > 4.2 && faintVis < 0.05) continue;
+            const zh = m[6] * ex + m[7] * ey + m[8] * ez;
+            if (zh < -0.01) continue;
+            const xh = m[0] * ex + m[1] * ey + m[2] * ez;
+            const yh = m[3] * ex + m[4] * ey + m[5] * ez;
+            const ps = project3D({ x: xh, y: yh, z: zh }, cx, cy, R);
+            if (!isOnScreen(ps, w, h, 8)) continue;
+            const sCol = isNv ? '#fca5a5' : mag6Colors[i];
+            if (mag <= 1.5) {
+              const rad = clamp(3.3 - mag * 0.48, 2.1, 3.8);
+              const al = clamp(starVis * 0.96, 0.2, 0.98);
+              if (!isNv) {
+                const gR = rad * 3.8;
+                const sg = ctx.createRadialGradient(ps.px, ps.py, 0, ps.px, ps.py, gR);
+                sg.addColorStop(0, sCol);
+                sg.addColorStop(0.28, `rgba(226, 240, 255, ${(0.34 * al).toFixed(3)})`);
+                sg.addColorStop(1, 'rgba(15, 23, 42, 0)');
+                ctx.globalAlpha = 0.62 * starVis;
+                ctx.fillStyle = sg;
+                ctx.beginPath();
+                ctx.arc(ps.px, ps.py, gR, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.globalAlpha = al;
+              ctx.fillStyle = sCol;
+              ctx.beginPath();
+              ctx.arc(ps.px, ps.py, rad, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (mag <= 4.0) {
+              const rad = clamp(2.15 - (mag - 1.5) * 0.36, 1.15, 2.15);
+              ctx.globalAlpha = clamp(starVis * (0.90 - (mag - 1.5) * 0.14), 0.18, 0.92);
+              ctx.fillStyle = sCol;
+              ctx.beginPath();
+              ctx.arc(ps.px, ps.py, rad, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              const rad = clamp(1.12 - (mag - 4.0) * 0.22, 0.65, 1.12);
+              ctx.globalAlpha = clamp(faintVis * starVis * (0.56 - (mag - 4.0) * 0.16), 0.08, 0.56);
+              ctx.fillStyle = sCol;
+              ctx.fillRect(ps.px - rad, ps.py - rad, rad * 2, rad * 2);
+            }
+          }
+          ctx.restore();
+        }
+
+        // 3b-ii. Hit targets & labels from SKY_STARS (no duplicate bright blob if mag6Buf loaded)
+        const labeledBright = [];
+        insideSkyCacheData.starList.forEach(({ key, st, vec, altDeg }) => {
+          if (altDeg < -0.5) return;
+          const ps = project3D(vec, cx, cy, R);
+          if (!isOnScreen(ps, w, h, 24)) return;
+          last3DHitItems.push({ kind: 'skyStar', key, px: ps.px, py: ps.py });
+          const mag = st.mag ?? 2.8;
+          const rad = clamp(3.3 - mag * 0.45, 0.95, 3.8);
+          const sCol = isNv ? '#fca5a5' : (SPECTRAL_COL[key] || '#eef4ff');
+          if (!mag6Buf) {
+            const alpha = clamp(starVis * (0.98 - Math.max(0, mag) * 0.08), 0.15, 0.98);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.beginPath();
+            ctx.arc(ps.px, ps.py, rad, 0, Math.PI * 2);
+            ctx.fillStyle = sCol;
+            ctx.fill();
+            ctx.restore();
+          }
+
+          const mappedId = BUILTIN_BY_SKYKEY[key];
+          if (showStarNamesIn && st.name && mag <= 1.5 && mappedId !== activeBuiltinId && (!activeTargetLower || !activeTargetLower.includes(st.name.toLowerCase()))) {
+            labeledBright.push({ name: st.name, px: ps.px, py: ps.py - (rad + 8), col: sCol });
+          }
+        });
+
+        // Subtle constellation labels & bright star labels (collision-guarded)
+        if (showConstNamesIn) {
+          insideSkyCacheData.conList.forEach((entry) => {
+            if (!entry.centVec || entry.centVec.z < 0.08) return;
+            const pCent = project3D(entry.centVec, cx, cy, R);
+            if (isOnScreen(pCent, w, h, 40)) {
+              drawHaloLabel(ctx, entry.label, pCent.px, pCent.py, isNv ? '#f87171' : '#7dd3fc', '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.62 * starVis);
+            }
+          });
+        }
+        if (showStarNamesIn) {
+          labeledBright.forEach((lb) => {
+            drawHaloLabel(ctx, lb.name, lb.px, lb.py, isNv ? '#fca5a5' : '#e2e8f0', '500 9.5px "IBM Plex Sans Thai", sans-serif', 0.80 * starVis);
+          });
+        }
+      }
+
+      // 3c. Sun, Moon & 5 Naked-Eye Planets above horizon (honors showSunMoon & showPlanets)
+      if (state.showSunMoon !== false && state.sunVec && state.sunAltDeg >= -1.5) {
+        const pSun = project3D(state.sunVec, cx, cy, R);
+        if (isOnScreen(pSun, w, h, 36)) {
+          const sunR = 7.5;
+          if (!isNv) {
+            const sg = ctx.createRadialGradient(pSun.px, pSun.py, 2, pSun.px, pSun.py, 32);
+            sg.addColorStop(0, 'rgba(255, 250, 210, 0.92)');
+            sg.addColorStop(0.35, 'rgba(251, 191, 36, 0.42)');
+            sg.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = sg;
+            ctx.beginPath();
+            ctx.arc(pSun.px, pSun.py, 32, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.beginPath();
+          ctx.arc(pSun.px, pSun.py, sunR, 0, Math.PI * 2);
+          ctx.fillStyle = isNv ? '#ef4444' : '#fef08a';
+          ctx.fill();
+          if (showObjLabelsIn) {
+            drawHaloLabel(ctx, 'ดวงอาทิตย์', pSun.px, pSun.py - 14, isNv ? '#fca5a5' : '#fde68a', '600 10px "IBM Plex Sans Thai", sans-serif', 0.92);
+          }
+        }
+      }
+      if (state.showSunMoon !== false && state.moonVec && state.moonAltDeg >= -1.5) {
+        const pMoon = project3D(state.moonVec, cx, cy, R);
+        if (isOnScreen(pMoon, w, h, 36)) {
+          ctx.beginPath();
+          ctx.arc(pMoon.px, pMoon.py, 6.2, 0, Math.PI * 2);
+          ctx.fillStyle = isNv ? '#b91c1c' : '#e2e8f0';
+          ctx.fill();
+          if (showObjLabelsIn) {
+            drawHaloLabel(ctx, 'ดวงจันทร์', pMoon.px, pMoon.py - 13, isNv ? '#fca5a5' : '#e2e8f0', '600 10px "IBM Plex Sans Thai", sans-serif', 0.88);
+          }
+        }
+      }
+      if (state.showPlanets !== false && Array.isArray(state.planets) && starVis > 0.08) {
+        state.planets.forEach((pl) => {
+          if (!state.targetHidden && state.convDir === 'eq2horiz' && pl.id === state.selectedStarId) return;
+          if (pl.altDeg < -0.5) return;
+          const pp = project3D(pl.vec, cx, cy, R);
+          if (!isOnScreen(pp, w, h, 28)) return;
+          last3DHitItems.push({ kind: 'preset', id: pl.id, px: pp.px, py: pp.py });
+          ctx.beginPath();
+          ctx.arc(pp.px, pp.py, 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = isNv ? '#f87171' : pl.color;
+          ctx.fill();
+          if (showObjLabelsIn) {
+            drawHaloLabel(ctx, pl.shortName, pp.px, pp.py - 11, isNv ? '#fca5a5' : pl.color, '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.86 * starVis);
+          }
+        });
+      }
+
+      // 3d. Target star reticle & off-screen directional pointer (honors showInsideObjectLabels)
+      const targetVec = state.starVec;
+      if (!state.targetHidden && showObjLabelsIn && targetVec && targetVec.z >= -0.01) {
+        const pTarget = project3D(targetVec, cx, cy, R);
+        const rawTgt = getTargetDisplayName();
+        const shortTgt = rawTgt.split(/[—•(]/)[0].trim() || rawTgt;
+        if (isOnScreen(pTarget, w, h, 24)) {
+          ctx.save();
+          ctx.strokeStyle = isNv ? '#f87171' : '#fde047';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(pTarget.px, pTarget.py, 10, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(pTarget.px, pTarget.py, 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = isNv ? '#fecaca' : '#fef08a';
+          ctx.fill();
+          ctx.restore();
+          const altSign = state.altDeg >= 0 ? '+' : '';
+          drawHaloLabel(ctx, `${shortTgt} • Alt ${altSign}${state.altDeg.toFixed(1)}°`, pTarget.px, pTarget.py - 17, isNv ? '#fecaca' : '#fde047', '700 11px "IBM Plex Sans Thai", sans-serif', 0.96);
+        } else {
+          const cosAz = Math.cos(state.insideAz), sinAz = Math.sin(state.insideAz);
+          const cosAlt = Math.cos(state.insideAlt), sinAlt = Math.sin(state.insideAlt);
+          const dr = -sinAz * targetVec.x - cosAz * targetVec.y;
+          const du = (-sinAlt * cosAz) * targetVec.x + (sinAlt * sinAz) * targetVec.y + cosAlt * targetVec.z;
+          const dirLen = Math.hypot(dr, du) || 1;
+          const vx = dr / dirLen, vy = -du / dirLen;
+          const padX = Math.max(46, w * 0.5 - 64);
+          const padY = Math.max(24, h * 0.5 - 120);
+          const tEdge = Math.min(Math.abs(vx) > 1e-4 ? padX / Math.abs(vx) : 1e6, Math.abs(vy) > 1e-4 ? padY / Math.abs(vy) : 1e6);
+          const angDeg = Math.atan2(vy, vx) * RAD2DEG;
+          const arrow = (angDeg > -45 && angDeg <= 45) ? '→' : (angDeg > 45 && angDeg <= 135) ? '↓' : (angDeg > -135 && angDeg <= -45) ? '↑' : '←';
+          drawHaloLabel(ctx, `${arrow} ${shortTgt}`, cx + vx * tEdge, cy + vy * tEdge, isNv ? '#fecaca' : '#fde047', '700 10.5px "IBM Plex Sans Thai", sans-serif', 0.90);
+        }
+      }
+
+      // Layer 4: 100% OPAQUE Ground & Natural Multi-Ridge Horizon Silhouette (occludes EVERYTHING Alt < 0°!)
+      const ridgeH = (azr) => (
+        0.45
+        + 0.80 * Math.pow(0.5 + 0.5 * Math.sin(azr * 3.0 + 0.6), 1.8)
+        + 0.52 * Math.pow(0.5 + 0.5 * Math.sin(azr * 7.0 - 1.1), 1.5)
+        + 0.28 * (0.5 + 0.5 * Math.cos(azr * 13.0 + 2.3))
+      );
+      const ridgePts = [];
+      for (let i = 0; i <= 144; i++) {
+        const azr = (i / 144) * Math.PI * 2;
+        const ar = ridgeH(azr) * DEG2RAD;
+        ridgePts.push(project3D({ x: Math.cos(ar) * Math.cos(azr), y: -Math.cos(ar) * Math.sin(azr), z: Math.sin(ar) }, cx, cy, R));
+      }
+
+      const groundTopCol = isNv ? '#140202' : (sunAlt > -4 ? '#0f1c1b' : '#060d18');
+      const groundBotCol = isNv ? '#080000' : (sunAlt > -4 ? '#060d0d' : '#02050b');
+      const groundGrad = ctx.createLinearGradient(0, h * 0.65, 0, h);
+      groundGrad.addColorStop(0, groundTopCol);
+      groundGrad.addColorStop(1, groundBotCol);
+
+      // Exact conformal stereographic horizon-loop polygon (ZERO stripes at any pitch/FOV!)
+      const cosAzG = Math.cos(state.insideAz), sinAzG = Math.sin(state.insideAz);
+      const cosAltG = Math.cos(state.insideAlt), sinAltG = Math.sin(state.insideAlt);
+      const projectRidgeClamped = (v) => {
+        const f = v.x * (cosAltG * cosAzG) + v.y * (-cosAltG * sinAzG) + v.z * sinAltG;
+        const r = v.x * (-sinAzG) + v.y * (-cosAzG);
+        const u = v.x * (-sinAltG * cosAzG) + v.y * (sinAltG * sinAzG) + v.z * cosAltG;
+        const s = 2 / Math.max(0.008, 1 + f);
+        return { px: cx + r * s * curInsideFocal, py: cy - u * s * curInsideFocal };
+      };
+      const ridgeLoop = [];
+      const ridgeSteps = 180;
+      for (let i = 0; i <= ridgeSteps; i++) {
+        const azr = (i / ridgeSteps) * Math.PI * 2;
+        const ar = ridgeH(azr) * DEG2RAD;
+        ridgeLoop.push(projectRidgeClamped({ x: Math.cos(ar) * Math.cos(azr), y: -Math.cos(ar) * Math.sin(azr), z: Math.sin(ar) }));
+      }
+
+      ctx.save();
+      ctx.fillStyle = groundGrad;
+      const camAltDeg = state.insideAlt * RAD2DEG;
+      if (camAltDeg > 1.8) {
+        // Case A: Looking UP into sky — sky is inside closed horizon loop, ground is outside
+        ctx.beginPath();
+        ctx.rect(-40, -40, w + 80, h + 80);
+        for (let i = 0; i <= ridgeSteps; i++) {
+          const p = ridgeLoop[i];
+          if (i === 0) ctx.moveTo(p.px, p.py);
+          else ctx.lineTo(p.px, p.py);
+        }
+        ctx.closePath();
+        ctx.fill('evenodd');
+      } else if (camAltDeg < -1.8) {
+        // Case B: Looking DOWN into ground — ground is inside closed horizon loop
+        ctx.beginPath();
+        for (let i = 0; i <= ridgeSteps; i++) {
+          const p = ridgeLoop[i];
+          if (i === 0) ctx.moveTo(p.px, p.py);
+          else ctx.lineTo(p.px, p.py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        // Case C: Nearly horizontal — monotonic relative azimuth sweep left-to-right (avoids antipode!)
+        const monoPts = [];
+        for (let i = 0; i <= 120; i++) {
+          const azr = state.insideAz + (-150 + (i / 120) * 300) * DEG2RAD;
+          const ar = ridgeH(azr) * DEG2RAD;
+          monoPts.push(projectRidgeClamped({ x: Math.cos(ar) * Math.cos(azr), y: -Math.cos(ar) * Math.sin(azr), z: Math.sin(ar) }));
+        }
+        ctx.beginPath();
+        ctx.moveTo(monoPts[0].px - 60, h + 60);
+        ctx.lineTo(monoPts[0].px - 60, monoPts[0].py);
+        for (let i = 0; i < monoPts.length; i++) ctx.lineTo(monoPts[i].px, monoPts[i].py);
+        ctx.lineTo(monoPts[monoPts.length - 1].px + 60, monoPts[monoPts.length - 1].py);
+        ctx.lineTo(monoPts[monoPts.length - 1].px + 60, h + 60);
+        ctx.closePath();
         ctx.fill();
       }
 
-      // Faint sky Alt/Az reference grid (+30°, +60°, and 45° azimuth verticals)
-      const gridColor = isNv
-        ? 'rgba(220, 38, 38, 0.18)'
-        : (isLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(148, 163, 184, 0.14)');
-      [30, 60].forEach((altDeg) => {
-        const ar = altDeg * DEG2RAD;
-        const ca = Math.cos(ar), sa = Math.sin(ar);
-        const ring = [];
-        for (let i = 0; i <= 96; i++) {
-          const azr = (i / 96) * Math.PI * 2;
-          ring.push({ x: ca * Math.cos(azr), y: -ca * Math.sin(azr), z: sa });
+      // Soft mountain-ridge silhouette rim line
+      ctx.beginPath();
+      let pen = false;
+      for (let i = 0; i < ridgePts.length - 1; i++) {
+        const a = ridgePts[i], b = ridgePts[i + 1];
+        if (!a.visible || !b.visible || Math.hypot(b.px - a.px, b.py - a.py) > curInsideMaxJump) {
+          pen = false; continue;
         }
-        drawSampledCurve(ctx, ring, cx, cy, R, gridColor, gridColor, 1, []);
+        if (!pen) { ctx.moveTo(a.px, a.py); pen = true; }
+        ctx.lineTo(b.px, b.py);
+      }
+      ctx.strokeStyle = isNv
+        ? 'rgba(185, 28, 28, 0.55)'
+        : (showHorizonDisc ? 'rgba(52, 211, 153, 0.36)' : 'rgba(52, 211, 153, 0.14)');
+      ctx.lineWidth = showHorizonDisc ? 1.35 : 0.9;
+      ctx.stroke();
+      ctx.restore();
+
+      // Layer 5: Clean Horizon Compass Labels (N, NE, E, SE, S, SW, W, NW) & NCP / Z
+      const s45In = Math.SQRT1_2;
+      const inMarkers = [
+        { v: { x: 1, y: 0, z: 0 }, text: 'N', color: '#34d399', bold: true, tick: true },
+        { v: { x: s45In, y: -s45In, z: 0 }, text: 'NE', color: '#6ee7b7', bold: false, tick: true },
+        { v: { x: 0, y: -1, z: 0 }, text: 'E', color: '#6ee7b7', bold: true, tick: true },
+        { v: { x: -s45In, y: -s45In, z: 0 }, text: 'SE', color: '#6ee7b7', bold: false, tick: true },
+        { v: { x: -1, y: 0, z: 0 }, text: 'S', color: '#6ee7b7', bold: true, tick: true },
+        { v: { x: -s45In, y: s45In, z: 0 }, text: 'SW', color: '#6ee7b7', bold: false, tick: true },
+        { v: { x: 0, y: 1, z: 0 }, text: 'W', color: '#6ee7b7', bold: true, tick: true },
+        { v: { x: s45In, y: s45In, z: 0 }, text: 'NW', color: '#6ee7b7', bold: false, tick: true }
+      ];
+      inMarkers.forEach((m) => {
+        const p = project3D(m.v, cx, cy, R);
+        if (!isOnScreen(p, w, h, 36)) return;
+        if (m.tick) {
+          ctx.beginPath();
+          ctx.moveTo(p.px, p.py - 3);
+          ctx.lineTo(p.px, p.py + 5);
+          ctx.strokeStyle = isNv ? 'rgba(248, 113, 113, 0.7)' : 'rgba(52, 211, 153, 0.55)';
+          ctx.lineWidth = m.bold ? 1.5 : 1.0;
+          ctx.stroke();
+        }
+        drawHaloLabel(ctx, m.text, p.px, p.py + 16, isNv ? '#fca5a5' : m.color, m.bold ? '700 12px "IBM Plex Sans Thai", sans-serif' : '600 10px "IBM Plex Sans Thai", sans-serif', 0.94);
       });
-      for (let azDeg = 0; azDeg < 360; azDeg += 45) {
-        const azr = azDeg * DEG2RAD;
-        const arc = [];
-        for (let i = 0; i <= 24; i++) {
-          const ar = (i / 24) * Math.PI * 0.5;
-          arc.push({ x: Math.cos(ar) * Math.cos(azr), y: -Math.cos(ar) * Math.sin(azr), z: Math.sin(ar) });
+      if (showPoleAxis || state.showSphTriangle) {
+        const ncpIn = { x: Math.cos(latIn), y: 0, z: Math.sin(latIn) };
+        if (ncpIn.z > 0.02) {
+          const pn = project3D(ncpIn, cx, cy, R);
+          if (isOnScreen(pn, w, h, 36)) drawHaloLabel(ctx, 'NCP', pn.px, pn.py - 10, '#38bdf8', '700 10.5px "IBM Plex Sans Thai", sans-serif', 0.85);
+        } else if (latIn < 0) {
+          const scpInLbl = { x: -Math.cos(latIn), y: 0, z: -Math.sin(latIn) };
+          if (scpInLbl.z > 0.02) {
+            const ps = project3D(scpInLbl, cx, cy, R);
+            if (isOnScreen(ps, w, h, 36)) drawHaloLabel(ctx, 'SCP', ps.px, ps.py - 10, '#38bdf8', '700 10.5px "IBM Plex Sans Thai", sans-serif', 0.85);
+          }
         }
-        drawSampledCurve(ctx, arc, cx, cy, R, gridColor, gridColor, 1, []);
+      }
+      if (showMeridianZenith || state.showSphTriangle) {
+        const pz = project3D({ x: 0, y: 0, z: 1 }, cx, cy, R);
+        if (isOnScreen(pz, w, h, 36)) drawHaloLabel(ctx, 'Z', pz.px, pz.py + 14, '#e2e8f0', '700 11px "IBM Plex Sans Thai", sans-serif', 0.85);
       }
 
-      if (showMeridianZenith) {
-        drawSampledCurve(ctx, meridianPts, cx, cy, R, isLight ? 'rgba(51, 65, 85, 0.55)' : 'rgba(203, 213, 225, 0.45)', isLight ? 'rgba(71, 85, 105, 0.28)' : 'rgba(148, 163, 184, 0.25)', 1.3, [4, 4]);
+      ctx.restore();
+      if (isNv && canvas.width > 0 && canvas.height > 0) {
+        const tmp = document.createElement('canvas');
+        tmp.width = canvas.width; tmp.height = canvas.height;
+        tmp.getContext('2d').drawImage(canvas, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save(); ctx.filter = 'url(#nightVisionFilter)'; ctx.drawImage(tmp, 0, 0); ctx.restore();
       }
-      drawSampledCurve(ctx, horizPts, cx, cy, R, '#10b981', '#10b981', 2.2, []);
+      return;
     } else {
       // 1. Outside Sphere / Upper Horizon Dome Silhouette
       const sphereGrad = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.1, cx, cy, R * 1.04);
@@ -562,24 +1879,30 @@
       }
       ctx.beginPath();
       if (isDome) {
-        // Upper hemisphere dome silhouette (horizon ellipse + upper dome ribs)
-        const cosA = Math.cos(state.camAz), sinA = Math.sin(state.camAz);
-        const sinE = Math.sin(state.camEl), cosE = Math.cos(state.camEl);
-        const domeRim = [];
-        for (let i = 0; i <= 72; i++) {
-          const ang = (i / 72) * Math.PI * 2;
-          const vx = Math.cos(ang), vy = Math.sin(ang);
-          domeRim.push(project3D({ x: vx, y: vy, z: 0 }, cx, cy, R));
+        // Exact analytical upper-hemisphere dome silhouette matching camEl (0.00px join at horizon ellipse)
+        const rDome = R * 1.005;
+        const cosE = Math.max(0.001, Math.cos(state.camEl));
+        const sinE = Math.sin(state.camEl);
+        const hPts = horizPts.map((pt) => project3D(pt, cx, cy, R));
+        // Find left/right tangent horizon points (extremes in X)
+        let leftPt = hPts[0]; let rightPt = hPts[0];
+        for (const hp of hPts) {
+          if (hp.px < leftPt.px) leftPt = hp;
+          if (hp.px > rightPt.px) rightPt = hp;
         }
-        // Trace silhouette arcs in sky dome at 8 azimuths to create crisp dome shell
-        ctx.arc(cx, cy, R * 1.005, Math.PI, 0, false);
+        const aLeft = Math.atan2(leftPt.py - cy, leftPt.px - cx);
+        const aRight = Math.atan2(rightPt.py - cy, rightPt.px - cx);
+        ctx.arc(cx, cy, rDome, aLeft, aRight, false);
+        // Close bottom neatly along front half of horizon ellipse
+        const frontArc = hPts.filter((hp) => hp.depth >= -0.02).sort((a, b) => b.px - a.px);
+        for (const fp of frontArc) ctx.lineTo(fp.px, fp.py);
+        ctx.closePath();
         ctx.strokeStyle = isNv ? 'rgba(220, 38, 38, 0.24)' : (isLight ? 'rgba(51, 65, 85, 0.24)' : 'rgba(148, 163, 184, 0.24)');
         ctx.lineWidth = 1.1;
         ctx.fillStyle = sphereGrad;
         ctx.fill();
         ctx.stroke();
-        // Suppress unused warnings
-        void cosA; void sinA; void sinE; void cosE; void domeRim;
+        void cosE; void sinE;
       } else {
         ctx.arc(cx, cy, R * 1.005, 0, Math.PI * 2);
         ctx.fillStyle = sphereGrad;
@@ -723,30 +2046,9 @@
       }
     }
 
-    // 4e. Galactic Plane (b = 0°), Galactic Center (GC) & North Galactic Pole (NGP) (cached during camera orbit)
+    // 4e. Galactic Plane (b = 0°), Galactic Center (GC) & North Galactic Pole (NGP) (shared cache!)
     if (state.showGalactic) {
-      const gKey = `${stepsCircle}|${state.lstDeg.toFixed(4)}|${state.latDeg.toFixed(4)}|${state.usePrecession}|${state.jd.toFixed(4)}`;
-      if (gKey !== galCacheKey || !galCachePts) {
-        const pts = [];
-        for (let i = 0; i <= stepsCircle; i++) {
-          const l = (i / stepsCircle) * 360;
-          const eqJ = galacticToEqJ2000(l, 0);
-          const eq = state.usePrecession ? precessJ2000ToDate(eqJ.raDeg, eqJ.decDeg, state.jd) : eqJ;
-          const hv = eqToHorizVector(eq.raDeg, eq.decDeg, state.lstDeg, state.latDeg);
-          pts.push({ x: hv.x, y: hv.y, z: hv.z });
-        }
-        const gcEqJ = galacticToEqJ2000(0, 0);
-        const gcEq = state.usePrecession ? precessJ2000ToDate(gcEqJ.raDeg, gcEqJ.decDeg, state.jd) : gcEqJ;
-        const gcHv = eqToHorizVector(gcEq.raDeg, gcEq.decDeg, state.lstDeg, state.latDeg);
-
-        const ngpEq = state.usePrecession ? precessJ2000ToDate(NGP_RA_DEG, NGP_DEC_DEG, state.jd) : { raDeg: NGP_RA_DEG, decDeg: NGP_DEC_DEG };
-        const ngpHv = eqToHorizVector(ngpEq.raDeg, ngpEq.decDeg, state.lstDeg, state.latDeg);
-
-        galCacheKey = gKey;
-        galCachePts = pts;
-        galCacheGC = { x: gcHv.x, y: gcHv.y, z: gcHv.z };
-        galCacheNGP = { x: ngpHv.x, y: ngpHv.y, z: ngpHv.z };
-      }
+      ensureGalacticCache(stepsCircle);
 
       drawSampledCurve(ctx, galCachePts, cx, cy, R, '#c084fc', 'rgba(192, 132, 252, 0.28)', 1.7, [5, 4]);
 
@@ -974,22 +2276,65 @@
       }
     }
 
-    // 7. Observer Center & Cardinal Markers
+    // 7. Observer Center — exact origin dot + compact flat compass ring at (0, 0, 0)
+    // Every star vector, Alt, Az, and N-S/E-W/Z-Na intersection originates strictly at (0, 0, 0)!
     const pStar = project3D(star, cx, cy, R);
     if (!isInside) {
       const pOrigin = project3D({ x: 0, y: 0, z: 0 }, cx, cy, R);
+      const discR = clamp(R * 0.068, 10, 16);
+      const discFrac = discR / Math.max(1, R);
+      const cPts = [];
+      for (let i = 0; i <= 32; i++) {
+        const a = (i / 32) * Math.PI * 2;
+        cPts.push({ x: Math.cos(a) * discFrac, y: Math.sin(a) * discFrac, z: 0 });
+      }
+      ctx.beginPath();
+      cPts.forEach((pt, idx) => {
+        const pr = project3D(pt, cx, cy, R);
+        if (idx === 0) ctx.moveTo(pr.px, pr.py);
+        else ctx.lineTo(pr.px, pr.py);
+      });
+      ctx.closePath();
+      ctx.fillStyle = isNv ? 'rgba(127, 29, 29, 0.45)' : (isLight ? 'rgba(16, 185, 129, 0.18)' : 'rgba(6, 78, 59, 0.45)');
+      ctx.fill();
+      ctx.strokeStyle = isNv ? '#f87171' : (isLight ? '#059669' : '#34d399');
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      const dirs = [
+        { x: 1, y: 0, col: isNv ? '#fca5a5' : '#34d399' },
+        { x: -1, y: 0, col: isNv ? '#ef4444' : 'rgba(148, 163, 184, 0.7)' },
+        { x: 0, y: -1, col: isNv ? '#ef4444' : 'rgba(148, 163, 184, 0.7)' },
+        { x: 0, y: 1, col: isNv ? '#ef4444' : 'rgba(148, 163, 184, 0.7)' }
+      ];
+      dirs.forEach((d) => {
+        const p1 = project3D({ x: d.x * discFrac * 0.35, y: d.y * discFrac * 0.35, z: 0 }, cx, cy, R);
+        const p2 = project3D({ x: d.x * discFrac * 0.96, y: d.y * discFrac * 0.96, z: 0 }, cx, cy, R);
+        ctx.beginPath();
+        ctx.moveTo(p1.px, p1.py);
+        ctx.lineTo(p2.px, p2.py);
+        ctx.strokeStyle = d.col;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+      });
+
       if (!state.targetHidden && (!isDome || star.z >= 0)) {
         ctx.beginPath();
         ctx.moveTo(pOrigin.px, pOrigin.py);
         ctx.lineTo(pStar.px, pStar.py);
-        ctx.strokeStyle = state.altDeg >= 0 ? 'rgba(253, 224, 71, 0.8)' : 'rgba(248, 113, 113, 0.65)';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = state.altDeg >= 0 ? 'rgba(253, 224, 71, 0.80)' : 'rgba(248, 113, 113, 0.60)';
+        ctx.lineWidth = 1.65;
         ctx.stroke();
       }
+
+      // Centered reference dot right at (0, 0, 0)
       ctx.beginPath();
-      ctx.arc(pOrigin.px, pOrigin.py, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#e2e8f0';
+      ctx.arc(pOrigin.px, pOrigin.py, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = isNv ? '#fecaca' : '#34d399';
       ctx.fill();
+      ctx.strokeStyle = isNv ? '#7f1d1d' : (isLight ? '#064e3b' : '#022c22');
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
     }
 
     const s45 = Math.SQRT1_2;

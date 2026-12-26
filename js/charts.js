@@ -43,6 +43,60 @@
       (con.lines || []).forEach(([k1, k2]) => { constVertexKeys.add(k1); constVertexKeys.add(k2); });
     });
 
+    // One-time precomputed Hipparcos mag <= 6.0 Float32Array for 2D All-Sky Chart
+    const bvToRgbCss2D = (bv) => {
+      if (bv < -0.1) return '#bfd8ff';
+      if (bv < 0.15) return '#ddeaff';
+      if (bv < 0.40) return '#f2f6ff';
+      if (bv < 0.65) return '#fff7e8';
+      if (bv < 0.95) return '#ffe8c4';
+      if (bv < 1.30) return '#ffd29e';
+      return '#ffb47d';
+    };
+    const mag6Raw2D = root.SphericalStarsMag6;
+    let mag6Buf2D = null;
+    let mag6Colors2D = null;
+    if (mag6Raw2D && Array.isArray(mag6Raw2D.data) && mag6Raw2D.count > 0) {
+      const cnt = mag6Raw2D.count;
+      mag6Buf2D = new Float32Array(cnt * 5);
+      mag6Colors2D = new Array(cnt);
+      const d = mag6Raw2D.data;
+      for (let i = 0; i < cnt; i++) {
+        const raR = (d[i * 4] * 0.01) * DEG2RAD;
+        const decR = (d[i * 4 + 1] * 0.01) * DEG2RAD;
+        const cd = Math.cos(decR);
+        mag6Buf2D[i * 5] = cd * Math.cos(raR);
+        mag6Buf2D[i * 5 + 1] = cd * Math.sin(raR);
+        mag6Buf2D[i * 5 + 2] = Math.sin(decR);
+        mag6Buf2D[i * 5 + 3] = d[i * 4 + 2] * 0.01;
+        mag6Buf2D[i * 5 + 4] = d[i * 4 + 3] * 0.01;
+        mag6Colors2D[i] = bvToRgbCss2D(mag6Buf2D[i * 5 + 4]);
+      }
+    }
+
+    const buildEqToHorizMatrix2D = (lstDeg, latDeg, usePrec, jd) => {
+      const lstR = lstDeg * DEG2RAD;
+      const latR = latDeg * DEG2RAD;
+      const cL = Math.cos(lstR), sL = Math.sin(lstR);
+      const cP = Math.cos(latR), sP = Math.sin(latR);
+      const h00 = -sP * cL, h01 = -sP * sL, h02 = cP;
+      const h10 = sL,       h11 = -cL,      h12 = 0;
+      const h20 = cP * cL,  h21 = cP * sL,  h22 = sP;
+      if (!usePrec) return [h00, h01, h02, h10, h11, h12, h20, h21, h22];
+      const basis = (ra, dec) => {
+        const eq = precessJ2000ToDate(ra, dec, jd);
+        const r = eq.raDeg * DEG2RAD, dc = eq.decDeg * DEG2RAD;
+        const c = Math.cos(dc);
+        return [c * Math.cos(r), c * Math.sin(r), Math.sin(dc)];
+      };
+      const b0 = basis(0, 0), b1 = basis(90, 0), b2 = basis(0, 90);
+      return [
+        h00 * b0[0] + h01 * b0[1] + h02 * b0[2], h00 * b1[0] + h01 * b1[1] + h02 * b1[2], h00 * b2[0] + h01 * b2[1] + h02 * b2[2],
+        h10 * b0[0] + h11 * b0[1] + h12 * b0[2], h10 * b1[0] + h11 * b1[1] + h12 * b1[2], h10 * b2[0] + h11 * b2[1] + h12 * b2[2],
+        h20 * b0[0] + h21 * b0[1] + h22 * b0[2], h20 * b1[0] + h21 * b1[1] + h22 * b1[2], h20 * b2[0] + h21 * b2[1] + h22 * b2[2]
+      ];
+    };
+
   function getChartMode() {
     if (typeof document !== 'undefined' && document.documentElement) {
       if (document.documentElement.getAttribute('data-theme') === 'night-vision') return 'night-vision';
@@ -328,18 +382,66 @@
       });
     }
 
-    // 5. Plot All Stars Scaled by Visual Magnitude (Vmag) within chosen Mag Limit
+    // 5. Plot All ~5,044 Real Hipparcos Stars (sleek smaller radii so 2D chart stays airy & crisp!)
+    const sK = clamp(size / 680, 0.78, 1.15);
+    const starDotRadius2D = (mag) => {
+      if (mag <= 0.0) return clamp((2.75 - mag * 0.22) * sK, 2.3, 3.2);
+      if (mag <= 2.5) return clamp((2.35 - mag * 0.44) * sK, 1.15, 2.35);
+      if (mag <= 4.0) return clamp((1.15 - (mag - 2.5) * 0.24) * sK, 0.75, 1.15);
+      return clamp((0.72 - (mag - 4.0) * 0.16) * sK, 0.38, 0.72);
+    };
+
+    if (mag6Buf2D) {
+      const m = buildEqToHorizMatrix2D(state.lstDeg, state.latDeg, state.usePrecession, state.jd);
+      const cnt = mag6Colors2D.length;
+      const magLim = state.skyMagLimit;
+      ctx.save();
+      for (let i = 0; i < cnt; i++) {
+        const o = i * 5;
+        const mag = mag6Buf2D[o + 3];
+        if (mag > magLim) continue;
+        const ex = mag6Buf2D[o], ey = mag6Buf2D[o + 1], ez = mag6Buf2D[o + 2];
+        const zh = m[6] * ex + m[7] * ey + m[8] * ez;
+        if (zh < 0) continue;
+        const xh = m[0] * ex + m[1] * ey + m[2] * ez;
+        const yh = m[3] * ex + m[4] * ey + m[5] * ez;
+        // Stereographic radial projection from NWU (+X=N, +Y=W, +Z=Zenith)
+        // North = top (py -), East = LEFT (px -), West = RIGHT (px +)
+        const inv = R / (1 + zh);
+        const px = cx - yh * inv;
+        const py = cy - xh * inv;
+        const rDot = starDotRadius2D(mag);
+        const al = mag <= 2.5
+          ? (isWhite ? 0.96 : 0.95)
+          : (mag <= 4.0
+            ? (isWhite ? 0.84 : 0.82)
+            : clamp(isWhite ? (0.72 - (mag - 4.0) * 0.18) : (0.74 - (mag - 4.0) * 0.17), 0.34, 0.74));
+        ctx.globalAlpha = al;
+        ctx.fillStyle = isWhite ? '#111827' : mag6Colors2D[i];
+        if (rDot < 0.85) {
+          ctx.fillRect(px - rDot, py - rDot, rDot * 2, rDot * 2);
+        } else {
+          ctx.beginPath();
+          ctx.arc(px, py, rDot, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
     const visibleStars = Object.keys(projectedStars)
       .map((k) => projectedStars[k])
       .filter((s) => s.altDeg >= 0 && s.mag <= state.skyMagLimit)
       .sort((a, b) => a.mag - b.mag);
 
     visibleStars.forEach((s) => {
-      const rDot = clamp(4.2 - s.mag * 0.72, 1.05, 5.0);
-      ctx.beginPath();
-      ctx.arc(s.px, s.py, rDot, 0, Math.PI * 2);
-      ctx.fillStyle = isWhite ? '#09090b' : '#f4f4f5';
-      ctx.fill();
+      if (!mag6Buf2D) {
+        const rDot = starDotRadius2D(s.mag);
+        ctx.beginPath();
+        ctx.arc(s.px, s.py, rDot, 0, Math.PI * 2);
+        ctx.fillStyle = isWhite ? '#09090b' : '#f4f4f5';
+        ctx.fill();
+      }
       last2DHitItems.push({ kind: 'skystar', key: s.key, px: s.px, py: s.py, azDeg: s.azDeg, altDeg: s.altDeg });
     });
 
@@ -368,14 +470,14 @@
         const p = projAllSky(pl.azDeg, pl.altDeg);
         last2DHitItems.push({ kind: 'preset', id: pl.id, label: `${pl.sym} ${pl.name}`, px: p.px, py: p.py, azDeg: pl.azDeg, altDeg: pl.altDeg });
         ctx.beginPath();
-        ctx.arc(p.px, p.py, 4.2, 0, Math.PI * 2);
+        ctx.arc(p.px, p.py, 3.3, 0, Math.PI * 2);
         ctx.fillStyle = isWhite ? '#ffffff' : pl.color;
         ctx.fill();
         ctx.strokeStyle = isWhite ? '#09090b' : '#09090b';
-        ctx.lineWidth = isWhite ? 1.6 : 1.1;
+        ctx.lineWidth = isWhite ? 1.4 : 1.0;
         ctx.stroke();
         if (state.skyShowStarNames) {
-          drawCleanSkyText(`${pl.sym} ${pl.shortName}`, p.px + 6.5, p.py, isWhite ? '#9a3412' : pl.color, '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
+          drawCleanSkyText(`${pl.sym} ${pl.shortName}`, p.px + 5.5, p.py, isWhite ? '#9a3412' : pl.color, '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
         }
       });
 
@@ -383,14 +485,14 @@
         const pm = projAllSky(state.moonAzDeg, state.moonAltDeg);
         last2DHitItems.push({ kind: 'preset', id: 'moon', label: `ดวงจันทร์ (${(state.moonIllumFrac * 100).toFixed(0)}%)`, px: pm.px, py: pm.py, azDeg: state.moonAzDeg, altDeg: state.moonAltDeg });
         ctx.beginPath();
-        ctx.arc(pm.px, pm.py, 6.8, 0, Math.PI * 2);
+        ctx.arc(pm.px, pm.py, 5.4, 0, Math.PI * 2);
         ctx.fillStyle = isWhite ? '#d4d4d8' : '#e4e4e7';
         ctx.fill();
         ctx.strokeStyle = isWhite ? '#18181b' : '#a78bfa';
-        ctx.lineWidth = 1.25;
+        ctx.lineWidth = 1.15;
         ctx.stroke();
         if (state.skyShowStarNames) {
-          drawCleanSkyText(`Moon ${(state.moonIllumFrac * 100).toFixed(0)}%`, pm.px + 9.5, pm.py, isWhite ? '#3f3f46' : '#ddd6fe', '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
+          drawCleanSkyText(`Moon ${(state.moonIllumFrac * 100).toFixed(0)}%`, pm.px + 8.0, pm.py, isWhite ? '#3f3f46' : '#ddd6fe', '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
         }
       }
 
@@ -398,14 +500,14 @@
         const ps = projAllSky(state.sunAzDeg, state.sunAltDeg);
         last2DHitItems.push({ kind: 'preset', id: 'sun', label: 'ดวงอาทิตย์ (Sun)', px: ps.px, py: ps.py, azDeg: state.sunAzDeg, altDeg: state.sunAltDeg });
         ctx.beginPath();
-        ctx.arc(ps.px, ps.py, 7.2, 0, Math.PI * 2);
+        ctx.arc(ps.px, ps.py, 5.8, 0, Math.PI * 2);
         ctx.fillStyle = '#fde047';
         ctx.fill();
         ctx.strokeStyle = isWhite ? '#b45309' : '#f97316';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.4;
         ctx.stroke();
         if (state.skyShowStarNames) {
-          drawCleanSkyText('Sun', ps.px + 9.5, ps.py, isWhite ? '#b45309' : '#fdba74', '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
+          drawCleanSkyText('Sun', ps.px + 8.0, ps.py, isWhite ? '#b45309' : '#fdba74', '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
         }
       }
     }
@@ -414,7 +516,7 @@
     if (state.skyShowStarNames) {
       visibleStars.forEach((s) => {
         if (!s.name) return;
-        const rDot = clamp(4.2 - s.mag * 0.72, 1.05, 5.0);
+        const rDot = starDotRadius2D(s.mag);
         drawCleanSkyText(
           s.name,
           s.px + rDot + 3.5,

@@ -12,6 +12,10 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { getGeoData, bakePhysicalEarthTextures } from './cartography-engine.js?v=10';
+import {
+  getSharedWebGLRenderer as getCoreWebGLRenderer,
+  setSharedRendererSize as setCoreRendererSize
+} from './diorama-core.js?v=10';
 
 const DEG2RAD = Math.PI / 180;
 
@@ -309,26 +313,21 @@ const ATMO_FRAG = /* glsl */ `
 let engine = null;
 
 export function getSharedWebGLRenderer() {
-  return initEngine()?.renderer || null;
+  return getCoreWebGLRenderer();
 }
 
 export function setSharedRendererSize(w, h, dpr) {
-  const eng = initEngine();
-  if (!eng) return null;
+  const renderer = getCoreWebGLRenderer();
+  if (!renderer) return null;
   const tw = Math.max(64, Math.round(w));
   const th = Math.max(64, Math.round(h));
   const tdpr = Math.max(1, Math.min(2, dpr || 1));
-  if (eng.w !== tw || eng.h !== th || eng.dpr !== tdpr) {
-    eng.renderer.setPixelRatio(tdpr);
-    eng.renderer.setSize(tw, th, false);
-    eng.w = tw;
-    eng.h = th;
-    eng.dpr = tdpr;
-  }
-  eng.renderer.setScissorTest(false);
-  eng.renderer.setViewport(0, 0, tw, th);
-  eng.renderer.setClearColor(0x000000, 0);
-  return eng.renderer;
+  setCoreRendererSize(tw, th, tdpr);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, tw, th);
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.NoToneMapping;
+  return renderer;
 }
 
 function createLatRing(latDeg, r, color, opacity = 0.55, segments = 96) {
@@ -346,19 +345,8 @@ function initEngine() {
   if (engine) return engine;
   if (typeof document === 'undefined') return null;
 
-  let renderer;
-  try {
-    const glCanvas = document.createElement('canvas');
-    renderer = new THREE.WebGLRenderer({
-      canvas: glCanvas,
-      antialias: true,
-      alpha: true,
-      preserveDrawingBuffer: true,
-      powerPreference: 'high-performance'
-    });
-  } catch {
-    return null;
-  }
+  const renderer = getCoreWebGLRenderer();
+  if (!renderer) return null;
 
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;

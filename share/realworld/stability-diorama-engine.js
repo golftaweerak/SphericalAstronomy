@@ -10,413 +10,16 @@
  */
 
 import * as THREE from '../vendor/three.module.min.js';
-import { getSharedWebGLRenderer, setSharedRendererSize } from './globe-engine.js?v=10';
-
-const DEG2RAD = Math.PI / 180;
-
-function clamp(v, lo, hi) {
-  return Math.max(lo, Math.min(hi, v));
-}
-
-function lerp(a, b, t) {
-  return a + (b - a) * clamp(t, 0, 1);
-}
-
-function smoothstep(e0, e1, x) {
-  const t = clamp((x - e0) / (e1 - e0 || 1e-6), 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
-function lerpColorHex(c1, c2, t, out = new THREE.Color()) {
-  const k = clamp(t, 0, 1);
-  out.setRGB(
-    lerp(c1[0], c2[0], k) / 255,
-    lerp(c1[1], c2[1], k) / 255,
-    lerp(c1[2], c2[2], k) / 255
-  );
-  return out;
-}
-
-// =========================================================================
-// DETERMINISTIC 2D VALUE NOISE, FBM & RIDGED FBM
-// =========================================================================
-function hash2(ix, iy) {
-  const s = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
-  return s - Math.floor(s);
-}
-
-function noise2D(x, y) {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const fx = x - ix;
-  const fy = y - iy;
-  const u = fx * fx * (3 - 2 * fx);
-  const v = fy * fy * (3 - 2 * fy);
-  const a = hash2(ix, iy);
-  const b = hash2(ix + 1, iy);
-  const c = hash2(ix, iy + 1);
-  const d = hash2(ix + 1, iy + 1);
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
-
-function fbm2D(x, y, octaves = 5) {
-  let val = 0;
-  let amp = 0.5;
-  let freq = 1.0;
-  let norm = 0;
-  for (let i = 0; i < octaves; i += 1) {
-    val += amp * noise2D(x * freq, y * freq);
-    norm += amp;
-    freq *= 2.06;
-    amp *= 0.5;
-  }
-  return val / norm;
-}
-
-function ridgeFbm2D(x, y, octaves = 5) {
-  let val = 0;
-  let amp = 0.52;
-  let freq = 1.0;
-  let norm = 0;
-  for (let i = 0; i < octaves; i += 1) {
-    const n = 1.0 - Math.abs(noise2D(x * freq, y * freq) * 2.0 - 1.0);
-    val += amp * (n * n);
-    norm += amp;
-    freq *= 2.12;
-    amp *= 0.5;
-  }
-  return val / norm;
-}
-
-// =========================================================================
-// CACHED PROCEDURAL TEXTURES
-// =========================================================================
-const texCache = {
-  cloudPuff: null,
-  foliagePuff: null,
-  glowDot: null,
-  waterRipple: null
-};
-
-function getCloudPuffTexture() {
-  if (texCache.cloudPuff) return texCache.cloudPuff;
-  const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(size, size);
-  const d = img.data;
-  const half = size * 0.5;
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const dx = (x - half) / half;
-      const dy = (y - half) / half;
-      const r = Math.hypot(dx, dy);
-      if (r >= 1.0) continue;
-      const n = fbm2D(dx * 2.5 + 3.2, dy * 2.5 + 6.4, 4);
-      const edge = 1.0 - smoothstep(0.26, 0.98, r + (0.46 - n) * 0.36);
-      const shade = clamp(0.84 + (n - 0.5) * 0.28 - dy * 0.16, 0.52, 1.0);
-      const idx = (y * size + x) * 4;
-      d[idx] = Math.round(255 * shade);
-      d[idx + 1] = Math.round(255 * shade);
-      d[idx + 2] = Math.round(255 * clamp(shade + 0.04, 0, 1));
-      d[idx + 3] = Math.round(clamp(edge * 0.86, 0, 1) * 255);
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  texCache.cloudPuff = tex;
-  return tex;
-}
-
-function getFoliagePuffTexture() {
-  if (texCache.foliagePuff) return texCache.foliagePuff;
-  const size = 96;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(size, size);
-  const d = img.data;
-  const half = size * 0.5;
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const dx = (x - half) / half;
-      const dy = (y - half) / half;
-      const r = Math.hypot(dx, dy);
-      if (r >= 1.0) continue;
-      const n = fbm2D(dx * 3.4 + 1.8, dy * 3.4 + 5.2, 4);
-      const edge = 1.0 - smoothstep(0.30, 0.96, r + (0.48 - n) * 0.42);
-      const light = clamp(0.68 + (n - 0.5) * 0.42 - dy * 0.24, 0.35, 1.0);
-      const idx = (y * size + x) * 4;
-      d[idx] = Math.round(42 * light + 12);
-      d[idx + 1] = Math.round(148 * light + 22);
-      d[idx + 2] = Math.round(78 * light + 10);
-      d[idx + 3] = Math.round(clamp(edge * 0.92, 0, 1) * 255);
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  texCache.foliagePuff = tex;
-  return tex;
-}
-
-function getGlowDotTexture() {
-  if (texCache.glowDot) return texCache.glowDot;
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const g = ctx.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
-  g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
-  g.addColorStop(0.35, 'rgba(255,255,255,0.72)');
-  g.addColorStop(0.75, 'rgba(255,255,255,0.16)');
-  g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  texCache.glowDot = tex;
-  return tex;
-}
-
-function getWaterRippleTexture() {
-  if (texCache.waterRipple) return texCache.waterRipple;
-  const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(size, size);
-  const d = img.data;
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const u = (x / size) * Math.PI * 2;
-      const v = (y / size) * Math.PI * 2;
-      const w1 = Math.sin(u * 3 + Math.cos(v * 2) * 0.8) * 0.5 + 0.5;
-      const w2 = Math.cos(v * 5 - Math.sin(u * 2) * 0.9) * 0.5 + 0.5;
-      const w3 = fbm2D((x / size) * 6 + 1.3, (y / size) * 6 + 2.7, 3);
-      const lum = Math.round(clamp(w1 * 0.35 + w2 * 0.35 + w3 * 0.3, 0, 1) * 255);
-      const idx = (y * size + x) * 4;
-      d[idx] = lum;
-      d[idx + 1] = lum;
-      d[idx + 2] = lum;
-      d[idx + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3.0, 1.8);
-  tex.needsUpdate = true;
-  texCache.waterRipple = tex;
-  return tex;
-}
-
-// =========================================================================
-// SHARED GEOMETRY HELPERS
-// =========================================================================
-let sharedDartGeo = null;
-function getDartTipGeometry() {
-  if (sharedDartGeo) return sharedDartGeo;
-  const positions = new Float32Array([
-     0.0,  1.0,  0.0,    0.42, -0.36,  0.0,    0.0, -0.14,  0.22,
-     0.0,  1.0,  0.0,    0.0, -0.14,  0.22,   -0.42, -0.36,  0.0,
-     0.0,  1.0,  0.0,    0.0, -0.14, -0.22,    0.42, -0.36,  0.0,
-     0.0,  1.0,  0.0,   -0.42, -0.36,  0.0,    0.0, -0.14, -0.22
-  ]);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.computeVertexNormals();
-  sharedDartGeo = geo;
-  return geo;
-}
-
-const _up = new THREE.Vector3(0, 1, 0);
-const _quat = new THREE.Quaternion();
-
-function createFlowRibbon(colorHex, radius = 0.018, opacity = 0.78) {
-  const mat = new THREE.MeshBasicMaterial({
-    color: colorHex,
-    transparent: true,
-    opacity,
-    depthWrite: false
-  });
-  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
-  const tipMat = new THREE.MeshStandardMaterial({
-    color: colorHex,
-    emissive: colorHex,
-    emissiveIntensity: 0.48,
-    roughness: 0.25,
-    transparent: true,
-    opacity: Math.min(0.96, opacity + 0.18)
-  });
-  const tip = new THREE.Mesh(getDartTipGeometry(), tipMat);
-  const group = new THREE.Group();
-  group.add(mesh, tip);
-  group.userData = { mesh, tip, mat, tipMat, radius, curve: null };
-  return group;
-}
-
-function updateFlowRibbon(ribbon, points, colorHex = null, headScale = 0.14, segs = 30) {
-  if (!points || points.length < 2) {
-    ribbon.visible = false;
-    return null;
-  }
-  ribbon.visible = true;
-  const { mesh, tip, mat, tipMat, radius } = ribbon.userData;
-  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
-  mesh.geometry?.dispose?.();
-  mesh.geometry = new THREE.TubeGeometry(curve, segs, radius, 8, false);
-  const endPt = curve.getPoint(0.94);
-  const tan = curve.getTangent(0.94).normalize();
-  tip.position.copy(endPt);
-  _quat.setFromUnitVectors(_up, tan);
-  tip.quaternion.copy(_quat);
-  tip.scale.setScalar(headScale);
-  if (colorHex !== null) {
-    mat.color.setHex(colorHex);
-    tipMat.color.setHex(colorHex);
-    tipMat.emissive.setHex(colorHex);
-  }
-  ribbon.userData.curve = curve;
-  return curve;
-}
-
-function buildHeightmapDiorama(x0, x1, z0, z1, segX, segZ, heightFn, bedY, colorFn) {
-  const group = new THREE.Group();
-  const nx = segX + 1;
-  const nz = segZ + 1;
-  const heights = new Float32Array(nx * nz);
-  const posArr = new Float32Array(nx * nz * 3);
-  const colArr = new Float32Array(nx * nz * 3);
-  const indices = [];
-
-  for (let iz = 0; iz < nz; iz += 1) {
-    const z = lerp(z0, z1, iz / segZ);
-    for (let ix = 0; ix < nx; ix += 1) {
-      const x = lerp(x0, x1, ix / segX);
-      const y = heightFn(x, z);
-      const idx = iz * nx + ix;
-      heights[idx] = y;
-      posArr[idx * 3] = x;
-      posArr[idx * 3 + 1] = y;
-      posArr[idx * 3 + 2] = z;
-    }
-  }
-  for (let iz = 0; iz < segZ; iz += 1) {
-    for (let ix = 0; ix < segX; ix += 1) {
-      const a = iz * nx + ix;
-      const b = a + 1;
-      const c = a + nx;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
-  }
-
-  const topGeo = new THREE.BufferGeometry();
-  topGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-  topGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
-  topGeo.setIndex(indices);
-  topGeo.computeVertexNormals();
-
-  const normAttr = topGeo.attributes.normal;
-  const cTmp = new THREE.Color();
-  for (let i = 0; i < nx * nz; i += 1) {
-    const slope = clamp(1.0 - normAttr.getY(i), 0, 1);
-    colorFn(posArr[i * 3], heights[i], posArr[i * 3 + 2], slope, cTmp);
-    colArr[i * 3] = cTmp.r;
-    colArr[i * 3 + 1] = cTmp.g;
-    colArr[i * 3 + 2] = cTmp.b;
-  }
-  topGeo.attributes.color.needsUpdate = true;
-  group.add(new THREE.Mesh(topGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.03 })));
-
-  // Closed geological strata cutaway skirts down to bedY
-  const skirtPos = [];
-  const skirtCol = [];
-  const pushQuad = (ax, ay, az, bx, by, bz) => {
-    const pushV = (vx, vy, vz, isTop) => {
-      skirtPos.push(vx, vy, vz);
-      const t = clamp((vy - bedY) / 1.4, 0, 1);
-      const strata = Math.sin(vy * 14.0 + vx * 0.7) * 0.025;
-      skirtCol.push(
-        clamp((isTop ? 0.30 : 0.13) + t * 0.16 + strata, 0.08, 0.56),
-        clamp((isTop ? 0.31 : 0.15) + t * 0.13 + strata, 0.09, 0.52),
-        clamp((isTop ? 0.34 : 0.20) + t * 0.11 + strata, 0.12, 0.55)
-      );
-    };
-    pushV(ax, ay, az, true); pushV(ax, bedY, az, false); pushV(bx, by, bz, true);
-    pushV(bx, by, bz, true); pushV(ax, bedY, az, false); pushV(bx, bedY, bz, false);
-  };
-  for (let ix = 0; ix < segX; ix += 1) {
-    const a = segZ * nx + ix; const b = a + 1;
-    pushQuad(posArr[a * 3], heights[a], posArr[a * 3 + 2], posArr[b * 3], heights[b], posArr[b * 3 + 2]);
-  }
-  for (let ix = segX - 1; ix >= 0; ix -= 1) {
-    const a = ix + 1; const b = ix;
-    pushQuad(posArr[a * 3], heights[a], posArr[a * 3 + 2], posArr[b * 3], heights[b], posArr[b * 3 + 2]);
-  }
-  for (let iz = segZ - 1; iz >= 0; iz -= 1) {
-    const a = (iz + 1) * nx + segX; const b = iz * nx + segX;
-    pushQuad(posArr[a * 3], heights[a], posArr[a * 3 + 2], posArr[b * 3], heights[b], posArr[b * 3 + 2]);
-  }
-  for (let iz = 0; iz < segZ; iz += 1) {
-    const a = iz * nx; const b = (iz + 1) * nx;
-    pushQuad(posArr[a * 3], heights[a], posArr[a * 3 + 2], posArr[b * 3], heights[b], posArr[b * 3 + 2]);
-  }
-  const skirtGeo = new THREE.BufferGeometry();
-  skirtGeo.setAttribute('position', new THREE.Float32BufferAttribute(skirtPos, 3));
-  skirtGeo.setAttribute('color', new THREE.Float32BufferAttribute(skirtCol, 3));
-  skirtGeo.computeVertexNormals();
-  group.add(new THREE.Mesh(skirtGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })));
-
-  const botGeo = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
-  botGeo.rotateX(Math.PI * 0.5);
-  const botMesh = new THREE.Mesh(botGeo, new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.96, side: THREE.DoubleSide }));
-  botMesh.position.set((x0 + x1) * 0.5, bedY, (z0 + z1) * 0.5);
-  group.add(botMesh);
-
-  return { group, topGeo, heights, posArr, nx, nz };
-}
-
-function createLayeredPuffBank(count, spreadFn) {
-  const group = new THREE.Group();
-  const tex = getCloudPuffTexture();
-  const sprites = [];
-  for (let i = 0; i < count; i += 1) {
-    const spec = spreadFn(i, count);
-    const mat = new THREE.SpriteMaterial({
-      map: tex,
-      color: spec.col,
-      transparent: true,
-      opacity: spec.op,
-      depthWrite: false
-    });
-    const sp = new THREE.Sprite(mat);
-    sp.position.set(spec.x, spec.y, spec.z);
-    sp.scale.set(spec.sx, spec.sy, 1);
-    group.add(sp);
-    sprites.push(sp);
-  }
-  return { group, sprites };
-}
-
-function projectWorldPt(x, y, z, camera, rect, tmp = new THREE.Vector3()) {
-  tmp.set(x, y, z).project(camera);
-  return {
-    sx: rect.x + (tmp.x * 0.5 + 0.5) * rect.w,
-    sy: rect.y + (-tmp.y * 0.5 + 0.5) * rect.h,
-    visible: tmp.z >= -1 && tmp.z <= 1
-  };
-}
+import {
+  DEG2RAD, clamp, lerp, smoothstep, lerpColorHex,
+  fbm2D, ridgeFbm2D,
+  getCloudPuffTexture, getFoliagePuffTexture, getGlowDotTexture, getWaterRippleTexture,
+  createFlowRibbon, updateFlowRibbon,
+  buildHeightmapDiorama, createLayeredPuffBank, projectWorldPt,
+  getSharedWebGLRenderer, setSharedRendererSize,
+  createCloudShadowPatch, updateCloudShadowPatch,
+  applyTimeOfDayAtmosphere, drawTimeOfDaySky2D
+} from './diorama-core.js?v=10';
 
 // =========================================================================
 // 1. LOCAL WIND 3D DIORAMAS (atmospheric-circulation 2A: coast & valley)
@@ -571,10 +174,12 @@ function initCoastScene() {
     };
   });
   scene.add(cloudBank.group);
+  const cloudShadow = createCloudShadowPatch({ x0: -3.05, x1: 3.05, z0: -1.2, z1: 1.2 }, 16, 10);
+  scene.add(cloudShadow);
 
   coastState = {
-    scene, camera, sun, hemi, topGeo, topMat, rippleTex, smokeSprites, fireX, fireY, fireZ,
-    ribBot, ribUp, ribTop, ribDown, flowGeo, flowN, cloudBank, seaY
+    scene, camera, sun, hemi, rim, topGeo, topMat, rippleTex, smokeSprites, fireX, fireY, fireZ,
+    ribBot, ribUp, ribTop, ribDown, flowGeo, flowN, cloudBank, cloudShadow, seaY
   };
   return coastState;
 }
@@ -676,9 +281,12 @@ function initValleyScene() {
     };
   });
   scene.add(fogBank.group);
+  const leftShadow = createCloudShadowPatch({ x0: -3.15, x1: 3.15, z0: -1.3, z1: 1.3 }, 14, 10);
+  const rightShadow = createCloudShadowPatch({ x0: -3.15, x1: 3.15, z0: -1.3, z1: 1.3 }, 14, 10);
+  scene.add(leftShadow, rightShadow);
 
   valleyState = {
-    scene, camera, sun, hemi, ribL, ribR, ribMid, flowGeo, flowN, leftCloud, rightCloud, fogBank
+    scene, camera, sun, hemi, rim, ribL, ribR, ribMid, flowGeo, flowN, leftCloud, rightCloud, fogBank, leftShadow, rightShadow
   };
   return valleyState;
 }
@@ -713,9 +321,10 @@ export function renderLocalWindDiorama3D(ctx, rect, info, cameraOpts = {}, timeS
 
     const isDay = info.valleyTimeOfDay === 'day' || info.surfaceFlowDir > 0;
     const isNight = info.valleyTimeOfDay === 'night' || info.surfaceFlowDir < 0;
-    s.sun.intensity = isDay ? 1.62 : (isNight ? 0.36 : 0.90);
-    s.sun.color.setHex(isDay ? 0xfff7ed : (isNight ? 0x93c5fd : 0xfdba74));
-    s.hemi.intensity = isDay ? 1.08 : 0.56;
+    const localHour = Number.isFinite(info.localHour) ? info.localHour : (isDay ? 13.5 : (isNight ? 23.0 : 18.0));
+    const isDark = opts.isDark !== false;
+    const atmo = applyTimeOfDayAtmosphere({ hemi: s.hemi, sun: s.sun, rim: s.rim }, localHour, isDark);
+    if (opts.drawSky !== false) drawTimeOfDaySky2D(ctx, rect, localHour, isDark);
 
     const curves = [];
     if (isDay) {
@@ -764,6 +373,24 @@ export function renderLocalWindDiorama3D(ctx, rect, info, cameraOpts = {}, timeS
     const fogOp = clamp(info.fogIntensity ?? (isNight ? 0.78 : 0), 0, 1);
     s.fogBank.group.visible = fogOp > 0.05;
     for (const sp of s.fogBank.sprites) sp.material.opacity = fogOp * 0.44;
+    updateCloudShadowPatch(s.leftShadow, {
+      cloudPos: [-2.05, 1.62, 0],
+      sunDir: atmo.sunDir,
+      radiusX: 0.95,
+      radiusZ: 0.65,
+      opacity: cloudOp * 0.34 * atmo.shadowFactor,
+      heightFn: valleyHeightFn,
+      waterY: -0.25
+    });
+    updateCloudShadowPatch(s.rightShadow, {
+      cloudPos: [2.05, 1.62, 0],
+      sunDir: atmo.sunDir,
+      radiusX: 0.95,
+      radiusZ: 0.65,
+      opacity: cloudOp * 0.34 * atmo.shadowFactor,
+      heightFn: valleyHeightFn,
+      waterY: -0.25
+    });
 
     renderer.render(s.scene, s.camera);
     ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
@@ -798,9 +425,10 @@ export function renderLocalWindDiorama3D(ctx, rect, info, cameraOpts = {}, timeS
 
   const isDay = info.surfaceFlowDir < 0;
   const isNight = info.surfaceFlowDir > 0;
-  s.sun.intensity = isDay ? 1.62 : (isNight ? 0.36 : 0.92);
-  s.sun.color.setHex(isDay ? 0xfff7ed : (isNight ? 0x93c5fd : 0xfdba74));
-  s.hemi.intensity = isDay ? 1.08 : 0.56;
+  const localHour = Number.isFinite(info.localHour) ? info.localHour : (isDay ? 14.0 : (isNight ? 23.0 : 18.0));
+  const isDark = opts.isDark !== false;
+  const atmo = applyTimeOfDayAtmosphere({ hemi: s.hemi, sun: s.sun, rim: s.rim }, localHour, isDark);
+  if (opts.drawSky !== false) drawTimeOfDaySky2D(ctx, rect, localHour, isDark);
   s.rippleTex.offset.set(timeSec * (isDay ? -0.05 : 0.04), timeSec * 0.02);
 
   // Campfire smoke bending with surfaceFlowDir (-1 = landward sea breeze, +1 = seaward land breeze)
@@ -859,6 +487,15 @@ export function renderLocalWindDiorama3D(ctx, rect, info, cameraOpts = {}, timeS
   }
   s.flowGeo.attributes.position.needsUpdate = true;
   s.flowGeo.attributes.color.needsUpdate = true;
+  updateCloudShadowPatch(s.cloudShadow, {
+    cloudPos: [isDay ? -1.62 : 1.70, 1.42, 0],
+    sunDir: atmo.sunDir,
+    radiusX: 1.05,
+    radiusZ: 0.72,
+    opacity: s.cloudBank.group.visible ? (0.34 * atmo.shadowFactor) : 0,
+    heightFn: coastHeightFn,
+    waterY: s.seaY
+  });
 
   renderer.render(s.scene, s.camera);
   ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
@@ -1206,10 +843,12 @@ function initInversionScene() {
   if (invState3D) return invState3D;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1.5, 0.1, 45);
-  scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.96));
+  const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.96);
   const sun = new THREE.DirectionalLight(0xfff7ed, 1.45);
   sun.position.set(-4.0, 6.8, 5.2);
-  scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x38bdf8, 0.38);
+  rim.position.set(4.5, 2.5, -4.5);
+  scene.add(hemi, sun, rim);
 
   const terrain = buildHeightmapDiorama(-3.1, 3.1, -1.35, 1.35, 92, 56, basinHeightFn, -0.96, (_x, y, _z, slope, out) => {
     if (y > 0.28 || slope > 0.40) lerpColorHex([82, 102, 96], [126, 138, 144], clamp(y, 0, 1), out);
@@ -1290,7 +929,7 @@ function initInversionScene() {
   const ventB = createFlowRibbon(0x34d399, 0.018, 0.80);
   scene.add(ventA, ventB);
 
-  invState3D = { scene, camera, sun, lidPlane, lidMat, lidBorder, pmGeo, pmMat, pmN, smogBank, ventA, ventB };
+  invState3D = { scene, camera, hemi, sun, rim, lidPlane, lidMat, lidBorder, pmGeo, pmMat, pmN, smogBank, ventA, ventB };
   return invState3D;
 }
 
@@ -1326,7 +965,9 @@ export function renderInversionBasinDiorama3D(ctx, rect, inv, cameraOpts = {}, t
   s.lidPlane.visible = isTrapped || inv.mixingHeightM < 1200;
   s.lidBorder.visible = s.lidPlane.visible;
   s.lidMat.opacity = isTrapped ? 0.28 : 0.10;
-  s.sun.intensity = inv.hourOfDay >= 7 && inv.hourOfDay <= 17.5 ? 1.55 : 0.50;
+  const invHour = Number.isFinite(inv.hourOfDay) ? inv.hourOfDay : 7.0;
+  applyTimeOfDayAtmosphere({ hemi: s.hemi, sun: s.sun, rim: s.rim }, invHour, opts.isDark !== false);
+  if (opts.drawSky !== false) drawTimeOfDaySky2D(ctx, rect, invHour, opts.isDark !== false);
 
   const hazeFrac = clamp(inv.pm25UgM3 / 150, 0.10, 1.0);
   const pmColor = inv.pm25UgM3 > 75 ? 0xef4444 : (inv.pm25UgM3 > 37.5 ? 0xf97316 : 0x34d399);
@@ -1508,8 +1149,10 @@ function initThunderstormScene() {
   strikeGlow.scale.set(0.55, 0.36, 1);
   scene.add(strikeGlow);
 
+  const cloudShadow = createCloudShadowPatch({ x0: -3.1, x1: 3.1, z0: -1.3, z1: 1.3 }, 18, 12);
+  scene.add(cloudShadow);
   tsState3D = {
-    scene, camera, sun, cloudBank, updraftRib, downdraftRib, gustLeftRib, gustRightRib,
+    scene, camera, sun, cloudBank, cloudShadow, updraftRib, downdraftRib, gustLeftRib, gustRightRib,
     flowGeo, flowN, rainVeil, veilMat, rainGeo, rainN, rainLines, boltLines, boltMat, strikeGlow
   };
   return tsState3D;
@@ -1600,6 +1243,14 @@ export function renderThunderstormDiorama3D(ctx, rect, storm, _lightning, camera
   }
 
   s.sun.intensity = isMature ? 1.18 : 1.48;
+  updateCloudShadowPatch(s.cloudShadow, {
+    cloudPos: [isDiss ? 0.12 : -0.10, 0.90, 0],
+    sunDir: [-4.2, 6.8, 5.2],
+    radiusX: isCumulus ? 0.95 : (isMature ? 1.85 : 1.45),
+    radiusZ: isCumulus ? 0.65 : 1.0,
+    opacity: isCumulus ? 0.24 : (isMature ? 0.44 : 0.20),
+    heightFn: stormTerrainFn
+  });
 
   // Ribbons
   if (isCumulus) {
@@ -1923,8 +1574,599 @@ export function renderTornadoDiorama3D(ctx, rect, tornado, cameraOpts = {}, time
   };
 }
 
+// =========================================================================
+// 6. 3D ATMOSPHERIC CLOUD ATLAS DIORAMA (10 WMO Genera + 4 Lifting + 3 Fog)
+//    Strictly ZERO Cone / Cylinder / Sphere / Lollipop primitives!
+// =========================================================================
+let caState3D = null;
+let cirrusTexCache = null;
+let halo22TexCache = null;
+let frostedSunTexCache = null;
+
+function getCirrusStreakTexture() {
+  if (cirrusTexCache) return cirrusTexCache;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 256, 128);
+  // Anisotropic wispy mare's-tail ice crystal filaments
+  for (let i = 0; i < 11; i += 1) {
+    const sy = 26 + i * 7.2 + Math.sin(i * 1.7) * 4;
+    const len = 155 + (i % 4) * 22;
+    const grad = g.createLinearGradient(16, sy, 16 + len, sy - 18);
+    grad.addColorStop(0.0, 'rgba(241,245,249,0.0)');
+    grad.addColorStop(0.22, 'rgba(241,245,249,0.58)');
+    grad.addColorStop(0.68, 'rgba(226,232,240,0.42)');
+    grad.addColorStop(1.0, 'rgba(226,232,240,0.0)');
+    g.strokeStyle = grad;
+    g.lineWidth = 2.0 + (i % 3) * 1.2;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(16 + (i % 3) * 8, sy + 12);
+    g.bezierCurveTo(84, sy + 4, 152, sy - 10, 16 + len, sy - 22 - (i % 2) * 8);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  cirrusTexCache = tex;
+  return tex;
+}
+
+function getHalo22Texture() {
+  if (halo22TexCache) return halo22TexCache;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const cx = 128;
+  const cy = 128;
+  // Soft inner sunlit veil + luminous 22 deg optical dispersion ring (warm red inner -> ice-blue outer)
+  const core = g.createRadialGradient(cx, cy, 0, cx, cy, 126);
+  core.addColorStop(0.0, 'rgba(255,252,235,0.96)');
+  core.addColorStop(0.09, 'rgba(254,240,138,0.68)');
+  core.addColorStop(0.22, 'rgba(226,232,240,0.14)');
+  core.addColorStop(0.56, 'rgba(148,163,184,0.04)');
+  core.addColorStop(0.68, 'rgba(248,113,113,0.18)');
+  core.addColorStop(0.72, 'rgba(253,224,71,0.52)');
+  core.addColorStop(0.76, 'rgba(240,249,255,0.66)');
+  core.addColorStop(0.81, 'rgba(125,211,252,0.28)');
+  core.addColorStop(0.90, 'rgba(186,230,253,0.06)');
+  core.addColorStop(1.0, 'rgba(186,230,253,0.0)');
+  g.fillStyle = core;
+  g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  halo22TexCache = tex;
+  return tex;
+}
+
+function getFrostedSunTexture() {
+  if (frostedSunTexCache) return frostedSunTexCache;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  const rad = g.createRadialGradient(64, 64, 2, 64, 64, 58);
+  rad.addColorStop(0.0, 'rgba(255,252,232,0.75)');
+  rad.addColorStop(0.24, 'rgba(254,243,199,0.34)');
+  rad.addColorStop(0.60, 'rgba(203,213,225,0.12)');
+  rad.addColorStop(1.0, 'rgba(148,163,184,0.0)');
+  g.fillStyle = rad;
+  g.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  frostedSunTexCache = tex;
+  return tex;
+}
+
+function cloudAtlasHeightFn(x, z) {
+  const nLow = fbm2D(x * 0.72 + 1.4, z * 0.85 + 2.3, 4);
+  const nRidge = ridgeFbm2D(x * 1.15 + 3.1, z * 1.05 + 1.7, 5);
+  // Left ocean basin (x < -2.45)
+  if (x < -2.35) {
+    const tCoast = smoothstep(-2.35, -3.15, x);
+    return lerp(-0.24, -0.78, tCoast) + (nLow - 0.5) * 0.05;
+  }
+  // Gentle valley basin centered around x = -0.35 (pools radiation fog authentically)
+  const valleyDip = Math.exp(-Math.pow((x + 0.35) / 1.45, 2.0)) * -0.14;
+  // Dramatic FBM mountain massif on right (x > 1.25)
+  const mtnMask = smoothstep(1.15, 2.55, x) * smoothstep(4.55, 3.35, x);
+  const mtnPeak = mtnMask * (0.64 + nRidge * 0.72) * (0.78 + 0.22 * Math.cos(z * 0.9));
+  return -0.22 + valleyDip + mtnPeak + (nLow - 0.5) * 0.12;
+}
+
+function addPuffSprite(group, tex, x, y, z, sx, sy, colHex, baseOp) {
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    color: colHex,
+    transparent: true,
+    opacity: baseOp,
+    depthWrite: false
+  });
+  const sp = new THREE.Sprite(mat);
+  sp.position.set(x, y, z);
+  sp.scale.set(sx, sy, 1);
+  sp.userData.baseOp = baseOp;
+  group.add(sp);
+  return sp;
+}
+
+function buildRainCurtain(cx, topY, botY, spreadX, spreadZ, count, colorHex, op) {
+  const pos = new Float32Array(count * 6);
+  for (let i = 0; i < count; i += 1) {
+    const u = ((i * 0.6180339887) % 1) - 0.5;
+    const v = ((i * 0.7548776662) % 1) - 0.5;
+    const rx = cx + u * spreadX;
+    const rz = v * spreadZ;
+    const hDrop = 0.22 + (i % 4) * 0.08;
+    const y0 = lerp(botY + 0.08, topY - 0.06, (i * 0.3819660113) % 1);
+    const y1 = Math.max(botY, y0 - hDrop);
+    pos[i * 6] = rx;
+    pos[i * 6 + 1] = y0;
+    pos[i * 6 + 2] = rz;
+    pos[i * 6 + 3] = rx - 0.06;
+    pos[i * 6 + 4] = y1;
+    pos[i * 6 + 5] = rz;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.LineBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: op,
+    depthWrite: false
+  });
+  const lines = new THREE.LineSegments(geo, mat);
+  lines.userData.baseOp = op;
+  return lines;
+}
+
+function initCloudAtlasScene() {
+  if (caState3D) return caState3D;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(33, 1.5, 0.1, 60);
+  const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 1.0);
+  const sun = new THREE.DirectionalLight(0xfff7ed, 1.55);
+  sun.position.set(-4.2, 8.2, 5.2);
+  const rim = new THREE.DirectionalLight(0x38bdf8, 0.42);
+  rim.position.set(4.8, 3.0, -5.0);
+  scene.add(hemi, sun, rim);
+
+  const bedY = -1.04;
+  const terrain = buildHeightmapDiorama(-4.4, 4.4, -1.75, 1.75, 96, 54, cloudAtlasHeightFn, bedY, (x, y, _z, slope, out) => {
+    if (x < -2.35 && y < -0.30) {
+      lerpColorHex([16, 46, 74], [96, 120, 118], smoothstep(-0.78, -0.30, y), out);
+    } else if (x < -1.85 && y < -0.14) {
+      lerpColorHex([204, 180, 124], [120, 148, 88], smoothstep(-0.30, -0.14, y), out);
+    } else if (y > 0.34 || slope > 0.46) {
+      lerpColorHex([96, 108, 116], [164, 174, 182], clamp((y - 0.30) * 1.6, 0, 1), out);
+    } else {
+      lerpColorHex([28, 114, 62], [72, 146, 74], clamp((y + 0.34) * 1.4, 0, 1), out);
+    }
+  });
+  scene.add(terrain.group);
+
+  // Rippled left ocean
+  const seaY = -0.34;
+  const seaGeo = new THREE.PlaneGeometry(2.12, 3.48, 28, 20);
+  seaGeo.rotateX(-Math.PI * 0.5);
+  const seaMat = new THREE.MeshPhysicalMaterial({
+    color: 0x0284c7,
+    transparent: true,
+    opacity: 0.84,
+    roughness: 0.16,
+    metalness: 0.08,
+    bumpMap: getWaterRippleTexture(),
+    bumpScale: 0.025,
+    side: THREE.DoubleSide
+  });
+  const seaMesh = new THREE.Mesh(seaGeo, seaMat);
+  seaMesh.position.set(-3.36, seaY, 0);
+  scene.add(seaMesh);
+
+  // Organic foliage sprites along foothills & valley plain (zero lollipop spheres!)
+  const fTex = getFoliagePuffTexture();
+  for (let i = 0; i < 28; i += 1) {
+    const fx = lerp(-1.85, 2.15, (i * 0.6180339887) % 1);
+    const fz = lerp(-1.42, 1.42, (i * 0.7548776662) % 1);
+    const fy = cloudAtlasHeightFn(fx, fz);
+    if (fy > 0.24 || fy < -0.28) continue;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: fTex,
+      color: i % 2 === 0 ? 0x22c55e : 0x15803d,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false
+    }));
+    const sc = 0.22 + (i % 3) * 0.04;
+    sp.position.set(fx, fy + sc * 0.28, fz);
+    sp.scale.set(sc * 1.25, sc * 0.84, 1);
+    scene.add(sp);
+  }
+
+  // Soft projected cloud shadows conforming to terrain under Cu, Ns, Cb
+  const shCu = createCloudShadowPatch({ x0: -4.3, x1: 4.3, z0: -1.68, z1: 1.68 }, 12, 8);
+  const shNs = createCloudShadowPatch({ x0: -4.3, x1: 4.3, z0: -1.68, z1: 1.68 }, 12, 8);
+  const shCb = createCloudShadowPatch({ x0: -4.3, x1: 4.3, z0: -1.68, z1: 1.68 }, 12, 8);
+  scene.add(shCu, shNs, shCb);
+
+  // Subtle horizontal altitude reference hairlines (2 km, 6 km, 12 km) along back plane
+  const yOfKm = (km) => lerp(-0.26, 2.52, km / 12.0);
+  const altLinePos = [];
+  for (const km of [2, 6, 12]) {
+    const ly = yOfKm(km);
+    altLinePos.push(-4.25, ly, -1.68, 4.25, ly, -1.68);
+  }
+  const altLineGeo = new THREE.BufferGeometry();
+  altLineGeo.setAttribute('position', new THREE.Float32BufferAttribute(altLinePos, 3));
+  scene.add(new THREE.LineSegments(altLineGeo, new THREE.LineBasicMaterial({
+    color: 0x94a3b8,
+    transparent: true,
+    opacity: 0.28,
+    depthWrite: false
+  })));
+
+  // Soft emerald selection halo billboard moved behind selected genus
+  const selGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: getGlowDotTexture(),
+    color: 0x34d399,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  }));
+  scene.add(selGlow);
+
+  const puffTex = getCloudPuffTexture();
+  const cirrusTex = getCirrusStreakTexture();
+  const haloTex = getHalo22Texture();
+  const frostTex = getFrostedSunTexture();
+
+  const cloudGroups = {};
+  const cloudCenters = {
+    Ci: { x: -3.35, y: 2.30, z: -0.35 },
+    Cc: { x: -1.85, y: 2.20, z: -0.45 },
+    Cs: { x: -0.35, y: 2.12, z: -0.48 },
+    Ac: { x: 0.95, y: 1.32, z: -0.22 },
+    As: { x: 2.35, y: 1.24, z: -0.34 },
+    St: { x: -3.28, y: 0.14, z: 0.36 },
+    Sc: { x: -1.82, y: 0.44, z: 0.38 },
+    Ns: { x: -0.28, y: 0.64, z: 0.24 },
+    Cu: { x: 1.18, y: 0.68, z: 0.28 },
+    Cb: { x: 2.86, y: 1.28, z: 0.08 }
+  };
+
+  // --- High Clouds (6–12 km, ice crystals) ---
+  const gCi = new THREE.Group();
+  for (let i = 0; i < 7; i += 1) {
+    addPuffSprite(
+      gCi, cirrusTex,
+      cloudCenters.Ci.x + (i - 3) * 0.24,
+      cloudCenters.Ci.y + Math.sin(i * 1.4) * 0.12,
+      cloudCenters.Ci.z + ((i % 3) - 1) * 0.18,
+      1.12 + (i % 2) * 0.22,
+      0.42 + (i % 3) * 0.06,
+      0xf1f5f9,
+      0.72
+    );
+  }
+  cloudGroups.Ci = gCi;
+
+  const gCc = new THREE.Group();
+  for (let r = 0; r < 3; r += 1) {
+    for (let k = -2; k <= 2; k += 1) {
+      addPuffSprite(
+        gCc, puffTex,
+        cloudCenters.Cc.x + k * 0.24 + (r === 1 ? 0.10 : 0),
+        cloudCenters.Cc.y + (r - 1) * 0.10 + Math.sin(k * 1.3) * 0.03,
+        cloudCenters.Cc.z + (r - 1) * 0.18,
+        0.30, 0.15, 0xf8fafc, 0.64
+      );
+    }
+  }
+  cloudGroups.Cc = gCc;
+
+  const gCs = new THREE.Group();
+  for (let i = 0; i < 8; i += 1) {
+    addPuffSprite(
+      gCs, puffTex,
+      cloudCenters.Cs.x + (i - 3.5) * 0.22,
+      cloudCenters.Cs.y + ((i % 2) - 0.5) * 0.09,
+      cloudCenters.Cs.z + ((i % 3) - 1) * 0.12,
+      0.95, 0.34, 0xe2e8f0, 0.24
+    );
+  }
+  // Authentic circular 22 deg Solar Halo optical ring billboard (ZERO shuttlecock cone!)
+  const haloSp = addPuffSprite(gCs, haloTex, cloudCenters.Cs.x, cloudCenters.Cs.y + 0.04, cloudCenters.Cs.z + 0.14, 1.05, 1.05, 0xffffff, 0.92);
+  haloSp.material.blending = THREE.AdditiveBlending;
+  cloudGroups.Cs = gCs;
+
+  // --- Middle Clouds (2–6 km, mixed water + ice) ---
+  const gAc = new THREE.Group();
+  for (let i = 0; i < 16; i += 1) {
+    const u = ((i * 0.6180339887) % 1) - 0.5;
+    const v = ((i * 0.7548776662) % 1) - 0.5;
+    const isTop = i % 2 === 0;
+    addPuffSprite(
+      gAc, puffTex,
+      cloudCenters.Ac.x + u * 1.25,
+      cloudCenters.Ac.y + (isTop ? 0.07 : -0.04) + Math.sin(i * 1.9) * 0.05,
+      cloudCenters.Ac.z + v * 0.62,
+      0.46, 0.26, isTop ? 0xf8fafc : 0x94a3b8, isTop ? 0.78 : 0.58
+    );
+  }
+  cloudGroups.Ac = gAc;
+
+  const gAs = new THREE.Group();
+  for (let i = 0; i < 10; i += 1) {
+    addPuffSprite(
+      gAs, puffTex,
+      cloudCenters.As.x + (i - 4.5) * 0.18,
+      cloudCenters.As.y + (i % 2 === 0 ? 0.04 : -0.05),
+      cloudCenters.As.z + ((i % 3) - 1) * 0.14,
+      0.86, 0.34, i % 2 === 0 ? 0xcbd5e1 : 0x64748b, 0.44
+    );
+  }
+  addPuffSprite(gAs, frostTex, cloudCenters.As.x, cloudCenters.As.y + 0.02, cloudCenters.As.z + 0.16, 0.72, 0.72, 0xfff7ed, 0.72);
+  cloudGroups.As = gAs;
+
+  // --- Low & Vertical Development Clouds (0–12 km) ---
+  const gSt = new THREE.Group();
+  for (let i = 0; i < 12; i += 1) {
+    addPuffSprite(
+      gSt, puffTex,
+      cloudCenters.St.x + (i - 5.5) * 0.14,
+      cloudCenters.St.y + ((i % 3) - 1) * 0.04,
+      cloudCenters.St.z + ((i % 2) - 0.5) * 0.26,
+      0.72, 0.24, i % 2 === 0 ? 0xcbd5e1 : 0x94a3b8, 0.58
+    );
+  }
+  cloudGroups.St = gSt;
+
+  const gSc = new THREE.Group();
+  for (let i = 0; i < 16; i += 1) {
+    const col = i % 4;
+    const row = Math.floor(i / 4);
+    const isTop = row % 2 === 0;
+    addPuffSprite(
+      gSc, puffTex,
+      cloudCenters.Sc.x + (col - 1.5) * 0.36 + (row % 2) * 0.09,
+      cloudCenters.Sc.y + (isTop ? 0.08 : -0.06),
+      cloudCenters.Sc.z + (row - 1.5) * 0.18,
+      0.56, 0.28, isTop ? 0xe2e8f0 : 0x475569, 0.68
+    );
+  }
+  cloudGroups.Sc = gSc;
+
+  const gNs = new THREE.Group();
+  for (let i = 0; i < 20; i += 1) {
+    const u = ((i * 0.6180339887) % 1) - 0.5;
+    const v = ((i * 0.7548776662) % 1) - 0.5;
+    const layer = i % 3;
+    addPuffSprite(
+      gNs, puffTex,
+      cloudCenters.Ns.x + u * 1.48,
+      cloudCenters.Ns.y + (layer - 1) * 0.16,
+      cloudCenters.Ns.z + v * 0.56,
+      0.86, 0.42, layer === 0 ? 0x1e293b : (layer === 1 ? 0x475569 : 0x64748b), 0.72
+    );
+  }
+  const nsRain = buildRainCurtain(cloudCenters.Ns.x, cloudCenters.Ns.y - 0.18, -0.32, 1.15, 0.48, 34, 0x38bdf8, 0.48);
+  gNs.add(nsRain);
+  cloudGroups.Ns = gNs;
+
+  const gCu = new THREE.Group();
+  for (let i = 0; i < 22; i += 1) {
+    const ang = i * 2.3999632297;
+    const rad = Math.sqrt((i + 0.5) / 22);
+    const hFrac = i < 8 ? 0.0 : Math.pow((i - 7) / 14, 0.9);
+    addPuffSprite(
+      gCu, puffTex,
+      cloudCenters.Cu.x + Math.cos(ang) * rad * (0.62 - hFrac * 0.24),
+      0.42 + hFrac * 0.52,
+      cloudCenters.Cu.z + Math.sin(ang) * rad * 0.34,
+      0.56 - hFrac * 0.10,
+      0.34 - hFrac * 0.06,
+      i < 8 ? 0x94a3b8 : 0xf8fafc,
+      i < 8 ? 0.74 : 0.84
+    );
+  }
+  cloudGroups.Cu = gCu;
+
+  // Monumental Towering Cb Cumulonimbus with Fibrous Anvil Top (Incus), Heavy Rain & Lightning
+  const gCb = new THREE.Group();
+  const cbX = cloudCenters.Cb.x;
+  const cbZ = cloudCenters.Cb.z;
+  for (let i = 0; i < 58; i += 1) {
+    const ang = i * 2.3999632297;
+    const rad = Math.sqrt((i % 15) / 15);
+    if (i < 16) {
+      // Dark flat storm base around ~1 km
+      addPuffSprite(gCb, puffTex, cbX + Math.cos(ang) * rad * 0.76, 0.22 + (i % 3) * 0.06, cbZ + Math.sin(ang) * rad * 0.44, 0.76, 0.34, 0x334155, 0.80);
+    } else if (i < 38) {
+      // Thick billowing cauliflower column shooting up toward tropopause
+      const hf = (i - 16) / 21;
+      const spread = 0.52 + Math.sin(hf * Math.PI) * 0.18;
+      addPuffSprite(gCb, puffTex, cbX + Math.cos(ang) * rad * spread, 0.34 + hf * 1.92, cbZ + Math.sin(ang) * rad * 0.38, 0.72 + (i % 3) * 0.10, 0.54, hf > 0.45 ? 0xf1f5f9 : 0x94a3b8, 0.78);
+    } else {
+      // Sweeping downwind fibrous anvil (Incus) near 11–12 km
+      const af = (i - 38) / 19;
+      addPuffSprite(gCb, puffTex, cbX - 0.18 + af * 1.38 + Math.sin(ang) * 0.16, 2.28 + Math.cos(ang * 1.7) * 0.16, cbZ + Math.sin(ang * 1.3) * 0.36, 0.82 + af * 0.18, 0.42 - af * 0.12, af > 0.6 ? 0xe2e8f0 : 0xf8fafc, 0.68 - af * 0.20);
+    }
+  }
+  const cbRain = buildRainCurtain(cbX, 0.18, -0.32, 0.92, 0.46, 44, 0x38bdf8, 0.62);
+  gCb.add(cbRain);
+  // Subtle branching lightning bolt + flash sprite inside Cb
+  const boltGeo = new THREE.BufferGeometry();
+  boltGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+    cbX - 0.06, 0.20, cbZ + 0.22,
+    cbX + 0.08, -0.02, cbZ + 0.24,
+    cbX - 0.04, -0.18, cbZ + 0.25,
+    cbX + 0.04, -0.36, cbZ + 0.22
+  ], 3));
+  const boltLine = new THREE.Line(boltGeo, new THREE.LineBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.0 }));
+  const boltFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: getGlowDotTexture(), color: 0xfef08a, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  boltFlash.position.set(cbX, 0.35, cbZ + 0.26);
+  boltFlash.scale.set(1.2, 0.9, 1);
+  gCb.add(boltLine, boltFlash);
+  cloudGroups.Cb = gCb;
+
+  Object.values(cloudGroups).forEach((grp) => scene.add(grp));
+
+  // --- 4 Lifting Mechanism Ribbons & Flow Particles ---
+  const ribA = createFlowRibbon(0xfb923c, 0.028, 0.88);
+  const ribB = createFlowRibbon(0x38bdf8, 0.028, 0.88);
+  scene.add(ribA, ribB);
+
+  // --- 3 Fog Banks (layered soft translucent mist clinging to terrain/coast/valley) ---
+  const fogBank = createLayeredPuffBank(24, () => ({ x: 0, y: 0, z: 0, sx: 0.8, sy: 0.28, col: 0xe2e8f0, op: 0.48 }));
+  scene.add(fogBank.group);
+
+  caState3D = {
+    scene, camera, sun, hemi, rim, seaMesh, selGlow, cloudGroups, cloudCenters,
+    shCu, shNs, shCb, ribA, ribB, fogBank, nsRain, cbRain, boltLine, boltFlash, yOfKm
+  };
+  return caState3D;
+}
+
+export function renderCloudAtlasDiorama3D(ctx, rect, cloudState = {}, cameraOpts = {}, timeSec = 0, opts = {}) {
+  const renderer = getSharedWebGLRenderer();
+  if (!renderer || typeof document === 'undefined') return { rendered: false };
+  const s = initCloudAtlasScene();
+  const isDark = opts.isDark !== false;
+  const fogType = cloudState.fogType || 'none';
+  const dpr = Math.max(1, Math.min(2, opts.dpr || 1));
+  const w = Math.max(64, Math.round(rect.w));
+  const h = Math.max(64, Math.round(rect.h));
+  setSharedRendererSize(w, h, dpr);
+
+  // Dynamic sky lighting (cool dawn tint during radiation fog)
+  const hour = fogType === 'radiation' ? 5.8 : 13.5;
+  drawTimeOfDaySky2D(ctx, rect, hour, isDark);
+  applyTimeOfDayAtmosphere(s, hour, isDark);
+
+  const yawRad = (cameraOpts.caYawDeg ?? cameraOpts.yawDeg ?? -10) * DEG2RAD;
+  const pitchRad = clamp(cameraOpts.caPitchDeg ?? cameraOpts.pitchDeg ?? 13, 3, 62) * DEG2RAD;
+  const aspect = w / h;
+  const aspectFit = aspect < 1.65 ? clamp(1.65 / Math.max(0.72, aspect), 1.0, 1.72) : 1.0;
+  const dist = (11.6 * aspectFit) / clamp(cameraOpts.caZoom ?? cameraOpts.zoom ?? 1.0, 0.65, 1.9);
+  const targetY = 0.85;
+  s.camera.aspect = aspect;
+  s.camera.position.set(
+    Math.sin(yawRad) * Math.cos(pitchRad) * dist,
+    targetY + Math.sin(pitchRad) * dist,
+    Math.cos(yawRad) * Math.cos(pitchRad) * dist
+  );
+  s.camera.lookAt(0, targetY, 0);
+  s.camera.updateProjectionMatrix();
+  s.camera.updateMatrixWorld(true);
+
+  // Highlight selected cloud genus cleanly while dimming others subtly for height comparison
+  const selected = cloudState.selectedCloudCode || 'Cb';
+  for (const [code, grp] of Object.entries(s.cloudGroups)) {
+    const isSel = code === selected;
+    const mul = isSel ? 1.05 : 0.46;
+    grp.children.forEach((child) => {
+      if (child.material && child.userData.baseOp !== undefined) {
+        child.material.opacity = clamp(child.userData.baseOp * mul, 0.08, 0.98);
+      }
+    });
+  }
+  const selC = s.cloudCenters[selected] || s.cloudCenters.Cb;
+  s.selGlow.position.set(selC.x, selC.y, selC.z - 0.18);
+  s.selGlow.scale.set(selected === 'Cb' ? 2.4 : 1.65, selected === 'Cb' ? 2.6 : 1.15, 1);
+
+  // Project soft ground shadows beneath Cu, Ns, Cb
+  updateCloudShadowPatch(s.shCu, s.cloudCenters.Cu.x, s.cloudCenters.Cu.z, 0.95, 0.65, isDark ? 0.30 : 0.24, cloudAtlasHeightFn);
+  updateCloudShadowPatch(s.shNs, s.cloudCenters.Ns.x, s.cloudCenters.Ns.z, 1.25, 0.80, isDark ? 0.38 : 0.30, cloudAtlasHeightFn);
+  updateCloudShadowPatch(s.shCb, s.cloudCenters.Cb.x, s.cloudCenters.Cb.z, 1.45, 0.92, isDark ? 0.46 : 0.36, cloudAtlasHeightFn);
+
+  // Periodic soft lightning flash inside Cb
+  const flashWave = Math.sin(timeSec * 3.1) > 0.92 || Math.sin(timeSec * 7.3) > 0.97;
+  const flashOp = (selected === 'Cb' ? 1.0 : 0.55) * (flashWave ? 0.92 : 0.0);
+  s.boltLine.material.opacity = flashOp;
+  s.boltFlash.material.opacity = flashOp * 0.55;
+
+  // 4 Lifting mechanism airflow ribbons
+  const liftId = cloudState.liftingMechanism || 'convection';
+  if (liftId === 'convection') {
+    s.ribB.visible = false;
+    updateFlowRibbon(s.ribA, [[0.92, -0.22, 0.58], [1.05, 0.22, 0.44], [1.18, 0.68, 0.30]], 0xfb923c, 0.14);
+  } else if (liftId === 'orographic') {
+    s.ribB.visible = false;
+    updateFlowRibbon(s.ribA, [[1.05, -0.14, 0.52], [1.75, 0.24, 0.44], [2.42, 0.72, 0.30], [2.88, 1.15, 0.16]], 0x38bdf8, 0.14);
+  } else if (liftId === 'frontal') {
+    updateFlowRibbon(s.ribB, [[-1.65, -0.20, 0.54], [-0.85, -0.22, 0.52], [-0.15, -0.20, 0.50]], 0x60a5fa, 0.14);
+    updateFlowRibbon(s.ribA, [[-0.55, -0.14, 0.52], [0.05, 0.32, 0.42], [0.72, 0.92, 0.28]], 0xfb923c, 0.14);
+  } else {
+    updateFlowRibbon(s.ribB, [[-1.35, -0.20, 0.54], [-0.55, -0.18, 0.48], [-0.10, 0.34, 0.38]], 0x34d399, 0.13);
+    updateFlowRibbon(s.ribA, [[1.25, -0.16, 0.52], [0.42, -0.14, 0.46], [0.02, 0.38, 0.38]], 0x34d399, 0.13);
+  }
+
+  // 3 Fog types clinging naturally to 3D FBM terrain
+  const seaY = -0.34;
+  s.fogBank.group.visible = fogType !== 'none';
+  if (fogType !== 'none') {
+    const drift = Math.sin(timeSec * 0.7) * 0.18;
+    s.fogBank.sprites.forEach((sp, i) => {
+      const u = ((i * 0.6180339887) % 1);
+      const v = ((i * 0.7548776662) % 1) - 0.5;
+      let fx; let fz; let fy;
+      if (fogType === 'radiation') {
+        fx = lerp(-1.75, 1.05, u) + drift * 0.25;
+        fz = v * 2.2;
+        fy = cloudAtlasHeightFn(fx, fz) + 0.08 + (i % 3) * 0.04;
+      } else if (fogType === 'advection') {
+        fx = lerp(-4.1, -1.35, u) + drift * 0.5;
+        fz = v * 2.6;
+        fy = Math.max(seaY, cloudAtlasHeightFn(fx, fz)) + 0.10 + (i % 3) * 0.05;
+      } else {
+        fx = lerp(1.35, 3.35, u) + drift * 0.22;
+        fz = v * 2.2;
+        fy = cloudAtlasHeightFn(fx, fz) + 0.10 + (i % 3) * 0.05;
+      }
+      sp.position.set(fx, fy, fz);
+      sp.scale.set(0.92 + (i % 3) * 0.16, 0.30, 1);
+      sp.material.color.setHex(fogType === 'radiation' ? 0xdbeafe : 0xe2e8f0);
+      sp.material.opacity = isDark ? 0.42 : 0.54;
+    });
+  }
+
+  renderer.render(s.scene, s.camera);
+  ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
+
+  const tmp = new THREE.Vector3();
+  const proj = (x, y, z) => projectWorldPt(x, y, z, s.camera, rect, tmp);
+  const cloudAnchors = {};
+  for (const [code, c] of Object.entries(s.cloudCenters)) {
+    cloudAnchors[code] = proj(c.x, c.y, c.z);
+  }
+  const fogAnchor = fogType === 'none'
+    ? null
+    : (fogType === 'radiation'
+      ? proj(-0.35, 0.02, 0.55)
+      : (fogType === 'advection' ? proj(-2.65, -0.04, 0.55) : proj(2.25, 0.55, 0.55)));
+  return {
+    rendered: true,
+    cloudAnchors,
+    altAnchors: {
+      km2: proj(-4.22, s.yOfKm(2), -1.62),
+      km6: proj(-4.22, s.yOfKm(6), -1.62),
+      km12: proj(-4.22, s.yOfKm(12), -1.62)
+    },
+    fogAnchor
+  };
+}
+
 export function disposeStabilityDioramaEngine() {
-  for (const st of [coastState, valleyState, adState3D, stState3D, invState3D, tsState3D, tnState3D]) {
+  for (const st of [coastState, valleyState, adState3D, stState3D, invState3D, tsState3D, tnState3D, caState3D]) {
     if (!st) continue;
     st.scene.traverse((obj) => {
       obj.geometry?.dispose?.();
@@ -1932,12 +2174,12 @@ export function disposeStabilityDioramaEngine() {
       else obj.material?.dispose?.();
     });
   }
-  for (const k of Object.keys(texCache)) {
-    texCache[k]?.dispose?.();
-    texCache[k] = null;
+  for (const t of [cirrusTexCache, halo22TexCache, frostedSunTexCache]) {
+    t?.dispose?.();
   }
-  sharedDartGeo?.dispose?.();
-  sharedDartGeo = null;
+  cirrusTexCache = null;
+  halo22TexCache = null;
+  frostedSunTexCache = null;
   coastState = null;
   valleyState = null;
   adState3D = null;
@@ -1945,4 +2187,5 @@ export function disposeStabilityDioramaEngine() {
   invState3D = null;
   tsState3D = null;
   tnState3D = null;
+  caState3D = null;
 }

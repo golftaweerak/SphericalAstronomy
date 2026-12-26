@@ -180,7 +180,8 @@ export function initAuroraSidebar({
     collapseTab.type = 'button';
     collapseTab.className = 'gg-collapse-tab';
     collapseTab.setAttribute('aria-label', 'พับเก็บแผงควบคุม');
-    collapseTab.title = 'พับเก็บแผงควบคุม';
+    collapseTab.setAttribute('data-tooltip', 'พับเก็บแผงควบคุม');
+    collapseTab.setAttribute('data-tooltip-pos', 'bottom');
     collapseTab.innerHTML = '<span aria-hidden="true">‹</span>';
     sidebar.insertBefore(collapseTab, sidebar.firstChild);
   }
@@ -253,6 +254,10 @@ export function initAuroraSidebar({
       const rawTitle = brandLink.getAttribute('title') || '';
       if (/กลับหน้ารวมห้องทดลอง/.test(rawTitle)) {
         brandLink.removeAttribute('title');
+      }
+      const rawTip = brandLink.getAttribute('data-tooltip') || '';
+      if (/กลับหน้ารวมห้องทดลอง/.test(rawTip)) {
+        brandLink.removeAttribute('data-tooltip');
       }
     }
   }
@@ -448,9 +453,54 @@ function resolveNavTargetMeta(link, destUrl) {
   };
 }
 
+export function safeStartViewTransition(updateCb) {
+  if (typeof document === 'undefined' || typeof document.startViewTransition !== 'function') {
+    if (typeof updateCb === 'function') updateCb();
+    return null;
+  }
+  try {
+    const vt = document.startViewTransition(() => {
+      if (typeof updateCb === 'function') updateCb();
+    });
+    vt?.ready?.catch?.(() => {});
+    vt?.finished?.catch?.(() => {});
+    vt?.updateCallbackDone?.catch?.(() => {});
+    return vt;
+  } catch {
+    if (typeof updateCb === 'function') updateCb();
+    return null;
+  }
+}
+
+function silenceViewTransitionEvent(e) {
+  const vt = e?.viewTransition;
+  if (!vt) return;
+  try {
+    vt.ready?.catch?.(() => {});
+    vt.finished?.catch?.(() => {});
+    vt.updateCallbackDone?.catch?.(() => {});
+  } catch {
+    // ignore invalid state
+  }
+}
+
 export function initLabTransitionLoader() {
   if (navLoaderInitialized) return;
   navLoaderInitialized = true;
+
+  // Guard Cross-Document (@view-transition) aborted transition promises (Chromium/Edge)
+  window.addEventListener('pageswap', silenceViewTransitionEvent);
+  window.addEventListener('pagereveal', silenceViewTransitionEvent);
+  window.addEventListener('unhandledrejection', (e) => {
+    const reason = e?.reason;
+    if (
+      reason &&
+      reason.name === 'InvalidStateError' &&
+      /Transition was aborted|view.?transition/i.test(String(reason.message || ''))
+    ) {
+      e.preventDefault();
+    }
+  });
 
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

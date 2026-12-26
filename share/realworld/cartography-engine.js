@@ -124,8 +124,46 @@ export function getGeoData() {
   return geoState;
 }
 
+function decodeWorldOnly(worldTopo) {
+  const worldCountries = topojson.feature(worldTopo, worldTopo.objects.countries);
+  const worldLand = worldTopo.objects.land
+    ? topojson.feature(worldTopo, worldTopo.objects.land)
+    : topojson.merge(worldTopo, worldTopo.objects.countries.geometries);
+  geoState = {
+    ...geoState,
+    ready: true,
+    loading: false,
+    worldTopo,
+    worldCountries,
+    worldLand
+  };
+  return geoState;
+}
+
+let worldLoadPromise = null;
+export async function loadWorldGeoData() {
+  if (geoState.ready && geoState.worldTopo) return geoState;
+  if (worldLoadPromise) return worldLoadPromise;
+  geoState.loading = true;
+  worldLoadPromise = (async () => {
+    try {
+      const wRes = await fetch(WORLD_TOPO_URL);
+      if (!wRes.ok) {
+        throw new Error(`World TopoJSON fetch failed: world=${wRes.status}`);
+      }
+      const worldTopo = await wRes.json();
+      return decodeWorldOnly(worldTopo);
+    } catch (err) {
+      geoState.loading = false;
+      worldLoadPromise = null;
+      throw err;
+    }
+  })();
+  return worldLoadPromise;
+}
+
 export async function loadGeoData() {
-  if (geoState.ready) return geoState;
+  if (geoState.ready && geoState.asiaTopo) return geoState;
   if (loadPromise) return loadPromise;
   geoState.loading = true;
   loadPromise = (async () => {

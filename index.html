@@ -11,9 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
-  <link rel="stylesheet" href="./styles/tokens.css?v=27">
-  <link rel="stylesheet" href="./styles/main.css?v=27">
+  <link rel="stylesheet" href="./styles/tokens.css?v=37">
+  <link rel="stylesheet" href="./styles/main.css?v=37">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -110,7 +109,7 @@
         </svg>
       </button>
 
-      <button type="button" class="gg-icon-btn" id="openGuideBtn" aria-label="เปิดคู่มือวิธีใช้งานและคีย์ลัด" title="วิธีใช้งานและคีย์ลัด" data-tooltip="วิธีใช้งานและคีย์ลัด" data-tooltip-pos="bottom">
+      <button type="button" class="gg-icon-btn" id="openGuideBtn" aria-label="เปิดคู่มือวิธีใช้งานและคีย์ลัด" data-tooltip="วิธีใช้งานและคีย์ลัด" data-tooltip-pos="bottom">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
           <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
@@ -521,22 +520,23 @@
                       <span>ทรงกลมท้องฟ้า<span class="title-short-hide-xs">จำลอง</span> 3 มิติ<span class="title-sub-hide-sm"> (Interactive Celestial Sphere)</span></span>
                     </h2>
                     <div class="seg-switch sphere-view-switch" id="sphereViewModeSwitch" role="group" aria-label="สลับมุมมองทรงกลมท้องฟ้า 3 มิติ">
-                      <button type="button" class="seg-btn active" id="viewModeOutsideBtn" aria-pressed="true" data-tooltip="มองทรงกลมท้องฟ้าจากภายนอก">มุมมองภายนอก</button>
-                      <button type="button" class="seg-btn" id="viewModeInsideBtn" aria-pressed="false" data-tooltip="ยืนที่ศูนย์กลางทรงกลม เงยหน้ามองท้องฟ้าจริง">มุมมองผู้สังเกต</button>
+                      <button type="button" class="seg-btn active" id="viewModeOutsideBtn" aria-pressed="true" data-tooltip="มองทรงกลมท้องฟ้าจากภายนอก (ผู้สังเกตอยู่จุดศูนย์กลาง)"><span class="sph-lbl-d">ทรงกลมผู้สังเกต</span><span class="sph-lbl-m">ผู้สังเกต</span></button>
+                      <button type="button" class="seg-btn" id="viewModeInsideBtn" aria-pressed="false" data-tooltip="ยืนที่ศูนย์กลางทรงกลม เงยหน้ามองท้องฟ้าจริง">ท้องฟ้าจริง</button>
+                      <button type="button" class="seg-btn" id="viewModeNcpEarthBtn" aria-pressed="false" data-tooltip="แสดงโลกแกนขั้วฟ้าเหนือตั้งตรง พร้อมโดมผู้สังเกตไต่ตามละติจูด φ"><span class="sph-lbl-d">โลก (NCP-Up)</span><span class="sph-lbl-m">โลก (NCP)</span></button>
                     </div>
+                    <div class="sph-toolbar-subrow">
                     <div class="seg-switch sphere-shape-switch" id="sphereShapeSwitch" role="group" aria-label="สลับรูปทรงเต็มทรงกลมหรือโดมขอบฟ้า">
-                      <button type="button" class="seg-btn active" id="shapeFullBtn" aria-pressed="true" data-tooltip="แสดงทรงกลมท้องฟ้าเต็มลูกทั้งเหนือและใต้ขอบฟ้า">เต็มทรงกลม</button>
-                      <button type="button" class="seg-btn" id="shapeDomeBtn" aria-pressed="false" data-tooltip="แสดงเฉพาะโดมครึ่งทรงกลมเหนือขอบฟ้า (Alt ≥ 0°)">โดมขอบฟ้า</button>
-                    </div>
-                    <div class="seg-switch" role="group" aria-label="โหมดมุมมองด่วนทรงกลม 3 มิติ">
-                      <button type="button" class="seg-btn active" id="viewPresetCleanBtn" data-tooltip="แสดงเฉพาะเส้นขอบฟ้า สุริยวิถี และทางเดินดาว">มุมมองพื้นฐาน</button>
-                      <button type="button" class="seg-btn" id="viewPresetTriBtn" data-tooltip="เน้นสามเหลี่ยมทรงกลม P-Z-X และมุมชั่วโมง">สามเหลี่ยม P-Z-X</button>
-                      <button type="button" class="seg-btn" id="viewPresetSolarBtn" data-tooltip="เน้นสุริยวิถี ดวงอาทิตย์ ดวงจันทร์ และดาวเคราะห์">ระบบสุริยะ</button>
-                      <button type="button" class="seg-btn" id="viewPresetAllBtn" data-tooltip="แสดงดาวฤกษ์สว่าง 13 ดวงและดาวเคราะห์ครบ">ดาวทั้งหมด</button>
+                      <button type="button" class="seg-btn active" id="shapeFullBtn" aria-pressed="true" data-tooltip="แสดงทรงกลมท้องฟ้าเต็มลูกทั้งเหนือและใต้ขอบฟ้า"><span class="sph-lbl-d">เต็มทรงกลม</span><span class="sph-lbl-m">เต็ม</span></button>
+                      <button type="button" class="seg-btn" id="shapeDomeBtn" aria-pressed="false" data-tooltip="แสดงเฉพาะโดมครึ่งทรงกลมเหนือขอบฟ้า (Alt ≥ 0°)">ครึ่งโดม</button>
                     </div>
                   </div>
 
                   <div class="sphere-toolbar-actions">
+                    <button type="button" class="btn btn-compact" id="spherePresetBtn" popovertarget="spherePresetPopover" aria-haspopup="dialog" data-tooltip="เลือกพรีเซ็ตมุมมองด่วน">
+                      <span>พรีเซ็ต</span>
+                      <span aria-hidden="true">▾</span>
+                    </button>
+
                     <button type="button" class="btn btn-compact" id="sphereConstBtn" popovertarget="sphereConstPopover" data-tooltip="เปิด/ปิดกลุ่มดาวสำคัญ ชื่อกลุ่มดาว ชื่อดาว และเส้นเชื่อมดาวบนทรงกลม 3 มิติ">
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="5" cy="17" r="2"></circle>
@@ -544,7 +544,7 @@
                         <circle cx="19" cy="13" r="2"></circle>
                         <path d="M6.4 15.4 9.8 8.8m2.9-.2 4.7 3.3"></path>
                       </svg>
-                      <span>กลุ่มดาว</span>
+                      <span id="sphereConstBtnLabel">กลุ่มดาว</span>
                       <span class="layer-count-badge" id="sphereConstBadge">0</span>
                     </button>
 
@@ -557,7 +557,13 @@
                       <span>แสดงผล</span>
                       <span class="layer-count-badge" id="sphereLayersBadge">3</span>
                     </button>
+
+                    <button type="button" class="btn btn-compact sph-mobile-star-chip" id="sphMobileStarChip" popovertarget="sphDetailsPopover" aria-haspopup="dialog">
+                      <span id="sphMobileStarChipText">Betelgeuse (+0.0°)</span>
+                      <span aria-hidden="true">ⓘ</span>
+                    </button>
                   </div>
+                    </div>
                 </div>
 
                 <div class="sph-quick-chips" id="sphQuickLayerChips" role="group" aria-label="ตัวกรองการแสดงผลด่วน">
@@ -571,10 +577,28 @@
 
                 </div>
 
+                <div id="spherePresetPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay sph-preset-popover" aria-label="เลือกพรีเซ็ตมุมมองทรงกลม 3 มิติ">
+                  <div class="layers-popover-head">
+                    <span class="layers-popover-title">พรีเซ็ตมุมมองด่วน</span>
+                    <button type="button" class="btn btn-icon-sm" popovertarget="spherePresetPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างพรีเซ็ต">✕</button>
+                  </div>
+                  <div class="sph-preset-list" role="group" aria-label="โหมดมุมมองด่วนทรงกลม 3 มิติ">
+                    <button type="button" class="seg-btn active" id="viewPresetCleanBtn">มุมมองพื้นฐาน</button>
+                    <button type="button" class="seg-btn" id="viewPresetTriBtn">สามเหลี่ยม P-Z-X</button>
+                    <button type="button" class="seg-btn" id="viewPresetSolarBtn">ระบบสุริยะ</button>
+                    <button type="button" class="seg-btn" id="viewPresetAllBtn">ดาวทั้งหมด</button>
+                  </div>
+                </div>
+
                 <div id="sphereConstPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay const3d-popover" aria-label="ตั้งค่ากลุ่มดาวสำคัญบนทรงกลม 3 มิติ">
                   <div class="layers-popover-head">
-                    <span class="layers-popover-title">กลุ่มดาวสำคัญบนทรงกลม 3 มิติ</span>
+                    <span class="layers-popover-title" id="sphereConstPopoverTitle">กลุ่มดาวสำคัญบนทรงกลม 3 มิติ</span>
                     <button type="button" class="btn btn-icon-sm" popovertarget="sphereConstPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างกลุ่มดาว">✕</button>
+                  </div>
+                  <p class="sph-inside-sky-note">แสดงดาวจริง Hipparcos กว่า 5,000 ดวง (ถึงโชติมาตร +6.0) อัตโนมัติ เลือกปิดชื่อและเส้นด้านล่างเพื่อฝึกดูดาวจริง</p>
+                  <div class="sph-inside-quick-row">
+                    <button type="button" class="btn btn-xs" id="btnInsidePureSky">ท้องฟ้าบริสุทธิ์ (ปิดป้าย/เส้น)</button>
+                    <button type="button" class="btn btn-xs" id="btnInsideShowAllLabels">แสดงครบ</button>
                   </div>
                   <div class="const3d-master-row">
                     <label class="chk-label const3d-master-chk">
@@ -599,6 +623,17 @@
                       <input type="checkbox" id="chk3DConstStarNames" checked>
                       ชื่อดาว
                     </label>
+                    <label class="chk-label sph-inside-only-ctrl">
+                      <input type="checkbox" id="chkInsideObjectLabels" checked>
+                      ชื่อดาวเคราะห์ ดวงอาทิตย์ &amp; ดวงจันทร์
+                    </label>
+                  </div>
+                  <div class="sph-mw-slider-row sph-inside-only-ctrl">
+                    <div class="field-label-row">
+                      <label class="field-label" for="milkyWayBrightnessSlider">ความสว่างทางช้างเผือก</label>
+                      <span class="field-hint" id="milkyWayBrightnessVal">65%</span>
+                    </div>
+                    <input type="range" id="milkyWayBrightnessSlider" min="0" max="100" step="5" value="65" aria-label="ปรับความสว่างทางช้างเผือก">
                   </div>
                   <div id="const3DList" class="const3d-chip-grid" role="group" aria-label="เลือกกลุ่มดาวทีละกลุ่มบนทรงกลม 3 มิติ"></div>
                 </div>
@@ -607,6 +642,9 @@
                   <div class="layers-popover-head">
                     <span class="layers-popover-title">ตั้งค่าการแสดงผลทรงกลม 3 มิติ</span>
                     <button type="button" class="btn btn-icon-sm" popovertarget="sphereLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างตั้งค่าการแสดงผล">✕</button>
+                  </div>
+                  <div class="sph-layers-const-row">
+                    <button type="button" class="btn btn-xs" popovertarget="sphereConstPopover">ตั้งค่ากลุ่มดาว 3 มิติ…</button>
                   </div>
                   <div class="layers-popover-grid">
                     <label class="chk-label">
@@ -675,6 +713,13 @@
                     </label>
                   </div>
                   <div class="layers-popover-foot">
+                    <div class="sph-mw-slider-row sph-mw-in-layers">
+                      <div class="field-label-row">
+                        <label class="field-label" for="milkyWayBrightnessSlider2">ความสว่างทางช้างเผือก</label>
+                        <span class="field-hint" id="milkyWayBrightnessVal2">65%</span>
+                      </div>
+                      <input type="range" id="milkyWayBrightnessSlider2" min="0" max="100" step="5" value="65" aria-label="ปรับความสว่างทางช้างเผือก">
+                    </div>
                     <label class="field-label" for="coordPosSelect">ตำแหน่งป้ายพิกัด</label>
                     <select id="coordPosSelect" class="select-control sphere-mini-select" aria-label="เลือกตำแหน่งแสดงป้ายพิกัด">
                       <option value="above" selected>แถบด้านบนทรงกลม (ไม่บังแผนที่)</option>
@@ -1651,18 +1696,46 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
     <kbd id="appTooltipKbd" class="app-tooltip-kbd" hidden></kbd>
   </div>
 
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script>
-  <script defer src="./js/math-render.js?v=27"></script>
-  <script defer src="./js/catalogs.js?v=27"></script>
-  <script defer src="./js/astronomy.js?v=27"></script>
-  <script defer src="./js/sphere3d.js?v=27"></script>
-  <script defer src="./js/charts.js?v=27"></script>
-  <script defer src="./js/lessons-quiz.js?v=27"></script>
+  <script defer src="./js/math-render.js?v=37"></script>
+  <script defer src="./js/catalogs.js?v=37"></script>
+  <script defer src="./js/stars-mag6.js?v=37"></script>
+  <script defer src="./js/astronomy.js?v=37"></script>
+  <script defer src="./js/sphere3d.js?v=37"></script>
+  <script defer src="./js/charts.js?v=37"></script>
+  <script defer src="./js/lessons-quiz.js?v=37"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=27"></script>
+  <script defer src="./js/app.js?v=37"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
+    import { loadWorldGeoData, getGeoData, bakePhysicalEarthTextures } from './share/realworld/cartography-engine.js?v=10';
+    import { renderCelestialCenterEarth3D, renderMilkyWaySky3D, disposeAstroBodies3D } from './share/realworld/astro-bodies-3d.js?v=10';
+
+    let cachedEarthTex = null;
+    function getBakedEarthTextures() {
+      if (cachedEarthTex) return cachedEarthTex;
+      if (!getGeoData()?.ready) return null;
+      cachedEarthTex = bakePhysicalEarthTextures(1024, 512);
+      return cachedEarthTex;
+    }
+
+    const milkyWayImg = new Image();
+    milkyWayImg.decoding = 'async';
+    milkyWayImg.src = './assets/milkyway-gaia.jpg';
+    milkyWayImg.addEventListener('load', () => {
+      window.dispatchEvent(new Event('resize'));
+    }, { once: true });
+
+    window.GGieAstro3D = {
+      renderCelestialCenterEarth3D,
+      renderMilkyWaySky3D,
+      getBakedEarthTextures,
+      getMilkyWayImage: () => milkyWayImg
+    };
+    loadWorldGeoData().then(() => {
+      window.dispatchEvent(new Event('resize'));
+    }).catch(() => {});
+    window.addEventListener('pagehide', () => disposeAstroBodies3D());
 
     // Lightweight 3-tab Sidebar switcher (preserves all DOM IDs)
     const sbStack = document.querySelector('.sph-sb-stack');

@@ -487,13 +487,23 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
   ]);
 });
 
-test('v27: drawLabelPill uses Clean Halo Text (zero roundRect pills), bumps cache to v27, and keeps zero emoji', () => {
+test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v32'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v42'"));
+  assert.ok(sw.includes("'./assets/milkyway-gaia.jpg'"), 'milkyway-gaia.jpg must be precached in sw.js');
+  const mwStat = fs.statSync(path.join(ROOT_DIR, 'assets', 'milkyway-gaia.jpg'));
+  assert.ok(mwStat.size > 30000, `milkyway-gaia.jpg too small (${mwStat.size} bytes)`);
+  const andCon = catalogs.CONSTELLATIONS.find((c) => c.name === 'Andromeda');
+  assert.ok(andCon && andCon.lines.length >= 10, `Andromeda should have full stick figure (>=10 lines), got ${andCon?.lines.length}`);
+  const totalSegs = catalogs.CONSTELLATIONS.reduce((sum, c) => sum + c.lines.length, 0);
+  assert.ok(totalSegs >= 650, `Expected >=650 total constellation segments across 88 constellations, got ${totalSegs}`);
+  assert.ok(sw.includes('share/realworld/astro-bodies-3d.js'));
+  assert.ok(sw.includes('share/geo/world-110m.topo.json'));
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.equal(html.includes('?v=26'), false, 'Found stale ?v=26 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=27'));
+  assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
+  assert.ok(html.includes('./js/sphere3d.js?v=37'));
+  assert.ok(html.includes('renderCelestialCenterEarth3D'));
   assert.ok(/\/share\/aurora-shell\.css\?v=10/.test(html));
 
   const s3d = fs.readFileSync(path.join(ROOT_DIR, 'js/sphere3d.js'), 'utf8');
@@ -527,4 +537,29 @@ test('v27: drawLabelPill uses Clean Halo Text (zero roundRect pills), bumps cach
   };
   walk(ROOT_DIR);
   assert.deepEqual(hits, [], `Found pictographic emojis: ${JSON.stringify(hits)}`);
+});
+
+test('v35: Hipparcos mag6 catalog has >= 4800 stars and accurate J2000 benchmarks', async () => {
+  const mag6 = require('../js/stars-mag6.js');
+  assert.ok(mag6.count >= 4800, 'Expected >= 4800 stars, got ' + mag6.count);
+  assert.equal(mag6.data.length, mag6.count * 4);
+  const benchmarks = [
+    { name: 'Sirius', ra: 101.287, dec: -16.716, mag: -1.44 },
+    { name: 'Canopus', ra: 95.988, dec: -52.696, mag: -0.62 },
+    { name: 'Betelgeuse', ra: 88.793, dec: 7.407, mag: 0.45 },
+    { name: 'Vega', ra: 279.235, dec: 38.784, mag: 0.03 },
+    { name: 'Polaris', ra: 37.954, dec: 89.264, mag: 1.97 }
+  ];
+  for (const b of benchmarks) {
+    let found = false;
+    for (let i = 0; i < mag6.count; i++) {
+      const ra = mag6.data[i * 4] * 0.01;
+      const dec = mag6.data[i * 4 + 1] * 0.01;
+      const mag = mag6.data[i * 4 + 2] * 0.01;
+      const dRa = Math.min(Math.abs(ra - b.ra), 360 - Math.abs(ra - b.ra)) * Math.cos(b.dec * Math.PI / 180);
+      const dDec = Math.abs(dec - b.dec);
+      if (Math.hypot(dRa, dDec) < 0.05 && Math.abs(mag - b.mag) < 0.15) { found = true; break; }
+    }
+    assert.ok(found, 'Benchmark star missing or inaccurate: ' + b.name);
+  }
 });

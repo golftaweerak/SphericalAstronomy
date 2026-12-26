@@ -169,8 +169,16 @@
 
       const triggerCenterX = triggerRect.left + triggerRect.width / 2;
       const rawLeft = triggerCenterX - tipRect.width / 2;
-      const maxLeft = Math.max(margin, vw - tipRect.width - margin);
-      const left = Math.max(margin, Math.min(maxLeft, rawLeft));
+      let minLeft = margin;
+      const sidebar = document.querySelector('.gg-aurora-sidebar');
+      if (sidebar && !sidebar.contains(trigger)) {
+        const sbRect = sidebar.getBoundingClientRect();
+        if (sbRect.width > 40 && sbRect.right > 40 && sbRect.left < vw * 0.5 && sbRect.right < vw * 0.7) {
+          minLeft = Math.max(minLeft, Math.ceil(sbRect.right) + 8);
+        }
+      }
+      const maxLeft = Math.max(minLeft, vw - tipRect.width - margin);
+      const left = Math.max(minLeft, Math.min(maxLeft, rawLeft));
 
       const minArrowX = 14;
       const maxArrowX = Math.max(minArrowX, tipRect.width - 14);

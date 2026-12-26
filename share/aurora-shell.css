@@ -1679,8 +1679,34 @@ html[data-theme="night-vision"] :is(
 }
 
 /* Aurora Glass Tooltip (Light / Dark / Night-Vision) */
+@supports not selector(:popover-open) {
+  .app-tooltip:not(.is-open) {
+    display: none;
+  }
+}
+
 .app-tooltip {
-  background: rgba(255, 255, 255, 0.84) !important;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  overflow: visible;
+  z-index: 10050;
+  max-width: min(260px, calc(100vw - 20px));
+  padding: 0.42rem 0.72rem;
+  border-radius: 0.55rem;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: balance;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(4px) scale(0.96);
+  transition:
+    opacity 0.14s cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: rgba(255, 255, 255, 0.88) !important;
   backdrop-filter: blur(20px) saturate(180%) !important;
   -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
   border: 1px solid rgba(2, 132, 199, 0.22) !important;
@@ -1691,13 +1717,67 @@ html[data-theme="night-vision"] :is(
   font-family: var(--gg-font-body) !important;
 }
 
+.app-tooltip[data-placement="bottom"] {
+  transform: translateY(-4px) scale(0.96);
+}
+
+.app-tooltip:is(:popover-open, .is-open) {
+  display: inline-flex;
+}
+
+.app-tooltip.is-visible {
+  opacity: var(--screen-brightness, 1);
+  transform: translateY(0) scale(1);
+}
+
 .app-tooltip::before {
+  content: '';
+  position: absolute;
+  left: var(--arrow-x, 50%);
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
   background: rgba(255, 255, 255, 0.88) !important;
   border-color: rgba(2, 132, 199, 0.22) !important;
 }
 
+.app-tooltip[data-placement="top"]::before {
+  bottom: -5px;
+  border-right: 1px solid rgba(2, 132, 199, 0.22);
+  border-bottom: 1px solid rgba(2, 132, 199, 0.22);
+}
+
+.app-tooltip[data-placement="bottom"]::before {
+  top: -5px;
+  border-left: 1px solid rgba(2, 132, 199, 0.22);
+  border-top: 1px solid rgba(2, 132, 199, 0.22);
+}
+
+.app-tooltip-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 1.35rem;
+  padding: 0.05rem 0.32rem;
+  border-radius: 0.3rem;
+  border: 1px solid rgba(15, 23, 42, 0.18);
+  background: rgba(241, 245, 249, 0.96);
+  color: #334155;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.app-tooltip-kbd[hidden],
+.app-tooltip-kbd:empty {
+  display: none !important;
+}
+
 :is(html.dark, html[data-color-mode="dark"]):not([data-theme="night-vision"]) .app-tooltip {
-  background: rgba(12, 19, 34, 0.78) !important;
+  background: rgba(12, 19, 34, 0.84) !important;
   border: 1px solid rgba(125, 211, 252, 0.28) !important;
   box-shadow:
     0 12px 28px -6px rgba(0, 0, 0, 0.65),
@@ -1710,8 +1790,14 @@ html[data-theme="night-vision"] :is(
   border-color: rgba(125, 211, 252, 0.28) !important;
 }
 
+:is(html.dark, html[data-color-mode="dark"]):not([data-theme="night-vision"]) .app-tooltip-kbd {
+  background: rgba(5, 8, 20, 0.72);
+  border-color: rgba(125, 211, 252, 0.32);
+  color: #7dd3fc;
+}
+
 html[data-theme="night-vision"] .app-tooltip {
-  background: rgba(28, 4, 4, 0.88) !important;
+  background: rgba(28, 4, 4, 0.90) !important;
   border: 1px solid rgba(239, 68, 68, 0.42) !important;
   box-shadow:
     0 12px 28px -6px rgba(0, 0, 0, 0.72),
@@ -1722,6 +1808,12 @@ html[data-theme="night-vision"] .app-tooltip {
 html[data-theme="night-vision"] .app-tooltip::before {
   background: rgba(28, 4, 4, 0.92) !important;
   border-color: rgba(239, 68, 68, 0.42) !important;
+}
+
+html[data-theme="night-vision"] .app-tooltip-kbd {
+  background: rgba(16, 2, 2, 0.85);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fecaca;
 }
 
 /* ==========================================================================

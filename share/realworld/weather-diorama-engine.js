@@ -10,411 +10,15 @@
  */
 
 import * as THREE from '../vendor/three.module.min.js';
-import { getSharedWebGLRenderer, setSharedRendererSize } from './globe-engine.js?v=10';
-
-const DEG2RAD = Math.PI / 180;
-
-function clamp(v, lo, hi) {
-  return Math.max(lo, Math.min(hi, v));
-}
-
-function lerp(a, b, t) {
-  return a + (b - a) * clamp(t, 0, 1);
-}
-
-function smoothstep(e0, e1, x) {
-  const t = clamp((x - e0) / (e1 - e0 || 1e-6), 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
-function lerpColorHex(c1, c2, t, out = new THREE.Color()) {
-  const k = clamp(t, 0, 1);
-  out.setRGB(
-    lerp(c1[0], c2[0], k) / 255,
-    lerp(c1[1], c2[1], k) / 255,
-    lerp(c1[2], c2[2], k) / 255
-  );
-  return out;
-}
-
-// =========================================================================
-// DETERMINISTIC 2D VALUE NOISE, FBM & RIDGED FBM
-// =========================================================================
-function hash2(ix, iy) {
-  const s = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
-  return s - Math.floor(s);
-}
-
-function noise2D(x, y) {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const fx = x - ix;
-  const fy = y - iy;
-  const u = fx * fx * (3 - 2 * fx);
-  const v = fy * fy * (3 - 2 * fy);
-  const a = hash2(ix, iy);
-  const b = hash2(ix + 1, iy);
-  const c = hash2(ix, iy + 1);
-  const d = hash2(ix + 1, iy + 1);
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
-
-function fbm2D(x, y, octaves = 5) {
-  let val = 0;
-  let amp = 0.5;
-  let freq = 1.0;
-  let norm = 0;
-  for (let i = 0; i < octaves; i += 1) {
-    val += amp * noise2D(x * freq, y * freq);
-    norm += amp;
-    freq *= 2.06;
-    amp *= 0.5;
-  }
-  return val / norm;
-}
-
-function ridgeFbm2D(x, y, octaves = 5) {
-  let val = 0;
-  let amp = 0.52;
-  let freq = 1.0;
-  let norm = 0;
-  for (let i = 0; i < octaves; i += 1) {
-    const n = 1.0 - Math.abs(noise2D(x * freq, y * freq) * 2.0 - 1.0);
-    val += amp * (n * n);
-    norm += amp;
-    freq *= 2.12;
-    amp *= 0.5;
-  }
-  return val / norm;
-}
-
-// =========================================================================
-// CACHED PROCEDURAL TEXTURES
-// =========================================================================
-const texCache = {
-  cloudPuff: null,
-  glowDot: null,
-  rainVeil: null,
-  waterRipple: null
-};
-
-function getCloudPuffTexture() {
-  if (texCache.cloudPuff) return texCache.cloudPuff;
-  const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(size, size);
-  const d = img.data;
-  const half = size * 0.5;
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const dx = (x - half) / half;
-      const dy = (y - half) / half;
-      const r = Math.hypot(dx, dy);
-      if (r >= 1.0) continue;
-      const n = fbm2D(dx * 2.5 + 3.2, dy * 2.5 + 6.4, 4);
-      const edge = 1.0 - smoothstep(0.26, 0.98, r + (0.46 - n) * 0.36);
-      const shade = clamp(0.84 + (n - 0.5) * 0.28 - dy * 0.16, 0.52, 1.0);
-      const idx = (y * size + x) * 4;
-      d[idx] = Math.round(255 * shade);
-      d[idx + 1] = Math.round(255 * shade);
-      d[idx + 2] = Math.round(255 * clamp(shade + 0.04, 0, 1));
-      d[idx + 3] = Math.round(clamp(edge * 0.86, 0, 1) * 255);
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  texCache.cloudPuff = tex;
-  return tex;
-}
-
-function getGlowDotTexture() {
-  if (texCache.glowDot) return texCache.glowDot;
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const g = ctx.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
-  g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
-  g.addColorStop(0.35, 'rgba(255,255,255,0.72)');
-  g.addColorStop(0.75, 'rgba(255,255,255,0.16)');
-  g.addColorStop(1.0, 'rgba(255,255,255,0.0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  texCache.glowDot = tex;
-  return tex;
-}
-
-function getRainVeilTexture() {
-  if (texCache.rainVeil) return texCache.rainVeil;
-  const w = 128;
-  const h = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(w, h);
-  const d = img.data;
-  for (let y = 0; y < h; y += 1) {
-    const v = y / (h - 1);
-    const vFade = smoothstep(0.0, 0.16, v) * (1.0 - smoothstep(0.65, 1.0, v));
-    for (let x = 0; x < w; x += 1) {
-      const u = (x / (w - 1)) * 2.0 - 1.0;
-      const hFade = 1.0 - smoothstep(0.18, 1.0, Math.abs(u));
-      const streak = fbm2D(x * 0.24 + 2.0, y * 0.035 + 1.0, 3);
-      const alpha = clamp(vFade * hFade * (0.28 + streak * 0.72), 0, 1);
-      const idx = (y * w + x) * 4;
-      d[idx] = 140;
-      d[idx + 1] = 205;
-      d[idx + 2] = 250;
-      d[idx + 3] = Math.round(alpha * 115);
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.needsUpdate = true;
-  texCache.rainVeil = tex;
-  return tex;
-}
-
-function getWaterRippleTexture() {
-  if (texCache.waterRipple) return texCache.waterRipple;
-  const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  const img = ctx.createImageData(size, size);
-  const d = img.data;
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const u = (x / size) * Math.PI * 2;
-      const v = (y / size) * Math.PI * 2;
-      const w1 = Math.sin(u * 3 + Math.cos(v * 2) * 0.8) * 0.5 + 0.5;
-      const w2 = Math.cos(v * 5 - Math.sin(u * 2) * 0.9) * 0.5 + 0.5;
-      const w3 = fbm2D((x / size) * 6 + 1.3, (y / size) * 6 + 2.7, 3);
-      const lum = Math.round(clamp(w1 * 0.35 + w2 * 0.35 + w3 * 0.3, 0, 1) * 255);
-      const idx = (y * size + x) * 4;
-      d[idx] = lum;
-      d[idx + 1] = lum;
-      d[idx + 2] = lum;
-      d[idx + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3.0, 1.8);
-  tex.needsUpdate = true;
-  texCache.waterRipple = tex;
-  return tex;
-}
-
-// =========================================================================
-// SLEEK 4-FACE DART TIP & RIBBON HELPERS
-// =========================================================================
-let sharedDartGeo = null;
-function getDartTipGeometry() {
-  if (sharedDartGeo) return sharedDartGeo;
-  const positions = new Float32Array([
-     0.0,  1.0,  0.0,    0.42, -0.36,  0.0,    0.0, -0.14,  0.22,
-     0.0,  1.0,  0.0,    0.0, -0.14,  0.22,   -0.42, -0.36,  0.0,
-     0.0,  1.0,  0.0,    0.0, -0.14, -0.22,    0.42, -0.36,  0.0,
-     0.0,  1.0,  0.0,   -0.42, -0.36,  0.0,    0.0, -0.14, -0.22
-  ]);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.computeVertexNormals();
-  sharedDartGeo = geo;
-  return geo;
-}
-
-const _up = new THREE.Vector3(0, 1, 0);
-const _quat = new THREE.Quaternion();
-
-function createFlowRibbon(colorHex, radius = 0.017, opacity = 0.76) {
-  const mat = new THREE.MeshBasicMaterial({
-    color: colorHex,
-    transparent: true,
-    opacity,
-    depthWrite: false
-  });
-  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
-  const tipMat = new THREE.MeshStandardMaterial({
-    color: colorHex,
-    emissive: colorHex,
-    emissiveIntensity: 0.48,
-    roughness: 0.25,
-    transparent: true,
-    opacity: Math.min(0.96, opacity + 0.20)
-  });
-  const tip = new THREE.Mesh(getDartTipGeometry(), tipMat);
-  const group = new THREE.Group();
-  group.add(mesh, tip);
-  group.userData = { mesh, tip, mat, tipMat, radius, curve: null };
-  return group;
-}
-
-function updateFlowRibbon(ribbon, points, colorHex = null, headScale = 0.14, segs = 32) {
-  if (!points || points.length < 2) {
-    ribbon.visible = false;
-    return null;
-  }
-  ribbon.visible = true;
-  const { mesh, tip, mat, tipMat, radius } = ribbon.userData;
-  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
-  mesh.geometry?.dispose?.();
-  mesh.geometry = new THREE.TubeGeometry(curve, segs, radius, 8, false);
-  const endPt = curve.getPoint(0.94);
-  const tan = curve.getTangent(0.94).normalize();
-  tip.position.copy(endPt);
-  _quat.setFromUnitVectors(_up, tan);
-  tip.quaternion.copy(_quat);
-  tip.scale.setScalar(headScale);
-  if (colorHex !== null) {
-    mat.color.setHex(colorHex);
-    tipMat.color.setHex(colorHex);
-    tipMat.emissive.setHex(colorHex);
-  }
-  ribbon.userData.curve = curve;
-  return curve;
-}
-
-function buildHeightmapDiorama(x0, x1, z0, z1, segX, segZ, heightFn, bedY, colorFn) {
-  const group = new THREE.Group();
-  const nx = segX + 1;
-  const nz = segZ + 1;
-  const heights = new Float32Array(nx * nz);
-  const posArr = new Float32Array(nx * nz * 3);
-  const colArr = new Float32Array(nx * nz * 3);
-  const indices = [];
-
-  for (let iz = 0; iz < nz; iz += 1) {
-    const z = lerp(z0, z1, iz / segZ);
-    for (let ix = 0; ix < nx; ix += 1) {
-      const x = lerp(x0, x1, ix / segX);
-      const y = heightFn(x, z);
-      const idx = iz * nx + ix;
-      heights[idx] = y;
-      posArr[idx * 3] = x;
-      posArr[idx * 3 + 1] = y;
-      posArr[idx * 3 + 2] = z;
-    }
-  }
-  for (let iz = 0; iz < segZ; iz += 1) {
-    for (let ix = 0; ix < segX; ix += 1) {
-      const a = iz * nx + ix;
-      const b = a + 1;
-      const c = a + nx;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
-  }
-
-  const topGeo = new THREE.BufferGeometry();
-  topGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
-  topGeo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
-  topGeo.setIndex(indices);
-  topGeo.computeVertexNormals();
-
-  const normAttr = topGeo.attributes.normal;
-  const cTmp = new THREE.Color();
-  for (let i = 0; i < nx * nz; i += 1) {
-    const slope = clamp(1.0 - normAttr.getY(i), 0, 1);
-    colorFn(posArr[i * 3], heights[i], posArr[i * 3 + 2], slope, cTmp);
-    colArr[i * 3] = cTmp.r;
-    colArr[i * 3 + 1] = cTmp.g;
-    colArr[i * 3 + 2] = cTmp.b;
-  }
-  topGeo.attributes.color.needsUpdate = true;
-  group.add(new THREE.Mesh(topGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.03 })));
-
-  // Closed geological strata cutaway skirts down to bedY
-  const skirtPos = [];
-  const skirtCol = [];
-  const pushQuad = (ax, ay, az, bx, by, bz) => {
-    const pushV = (vx, vy, vz, isTop) => {
-      skirtPos.push(vx, vy, vz);
-      const t = clamp((vy - bedY) / 1.4, 0, 1);
-      const strata = Math.sin(vy * 14.0 + vx * 0.7) * 0.028;
-      skirtCol.push(
-        clamp((isTop ? 0.30 : 0.13) + t * 0.16 + strata, 0.08, 0.56),
-        clamp((isTop ? 0.31 : 0.15) + t * 0.13 + strata, 0.09, 0.52),
-        clamp((isTop ? 0.34 : 0.20) + t * 0.11 + strata, 0.12, 0.55)
-      );
-    };
-    pushV(ax, ay, az, true); pushV(ax, bedY, az, false); pushV(bx, by, bz, true);
-    pushV(bx, by, bz, true); pushV(ax, bedY, az, false); pushV(bx, bedY, bz, false);
-  };
-  for (let ix = 0; ix < segX; ix += 1) {
-    const a = segZ * nx + ix; const b = a + 1;
-    pushQuad(posArr[a * 3], heights[a], posArr[a * 3 + 2], posArr[b * 3], heights[b], posArr[b * 3 + 2]);
-  }
-  for (let ix = segX - 1; ix >= 0; ix -= 1) {
-    const a = ix + 1; const b = ix;
-    pushQuad(posArr[a * 3], heights[a], posArr[a * 3 + 2], posArr[b * 3], heights[b], posArr[b * 3 + 2]);
-  }
-  for (let iz = segZ - 1; iz >= 0; iz -= 1) {
-    const a = (iz + 1) * nx + segX; const b = iz * nx + segX;
-    pushQuad(posArr[a * 3], heights[a], posArr[a * 3 + 2], posArr[b * 3], heights[b], posArr[b * 3 + 2]);
-  }
-  for (let iz = 0; iz < segZ; iz += 1) {
-    const a = iz * nx; const b = (iz + 1) * nx;
-    pushQuad(posArr[a * 3], heights[a], posArr[a * 3 + 2], posArr[b * 3], heights[b], posArr[b * 3 + 2]);
-  }
-  const skirtGeo = new THREE.BufferGeometry();
-  skirtGeo.setAttribute('position', new THREE.Float32BufferAttribute(skirtPos, 3));
-  skirtGeo.setAttribute('color', new THREE.Float32BufferAttribute(skirtCol, 3));
-  skirtGeo.computeVertexNormals();
-  group.add(new THREE.Mesh(skirtGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide })));
-
-  const botGeo = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
-  botGeo.rotateX(Math.PI * 0.5);
-  const botMesh = new THREE.Mesh(botGeo, new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.96, side: THREE.DoubleSide }));
-  botMesh.position.set((x0 + x1) * 0.5, bedY, (z0 + z1) * 0.5);
-  group.add(botMesh);
-
-  return { group, topGeo, heights, posArr, nx, nz };
-}
-
-function createLayeredPuffBank(count, spreadFn) {
-  const group = new THREE.Group();
-  const tex = getCloudPuffTexture();
-  const sprites = [];
-  for (let i = 0; i < count; i += 1) {
-    const spec = spreadFn(i, count);
-    const mat = new THREE.SpriteMaterial({
-      map: tex,
-      color: spec.col,
-      transparent: true,
-      opacity: spec.op,
-      depthWrite: false
-    });
-    const sp = new THREE.Sprite(mat);
-    sp.position.set(spec.x, spec.y, spec.z);
-    sp.scale.set(spec.sx, spec.sy, 1);
-    group.add(sp);
-    sprites.push(sp);
-  }
-  return { group, sprites };
-}
-
-function projectWorldPt(x, y, z, camera, rect, tmp = new THREE.Vector3()) {
-  tmp.set(x, y, z).project(camera);
-  return {
-    sx: rect.x + (tmp.x * 0.5 + 0.5) * rect.w,
-    sy: rect.y + (-tmp.y * 0.5 + 0.5) * rect.h,
-    visible: tmp.z >= -1 && tmp.z <= 1
-  };
-}
+import {
+  DEG2RAD, clamp, lerp, smoothstep, lerpColorHex,
+  fbm2D, ridgeFbm2D,
+  getCloudPuffTexture, getGlowDotTexture, getRainVeilTexture, getWaterRippleTexture,
+  createFlowRibbon, updateFlowRibbon,
+  buildHeightmapDiorama, createLayeredPuffBank, projectWorldPt,
+  getSharedWebGLRenderer, setSharedRendererSize,
+  createCloudShadowPatch, updateCloudShadowPatch
+} from './diorama-core.js?v=10';
 
 // =========================================================================
 // 1. WEATHER FRONT 3D ORBIT DIORAMA (Mode 3B: Cold, Warm, Stationary, Occluded)
@@ -625,9 +229,11 @@ function initFrontScene() {
   const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.62 }));
   scene.add(rainLines);
 
+  const cloudShadow = createCloudShadowPatch({ x0: -2.95, x1: 2.95, z0: -1.1, z1: 1.1 }, 16, 10);
+  scene.add(cloudShadow);
   frState = {
     scene, camera, station, coldWedge, coolWedge, warmWedge, frontLine, frontLineMat,
-    ribA, ribB, ribC, flowGeo, flowN, cbBank, warmBank, veilGroup, veilMat, rainGeo, rainN, rainLines
+    ribA, ribB, ribC, flowGeo, flowN, cbBank, warmBank, cloudShadow, veilGroup, veilMat, rainGeo, rainN, rainLines
   };
   return frState;
 }
@@ -805,6 +411,14 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
     rArr[i * 6 + 3] = rx - 0.04; rArr[i * 6 + 4] = Math.max(-0.26, ry - 0.12); rArr[i * 6 + 5] = rz;
   }
   s.rainGeo.attributes.position.needsUpdate = true;
+  updateCloudShadowPatch(s.cloudShadow, {
+    cloudPos: [rainCx, cloudAnchorY, 0],
+    sunDir: [-4.0, 6.8, 5.0],
+    radiusX: Math.max(1.0, rainW * 1.08),
+    radiusZ: 0.78,
+    opacity: clamp(0.18 + rInt * 0.24, 0.14, 0.42),
+    heightFn: frontGroundHeight
+  });
 
   renderer.render(s.scene, s.camera);
   ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
@@ -945,8 +559,10 @@ function initCycloneScene() {
 
   scene.add(vortex);
 
+  const cloudShadow = createCloudShadowPatch({ x0: -3.2, x1: 3.2, z0: -1.25, z1: 1.25 }, 16, 12);
+  scene.add(cloudShadow);
   cyState = {
-    scene, camera, topGeo, rippleTex, volMat, vortex, spinGroup, sprites,
+    scene, camera, topGeo, rippleTex, volMat, vortex, spinGroup, sprites, cloudShadow,
     pGeo, pCount, eyeSinkRib, heatRibA, heatRibB, outflowRib, seaY, bedY
   };
   return cyState;
@@ -1074,6 +690,15 @@ export function renderCycloneDiorama3D(ctx, rect, cy, cameraOpts = {}, timeSec =
     s.heatRibB.visible = false;
   }
   updateFlowRibbon(s.outflowRib, [[eyeR + 0.16, wallH * 0.88, 0.20], [eyeR + 0.65, wallH * 0.94, 0.46], [eyeR + 1.25, wallH * 0.82, 0.24]], 0x93c5fd, 0.12, 20);
+  updateCloudShadowPatch(s.cloudShadow, {
+    cloudPos: [vx, baseTerrainY + wallH * 0.72, 0],
+    sunDir: [-3.2, 7.2, 5.2],
+    radiusX: 1.55 + intensity * 0.45,
+    radiusZ: 1.15 + intensity * 0.30,
+    opacity: clamp(0.20 + intensity * 0.22, 0.16, 0.42),
+    heightFn: (x) => (x < -0.35 ? 0.26 : s.seaY),
+    waterY: s.seaY
+  });
 
   renderer.render(s.scene, s.camera);
   ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
@@ -1102,12 +727,6 @@ export function disposeWeatherDioramaEngine() {
       else obj.material?.dispose?.();
     });
   }
-  for (const k of Object.keys(texCache)) {
-    texCache[k]?.dispose?.();
-    texCache[k] = null;
-  }
-  sharedDartGeo?.dispose?.();
-  sharedDartGeo = null;
   frState = null;
   cyState = null;
 }

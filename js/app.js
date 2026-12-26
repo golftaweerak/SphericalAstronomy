@@ -210,6 +210,8 @@
     allStarsPos: [],
     coordPos: 'above',
     sphereViewMode: 'outside',
+    showInsideObjectLabels: true,
+    milkyWayBrightness: 0.65,
     sphereShapeMode: 'full',
     insideAz: 180 * DEG2RAD,
     insideAlt: 25 * DEG2RAD,
@@ -259,6 +261,9 @@
     const3DList: document.getElementById('const3DList'),
     viewModeOutsideBtn: document.getElementById('viewModeOutsideBtn'),
     viewModeInsideBtn: document.getElementById('viewModeInsideBtn'),
+    viewModeNcpEarthBtn: document.getElementById('viewModeNcpEarthBtn'),
+    sphereShapeSwitch: document.getElementById('sphereShapeSwitch'),
+    sphFirstTimeTip: document.getElementById('sphFirstTimeTip'),
     insideCompassBar: document.getElementById('insideCompassBar'),
     insideHeadingChip: document.getElementById('insideHeadingChip'),
     fsViewModeToggleBtn: document.getElementById('fsViewModeToggleBtn'),
@@ -1490,7 +1495,8 @@
     closeBtn.type = 'button';
     closeBtn.id = 'sphereTargetCloseBtn';
     closeBtn.className = 'stage-info-close';
-    closeBtn.title = 'ปิดการเลือกวัตถุเป้าหมาย (กด Esc)';
+    closeBtn.setAttribute('data-tooltip', 'ปิดการเลือกวัตถุเป้าหมาย');
+    closeBtn.setAttribute('data-tooltip-kbd', 'Esc');
     closeBtn.setAttribute('aria-label', 'ปิดการเลือกวัตถุเป้าหมาย');
     closeBtn.textContent = '✕';
     closeBtn.addEventListener('click', (ev) => {
@@ -1731,7 +1737,7 @@
   }, { passive: false });
 
   function getInsideFovDeg() {
-    return Math.round(4 * Math.atan(0.5 / (0.9 * state.camZoom)) * RAD2DEG);
+    return Math.round(4 * Math.atan(0.5 / (0.88 * state.camZoom)) * RAD2DEG);
   }
 
   function syncSphereControlHint() {
@@ -1740,7 +1746,9 @@
     const altTxt = `${altDeg >= 0 ? '+' : ''}${altDeg.toFixed(0)}°`;
     const fovDeg = getInsideFovDeg();
     if (el.insideHeadingChip) {
-      el.insideHeadingChip.textContent = `${compassShort(azDeg)} ${azDeg.toFixed(0)}° • เงย ${altTxt} • FOV ${fovDeg}°`;
+      el.insideHeadingChip.textContent = (window.innerWidth < 520)
+        ? `${compassShort(azDeg)} ${azDeg.toFixed(0)}°`
+        : `${compassShort(azDeg)} ${azDeg.toFixed(0)}° • เงย ${altTxt} • FOV ${fovDeg}°`;
     }
     if (!el.sphereControlHint) return;
     if (state.sphereViewMode === 'inside') {
@@ -1758,29 +1766,65 @@
 
   function aimInsideCameraToTarget() {
     if (state.sphereViewMode !== 'inside') return;
-    if (!state.targetHidden && state.altDeg > -5) {
-      aimInsideCameraTo(state.azDeg, clamp(state.altDeg, 5, 70));
+    if (!state.targetHidden && state.altDeg > -2) {
+      aimInsideCameraTo(state.azDeg, clamp(state.altDeg * 0.25 + 14, 20, 26));
     } else {
-      aimInsideCameraTo(state.latDeg < 0 ? 0 : 180, 25);
+      aimInsideCameraTo(state.latDeg < 0 ? 0 : 180, 22);
     }
   }
 
   function setSphereViewMode(mode) {
-    const isInside = mode === 'inside';
-    state.sphereViewMode = isInside ? 'inside' : 'outside';
+    const valid = (mode === 'inside' || mode === 'ncp-earth') ? mode : 'outside';
+    const isInside = valid === 'inside';
+    const isNcpEarth = valid === 'ncp-earth';
+    state.sphereViewMode = valid;
     if (isInside) {
       aimInsideCameraToTarget();
+    } else if (isNcpEarth) {
+      state.sphereShapeMode = 'full';
+      const sf = document.getElementById('shapeFullBtn');
+      const sd = document.getElementById('shapeDomeBtn');
+      if (sf) { sf.classList.add('active'); sf.setAttribute('aria-pressed', 'true'); }
+      if (sd) { sd.classList.remove('active'); sd.setAttribute('aria-pressed', 'false'); }
+      state.camAz = -0.86;
+      state.camEl = 0.24;
+      state.camZoom = 1.0;
     }
     if (el.sphereStageShell) {
       el.sphereStageShell.classList.toggle('is-inside-mode', isInside);
+      el.sphereStageShell.classList.toggle('is-ncp-earth-mode', isNcpEarth);
+    }
+    document.body.classList.toggle('sph-view-inside', isInside);
+    const constPop = document.getElementById('sphereConstPopover');
+    const constPopTitle = document.getElementById('sphereConstPopoverTitle');
+    const constBtnLbl = document.getElementById('sphereConstBtnLabel');
+    if (constPop) constPop.classList.toggle('is-inside-mode', isInside);
+    if (constPopTitle) constPopTitle.textContent = isInside ? 'ป้าย & เส้นท้องฟ้าจริง' : 'กลุ่มดาวสำคัญบนทรงกลม 3 มิติ';
+    if (constBtnLbl) constBtnLbl.textContent = isInside ? 'ป้าย/เส้น' : 'กลุ่มดาว';
+    if (el.sphereShapeSwitch) {
+      el.sphereShapeSwitch.hidden = isInside || isNcpEarth;
+    }
+    if (el.sphFirstTimeTip) {
+      let tipDismissed = false;
+      try { tipDismissed = localStorage.getItem('sph_tip_dismissed_v1') === '1'; } catch {}
+      if (isInside) {
+        el.sphFirstTimeTip.hidden = true;
+      } else if (!tipDismissed) {
+        el.sphFirstTimeTip.hidden = false;
+      }
     }
     if (el.viewModeOutsideBtn) {
-      el.viewModeOutsideBtn.classList.toggle('active', !isInside);
-      el.viewModeOutsideBtn.setAttribute('aria-pressed', String(!isInside));
+      const act = valid === 'outside';
+      el.viewModeOutsideBtn.classList.toggle('active', act);
+      el.viewModeOutsideBtn.setAttribute('aria-pressed', String(act));
     }
     if (el.viewModeInsideBtn) {
       el.viewModeInsideBtn.classList.toggle('active', isInside);
       el.viewModeInsideBtn.setAttribute('aria-pressed', String(isInside));
+    }
+    if (el.viewModeNcpEarthBtn) {
+      el.viewModeNcpEarthBtn.classList.toggle('active', isNcpEarth);
+      el.viewModeNcpEarthBtn.setAttribute('aria-pressed', String(isNcpEarth));
     }
     if (el.fsViewModeToggleBtn) {
       el.fsViewModeToggleBtn.setAttribute('aria-pressed', String(isInside));
@@ -1791,6 +1835,7 @@
 
   if (el.viewModeOutsideBtn) el.viewModeOutsideBtn.addEventListener('click', () => setSphereViewMode('outside'));
   if (el.viewModeInsideBtn) el.viewModeInsideBtn.addEventListener('click', () => setSphereViewMode('inside'));
+  if (el.viewModeNcpEarthBtn) el.viewModeNcpEarthBtn.addEventListener('click', () => setSphereViewMode('ncp-earth'));
   if (el.fsViewModeToggleBtn) {
     el.fsViewModeToggleBtn.addEventListener('click', () => {
       setSphereViewMode(state.sphereViewMode === 'inside' ? 'outside' : 'inside');
@@ -1812,7 +1857,7 @@
           renderOutputs();
         }
         if (!state.targetHidden) {
-          aimInsideCameraTo(state.azDeg, clamp(state.altDeg, -75, 78));
+          aimInsideCameraToTarget();
         }
       }
       requestSphereRedraw();
@@ -1868,6 +1913,9 @@
   el.resetCamBtn.addEventListener('click', () => {
     if (state.sphereViewMode === 'inside') {
       aimInsideCameraToTarget();
+    } else if (state.sphereViewMode === 'ncp-earth') {
+      state.camAz = -0.86;
+      state.camEl = 0.24;
     } else {
       state.camAz = 132 * DEG2RAD;
       state.camEl = 24 * DEG2RAD;
@@ -2138,8 +2186,9 @@
 
   function syncImmersiveHudPills() {
     const sphTxt = document.getElementById('sphHudSummaryText');
+    const sphMobTxt = document.getElementById('sphMobileStarChipText');
     const skyTxt = document.getElementById('allSkyHudSummaryText');
-    if (!sphTxt && !skyTxt) return;
+    if (!sphTxt && !skyTxt && !sphMobTxt) return;
 
     const rawName = (el.starPresetSelect && el.starPresetSelect.selectedOptions?.[0]?.textContent) || 'เป้าหมาย';
     const shortName = rawName.split(/[—•(]/)[0].trim() || 'เป้าหมาย';
@@ -2148,6 +2197,10 @@
     const statusRaw = el.resHorizonStatus?.textContent || '';
     const statusShort = /เหนือขอบฟ้า/.test(statusRaw) ? 'เหนือขอบฟ้า' : (/ใต้ขอบฟ้า|ลับขอบฟ้า/.test(statusRaw) ? 'ลับขอบฟ้า' : '');
     const rtsTxt = el.resRtsHeadline?.textContent?.trim() || '';
+
+    if (sphMobTxt) {
+      sphMobTxt.textContent = state.targetHidden ? 'ซ่อนเป้าหมาย' : `${shortName} (${altTxt})`;
+    }
 
     if (sphTxt) {
       if (state.targetHidden) {
@@ -2176,13 +2229,13 @@
     const sphPop = document.getElementById('sphDetailsPopover');
     sphPill?.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
-      sphPop?.togglePopover?.();
+      try { sphPop?.togglePopover?.(); } catch (_err) {}
     });
     const skyPill = document.getElementById('allSkyHudPill');
     const skyPop = document.getElementById('allSkyPlanetsPopover');
     skyPill?.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
-      skyPop?.togglePopover?.();
+      try { skyPop?.togglePopover?.(); } catch (_err) {}
     });
   }
   initHudPillClicks();
@@ -2854,7 +2907,8 @@
     [el.playTimeBtn, el.playLstBtn, el.spherePlayBtn, el.allSkyPlayBtn, el.mobilePlayBtn].forEach((btn) => {
       if (!btn) return;
       btn.innerHTML = iconSvg;
-      btn.title = a11yTitle;
+      btn.setAttribute('data-tooltip', a11yTitle);
+      btn.removeAttribute('title');
       btn.setAttribute('aria-label', a11yTitle);
       btn.setAttribute('aria-pressed', String(state.isPlaying));
       btn.classList.toggle('btn-play-active', state.isPlaying);
@@ -3262,10 +3316,67 @@
     [el.viewPresetCleanBtn, el.viewPresetTriBtn, el.viewPresetSolarBtn, el.viewPresetAllBtn].forEach((b) => b.classList.remove('active'));
   }
 
-  el.viewPresetCleanBtn.addEventListener('click', () => applySpherePreset('clean'));
-  el.viewPresetTriBtn.addEventListener('click', () => applySpherePreset('tri'));
-  el.viewPresetSolarBtn.addEventListener('click', () => applySpherePreset('solar'));
-  el.viewPresetAllBtn.addEventListener('click', () => applySpherePreset('all'));
+  const closePresetPopover = () => {
+    try { document.getElementById('spherePresetPopover')?.hidePopover?.(); } catch {}
+  };
+  el.viewPresetCleanBtn.addEventListener('click', () => { applySpherePreset('clean'); closePresetPopover(); });
+  el.viewPresetTriBtn.addEventListener('click', () => { applySpherePreset('tri'); closePresetPopover(); });
+  el.viewPresetSolarBtn.addEventListener('click', () => { applySpherePreset('solar'); closePresetPopover(); });
+  el.viewPresetAllBtn.addEventListener('click', () => { applySpherePreset('all'); closePresetPopover(); });
+
+  // Inside-mode object label toggle & Pure Sky / Show All quick buttons
+  const chkObjLbl = document.getElementById('chkInsideObjectLabels');
+  chkObjLbl?.addEventListener('change', () => {
+    state.showInsideObjectLabels = chkObjLbl.checked;
+    drawCelestialSphere();
+  });
+  document.getElementById('btnInsidePureSky')?.addEventListener('click', () => {
+    state.show3DConstLines = false;
+    state.show3DConstNames = false;
+    state.show3DConstStarNames = false;
+    state.showInsideObjectLabels = false;
+    state.showCE = false;
+    state.showEcliptic = false;
+    state.showMeridianZenith = false;
+    ['chk3DConstLines', 'chk3DConstNames', 'chk3DConstStarNames', 'chkInsideObjectLabels', 'chkShowCE', 'chkShowEcliptic', 'chkShowMeridianZenith'].forEach((id) => {
+      const cb = document.getElementById(id);
+      if (cb) cb.checked = false;
+    });
+    updateLayerCountBadges();
+    drawCelestialSphere();
+  });
+  document.getElementById('btnInsideShowAllLabels')?.addEventListener('click', () => {
+    state.show3DConstLines = true;
+    state.show3DConstNames = true;
+    state.show3DConstStarNames = true;
+    state.showInsideObjectLabels = true;
+    ['chk3DConstLines', 'chk3DConstNames', 'chk3DConstStarNames', 'chkInsideObjectLabels'].forEach((id) => {
+      const cb = document.getElementById(id);
+      if (cb) cb.checked = true;
+    });
+    updateLayerCountBadges();
+    drawCelestialSphere();
+  });
+
+  // Live Milky Way brightness sliders (synced between #sphereConstPopover & #sphereLayersPopover)
+  const mwSliders = [
+    document.getElementById('milkyWayBrightnessSlider'),
+    document.getElementById('milkyWayBrightnessSlider2')
+  ].filter(Boolean);
+  const mwVals = [
+    document.getElementById('milkyWayBrightnessVal'),
+    document.getElementById('milkyWayBrightnessVal2')
+  ].filter(Boolean);
+  const syncMilkyWayBrightness = (rawPct) => {
+    const pct = clamp(Math.round(Number(rawPct) || 0), 0, 100);
+    state.milkyWayBrightness = pct / 100;
+    mwSliders.forEach((sl) => { sl.value = String(pct); });
+    mwVals.forEach((vl) => { vl.textContent = `${pct}%`; });
+    drawCelestialSphere();
+  };
+  mwSliders.forEach((sl) => {
+    sl.addEventListener('input', () => syncMilkyWayBrightness(sl.value));
+  });
 
   // Layer Checkboxes & Coordinate Position
   el.chkShowHorizArcs.addEventListener('change', () => {
@@ -3500,7 +3611,8 @@
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'stage-info-close';
-    closeBtn.title = 'ซ่อนวงเป้าหมาย (กด Esc)';
+    closeBtn.setAttribute('data-tooltip', 'ซ่อนวงเป้าหมาย');
+    closeBtn.setAttribute('data-tooltip-kbd', 'Esc');
     closeBtn.setAttribute('aria-label', 'ซ่อนวงเป้าหมาย');
     closeBtn.textContent = '✕';
     closeBtn.addEventListener('click', (ev) => {
@@ -3551,6 +3663,39 @@
       e.preventDefault();
       togglePlayTime();
       return;
+    }
+
+    // Global stage hotkeys: F (fullscreen), + / - (zoom), 0 (reset camera)
+    if (!isInteractive && !e.ctrlKey && !e.metaKey && !e.altKey && !(el.guideDialog && el.guideDialog.open)) {
+      if (e.key === 'f' || e.key === 'F') {
+        if (document.body.classList.contains('sph-immersive-tab')) {
+          e.preventDefault();
+          toggleStageFullscreen(el.sphereStageShell || el.canvasStage, el.sphereFullscreenBtn);
+          return;
+        }
+      } else if (document.body.classList.contains('sph-immersive-tab') && el.panelGui?.classList.contains('active')) {
+        if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          state.camZoom = clamp(state.camZoom * 1.1, 0.65, 2.2);
+          syncSphereControlHint();
+          requestSphereRedraw();
+          return;
+        } else if (e.key === '-') {
+          e.preventDefault();
+          state.camZoom = clamp(state.camZoom / 1.1, 0.65, 2.2);
+          syncSphereControlHint();
+          requestSphereRedraw();
+          return;
+        } else if (e.key === '0') {
+          e.preventDefault();
+          if (state.sphereViewMode === 'inside') { aimInsideCameraTo(state.latDeg < 0 ? 0 : 180, 25); }
+          else { state.camAz = 132 * DEG2RAD; state.camEl = 24 * DEG2RAD; }
+          state.camZoom = 1.0;
+          syncSphereControlHint();
+          requestSphereRedraw();
+          return;
+        }
+      }
     }
 
     if (e.key === 'Escape') {
