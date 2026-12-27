@@ -1,0 +1,637 @@
+/**
+ * Aurora Real-World Engine — Shared Precision Physics Lab Core
+ * Zero-Build ES Module — Reusable across all GGieSimulations physics 3D labs.
+ *
+ * Guarantees:
+ *   1. True Retina 1:1 DPR WebGL2 compositing (zero double-scaling / zero blur)
+ *   2. ACESFilmicToneMapping (exposure 1.12) + sRGB + max Anisotropy mipmaps
+ *   3. Real-time PCFSoftShadowMap (1024x1024) onto a Matte Dark Slate Lab Bench
+ *   4. In-memory PMREMGenerator Studio Softbox EnvMap (zero external HDR)
+ *   5. Reusable precision parts: Dynamic Helical Coil (round wire when compressed),
+ *      Digital Laser Photogate, Chamfered Brass Mass Stack, Slender 3D Vector Arrows
+ *   6. Strict On-Demand rendering (zero internal rAF), graceful Node fallback
+ */
+
+import * as THREE from '../vendor/three.module.min.js';
+import { getSharedWebGLRenderer, clamp, DEG2RAD } from './diorama-core.js?v=10';
+
+export const PHYSICS_VEC_COLORS = {
+  velocity: 0x10b981,
+  momentum: 0x38bdf8,
+  force: 0xf97316,
+  energy: 0xf59e0b
+};
+
+let studioEnvRT = null;
+let studioEnvMap = null;
+let maxAnisoCache = 1;
+const procTexCache = {};
+
+export function canUsePhysicsWebGL() {
+  return typeof document !== 'undefined' && typeof window !== 'undefined';
+}
+
+export function getPhysicsRenderer() {
+  if (!canUsePhysicsWebGL()) return null;
+  const renderer = getSharedWebGLRenderer();
+  if (!renderer) return null;
+  configurePhysicsRenderer(renderer);
+  return renderer;
+}
+
+export function configurePhysicsRenderer(renderer) {
+  if (!renderer) return;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  if (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
+    maxAnisoCache = Math.max(1, renderer.capabilities.getMaxAnisotropy());
+  }
+}
+
+export function getPhysicsStudioEnvMap(renderer) {
+  if (studioEnvMap) return studioEnvMap;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x131d33);
+
+  const addPanel = (w, h, color, intensity, pos, rot) => {
+    const geo = new THREE.PlaneGeometry(w, h);
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(color).multiplyScalar(intensity),
+      side: THREE.DoubleSide
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(pos[0], pos[1], pos[2]);
+    m.rotation.set(rot[0], rot[1], rot[2]);
+    envScene.add(m);
+  };
+
+  addPanel(16, 10, 0xffffff, 2.45, [0, 7.5, 0], [Math.PI / 2, 0, 0]);
+  addPanel(10, 6, 0x93c5fd, 1.65, [-8.5, 2.8, 2.0], [0, Math.PI / 2, 0]);
+  addPanel(10, 6, 0xfde68a, 1.50, [8.5, 3.2, 2.5], [0, -Math.PI / 2, 0]);
+  addPanel(12, 6, 0xe0e7ff, 1.25, [0, 2.2, 8.5], [0, Math.PI, 0]);
+  addPanel(12, 6, 0x38bdf8, 1.00, [0, 3.2, -8.5], [0, 0, 0]);
+  addPanel(20, 20, 0x1e293b, 0.72, [0, -6, 0], [-Math.PI / 2, 0, 0]);
+
+  studioEnvRT = pmrem.fromScene(envScene, 0.032);
+  studioEnvMap = studioEnvRT.texture;
+  envScene.traverse((obj) => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) obj.material.dispose();
+  });
+  pmrem.dispose();
+  return studioEnvMap;
+}
+
+export function applyCrispTextureSampling(tex, renderer = null, { repeatX = 1, repeatY = 1, srgb = true } = {}) {
+  if (!tex) return tex;
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  const aniso = renderer?.capabilities?.getMaxAnisotropy?.() ?? maxAnisoCache;
+  tex.anisotropy = Math.max(1, aniso);
+  if (repeatX !== 1 || repeatY !== 1) {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+  }
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * True Retina 1:1 DPR WebGL2 compositor.
+ * Renders directly at physical pixel dimensions (rw * dpr × rh * dpr)
+ * and blits 1:1 onto the 2D canvas without browser rescaling blur.
+ */
+export function compositeRetinaWebGL(ctx, renderer, scene, camera, rect) {
+  const dpr = Math.min((typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1, 2);
+  const rx = Math.round(rect.x);
+  const ry = Math.round(rect.y);
+  const rw = Math.max(1, Math.round(rect.w));
+  const rh = Math.max(1, Math.round(rect.h));
+  const physW = Math.max(1, Math.round(rw * dpr));
+  const physH = Math.max(1, Math.round(rh * dpr));
+
+  const dom = renderer.domElement;
+  if (dom.width !== physW || dom.height !== physH) {
+    renderer.setPixelRatio(1);
+    renderer.setSize(physW, physH, false);
+  }
+  renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, camera);
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(dom, Math.round(rx * dpr), Math.round(ry * dpr), physW, physH);
+  ctx.restore();
+}
+
+export function createLabStudioLights(scene, { shadowSpan = 5.0 } = {}) {
+  const hemi = new THREE.HemisphereLight(0xe0ecff, 0x1e293b, 0.88);
+  scene.add(hemi);
+
+  const key = new THREE.DirectionalLight(0xfff7ed, 2.05);
+  key.position.set(4.5, 9.5, 5.5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.near = 1.0;
+  key.shadow.camera.far = 24;
+  key.shadow.camera.left = -shadowSpan;
+  key.shadow.camera.right = shadowSpan;
+  key.shadow.camera.top = shadowSpan;
+  key.shadow.camera.bottom = -shadowSpan;
+  key.shadow.bias = -0.0005;
+  key.shadow.normalBias = 0.022;
+  scene.add(key);
+
+  const rim = new THREE.DirectionalLight(0x93c5fd, 1.05);
+  rim.position.set(-6.0, 4.5, -5.0);
+  scene.add(rim);
+
+  return { hemi, key, rim };
+}
+
+function makeSlateBenchTexture(renderer) {
+  if (procTexCache.slateBench) return procTexCache.slateBench;
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#141c2b';
+  g.fillRect(0, 0, 512, 512);
+  // Subtle deterministic mineral grain
+  for (let i = 0; i < 1600; i += 1) {
+    const px = (i * 89) % 512;
+    const py = (i * 193 + (i % 9) * 37) % 512;
+    const v = 22 + (i % 14);
+    g.fillStyle = `rgb(${v},${v + 7},${v + 16})`;
+    g.fillRect(px, py, 2, 2);
+  }
+  // Precision machined optical breadboard dots
+  g.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+  g.lineWidth = 1;
+  for (let i = 0; i <= 8; i += 1) {
+    const p = (i / 8) * 512;
+    g.beginPath();
+    g.moveTo(p, 0); g.lineTo(p, 512);
+    g.moveTo(0, p); g.lineTo(512, p);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(148, 163, 184, 0.14)';
+  for (let x = 32; x < 512; x += 64) {
+    for (let y = 32; y < 512; y += 64) {
+      g.beginPath();
+      g.arc(x, y, 2.2, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  const tex = applyCrispTextureSampling(new THREE.CanvasTexture(c), renderer, { repeatX: 3, repeatY: 2 });
+  procTexCache.slateBench = tex;
+  return tex;
+}
+
+export function createLabBenchSurface(renderer, { width = 14, depth = 8.5, y = -0.78 } = {}) {
+  const mat = new THREE.MeshStandardMaterial({
+    map: makeSlateBenchTexture(renderer),
+    color: 0xffffff,
+    roughness: 0.80,
+    metalness: 0.10
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), mat);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(0, y, 0);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+export function setBenchTheme(mesh, isDark = true) {
+  if (!mesh || !mesh.material) return;
+  mesh.material.color.setHex(isDark ? 0xffffff : 0xdbe4ef);
+  mesh.material.roughness = isDark ? 0.80 : 0.72;
+}
+
+export function makeHighResRulerTexture(renderer) {
+  if (procTexCache.ruler2k) return procTexCache.ruler2k;
+  const c = document.createElement('canvas');
+  c.width = 2048;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#263244';
+  g.fillRect(0, 0, 2048, 256);
+  g.fillStyle = '#3b4a61';
+  g.fillRect(0, 0, 2048, 42);
+  g.strokeStyle = '#e2e8f0';
+  g.fillStyle = '#f8fafc';
+  g.font = '700 44px monospace';
+  g.textAlign = 'center';
+  for (let i = 0; i <= 100; i += 1) {
+    const x = (i / 100) * 1984 + 32;
+    const major = i % 10 === 0;
+    const mid = i % 5 === 0;
+    g.lineWidth = major ? 6 : (mid ? 4 : 2.5);
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x, major ? 112 : (mid ? 78 : 50));
+    g.stroke();
+    if (major && i > 0 && i < 100) {
+      g.fillText(`${(i / 10 - 5).toFixed(0)}m`, x, 190);
+    }
+  }
+  const tex = applyCrispTextureSampling(new THREE.CanvasTexture(c), renderer);
+  procTexCache.ruler2k = tex;
+  return tex;
+}
+
+export function makeCarbonWeaveTexture(renderer) {
+  if (procTexCache.carbon) return procTexCache.carbon;
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#141923';
+  g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y += 16) {
+    for (let x = 0; x < 128; x += 16) {
+      const alt = ((x + y) / 16) % 2 === 0;
+      g.fillStyle = alt ? '#232c3d' : '#18202f';
+      g.fillRect(x, y, 8, 8);
+      g.fillRect(x + 8, y + 8, 8, 8);
+      g.fillStyle = alt ? '#2c374c' : '#111620';
+      g.fillRect(x + 8, y, 8, 8);
+      g.fillRect(x, y + 8, 8, 8);
+    }
+  }
+  const tex = applyCrispTextureSampling(new THREE.CanvasTexture(c), renderer, { repeatX: 3, repeatY: 2 });
+  procTexCache.carbon = tex;
+  return tex;
+}
+
+export function makeConcreteHazardTexture(renderer) {
+  if (procTexCache.concrete) return procTexCache.concrete;
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = '#9aa3af';
+  g.fillRect(0, 0, 512, 1024);
+  for (let i = 0; i < 3200; i += 1) {
+    const px = (i * 137) % 512;
+    const py = (i * 293 + (i % 11) * 53) % 1024;
+    const shade = 132 + ((i * 31) % 48);
+    g.fillStyle = `rgb(${shade},${shade + 2},${shade + 4})`;
+    g.fillRect(px, py, 2 + (i % 3), 2 + (i % 2));
+  }
+  g.save();
+  g.beginPath();
+  g.rect(0, 770, 512, 148);
+  g.clip();
+  g.fillStyle = '#f59e0b';
+  g.fillRect(0, 770, 512, 148);
+  g.fillStyle = '#18181b';
+  for (let x = -160; x < 680; x += 96) {
+    g.beginPath();
+    g.moveTo(x, 918);
+    g.lineTo(x + 48, 918);
+    g.lineTo(x + 112, 770);
+    g.lineTo(x + 64, 770);
+    g.closePath();
+    g.fill();
+  }
+  g.restore();
+  const tex = applyCrispTextureSampling(new THREE.CanvasTexture(c), renderer);
+  procTexCache.concrete = tex;
+  return tex;
+}
+
+export function makeWoodTexture(renderer) {
+  if (procTexCache.wood) return procTexCache.wood;
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#8b5a2b';
+  g.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 2) {
+    const wave = Math.sin(y * 0.05) * 12 + Math.sin(y * 0.17) * 6;
+    const shade = 130 + Math.round(wave + Math.sin(y * 0.02) * 18);
+    g.fillStyle = `rgb(${Math.min(198, shade + 24)}, ${Math.min(136, Math.round(shade * 0.68))}, ${Math.round(shade * 0.34)})`;
+    g.fillRect(0, y, 512, 2);
+  }
+  const tex = applyCrispTextureSampling(new THREE.CanvasTexture(c), renderer);
+  procTexCache.wood = tex;
+  return tex;
+}
+
+export function makeTableGridTexture(renderer, isDark = true) {
+  const key = isDark ? 'tableD' : 'tableL';
+  if (procTexCache[key]) return procTexCache[key];
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 1024;
+  const g = c.getContext('2d');
+  g.fillStyle = isDark ? '#0e2c28' : '#1b5e55';
+  g.fillRect(0, 0, 1024, 1024);
+  g.strokeStyle = isDark ? 'rgba(148, 224, 210, 0.16)' : 'rgba(226, 252, 245, 0.24)';
+  g.lineWidth = 2;
+  for (let i = 0; i <= 16; i += 1) {
+    const p = (i / 16) * 1024;
+    g.beginPath();
+    g.moveTo(p, 0); g.lineTo(p, 1024);
+    g.moveTo(0, p); g.lineTo(1024, p);
+    g.stroke();
+  }
+  g.strokeStyle = 'rgba(248, 250, 252, 0.38)';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(0, 512); g.lineTo(1024, 512);
+  g.moveTo(512, 0); g.lineTo(512, 1024);
+  g.stroke();
+  const tex = applyCrispTextureSampling(new THREE.CanvasTexture(c), renderer);
+  procTexCache[key] = tex;
+  return tex;
+}
+
+export function makeBallTexture(renderer, hexBg, numStr) {
+  const key = `ball_${numStr}`;
+  if (procTexCache[key]) return procTexCache[key];
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = hexBg;
+  g.fillRect(0, 0, 512, 256);
+  g.fillStyle = 'rgba(255,255,255,0.16)';
+  g.fillRect(0, 104, 512, 48);
+  g.fillStyle = '#f8fafc';
+  g.beginPath();
+  g.arc(256, 128, 48, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#0f172a';
+  g.font = '700 60px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(numStr, 256, 130);
+  const tex = applyCrispTextureSampling(new THREE.CanvasTexture(c), renderer);
+  procTexCache[key] = tex;
+  return tex;
+}
+
+export function makeProtractorTexture(renderer) {
+  if (procTexCache.protractor) return procTexCache.protractor;
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 1024, 512);
+  const cx = 512;
+  const cy = 40;
+  const r = 420;
+  g.strokeStyle = 'rgba(226, 232, 240, 0.76)';
+  g.lineWidth = 4.5;
+  g.beginPath();
+  g.arc(cx, cy, r, 0.08 * Math.PI, 0.92 * Math.PI);
+  g.stroke();
+  g.font = '700 28px monospace';
+  g.fillStyle = '#f1f5f9';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (let deg = -75; deg <= 75; deg += 5) {
+    const rad = Math.PI * 0.5 - (deg * Math.PI) / 180;
+    const major = deg % 15 === 0;
+    const inner = r - (major ? 28 : 16);
+    g.lineWidth = major ? 4.5 : 2.5;
+    g.beginPath();
+    g.moveTo(cx + Math.cos(rad) * inner, cy + Math.sin(rad) * inner);
+    g.lineTo(cx + Math.cos(rad) * r, cy + Math.sin(rad) * r);
+    g.stroke();
+    if (major) {
+      const labelR = r + 32;
+      const lx = cx + Math.cos(rad) * labelR;
+      const ly = cy + Math.sin(rad) * labelR;
+      g.lineJoin = 'round';
+      g.lineWidth = 6;
+      g.strokeStyle = 'rgba(6, 11, 25, 0.85)';
+      g.strokeText(`${deg}°`, lx, ly);
+      g.fillStyle = deg === 0 ? '#fef08a' : '#f1f5f9';
+      g.fillText(`${deg}°`, lx, ly);
+    }
+  }
+  const tex = applyCrispTextureSampling(new THREE.CanvasTexture(c), renderer);
+  procTexCache.protractor = tex;
+  return tex;
+}
+
+/**
+ * Dynamic Helical Coil Mesh: keeps circular steel wire cross-section intact
+ * when compressed by recomputing pitch vertices along the x-axis (zero squashing!).
+ */
+export function createDynamicHelicalCoil({
+  coils = 6,
+  radius = 0.13,
+  wireRadius = 0.025,
+  length = 0.68,
+  radialSegs = 8,
+  tubularSteps = 76,
+  material
+} = {}) {
+  const ringCount = tubularSteps + 1;
+  const vertCount = ringCount * (radialSegs + 1);
+  const positions = new Float32Array(vertCount * 3);
+  const indices = [];
+
+  for (let i = 0; i < tubularSteps; i += 1) {
+    for (let j = 0; j < radialSegs; j += 1) {
+      const a = i * (radialSegs + 1) + j;
+      const b = (i + 1) * (radialSegs + 1) + j;
+      const c = (i + 1) * (radialSegs + 1) + (j + 1);
+      const d = i * (radialSegs + 1) + (j + 1);
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.castShadow = true;
+  let lastLen = -1;
+
+  const updateLength = (newLen) => {
+    const L = Math.max(0.10, Number(newLen) || length);
+    if (Math.abs(L - lastLen) < 0.002) return;
+    lastLen = L;
+    const pos = geo.attributes.position.array;
+    let ptr = 0;
+    for (let i = 0; i <= tubularSteps; i += 1) {
+      const t = i / tubularSteps;
+      const ang = t * coils * Math.PI * 2;
+      const cosA = Math.cos(ang);
+      const sinA = Math.sin(ang);
+      const cx = t * L;
+      const cy = cosA * radius;
+      const cz = sinA * radius;
+
+      // Radial outward normal (cosA, sinA) and orthogonal tangent along X
+      for (let j = 0; j <= radialSegs; j += 1) {
+        const phi = (j / radialSegs) * Math.PI * 2;
+        const cosP = Math.cos(phi);
+        const sinP = Math.sin(phi);
+        // Keep tube cross-section round in (x, radial) plane
+        pos[ptr++] = cx + sinP * wireRadius;
+        pos[ptr++] = cy + cosA * cosP * wireRadius;
+        pos[ptr++] = cz + sinA * cosP * wireRadius;
+      }
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+  };
+
+  updateLength(length);
+  return { mesh, updateLength };
+}
+
+/**
+ * Digital Laser Photogate Arch with bright red trigger beam.
+ */
+export function createDigitalPhotogate({ x = 0, zSpan = 1.28, height = 1.18, yBase = 0, frameMat } = {}) {
+  const grp = new THREE.Group();
+  const postL = new THREE.Mesh(new THREE.BoxGeometry(0.065, height, 0.065), frameMat);
+  postL.position.set(x, yBase + height * 0.5, -zSpan * 0.5);
+  postL.castShadow = true;
+  const postR = postL.clone();
+  postR.position.z = zSpan * 0.5;
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.075, zSpan + 0.065), frameMat);
+  bar.position.set(x, yBase + height, 0);
+  bar.castShadow = true;
+
+  // Red laser beam between posts
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.42 });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, zSpan - 0.06, 8), beamMat);
+  beam.rotation.x = Math.PI / 2;
+  beam.position.set(x, yBase + 0.34, 0);
+
+  const ledMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.04, 0.14), ledMat);
+  led.position.set(x, yBase + height + 0.055, 0);
+
+  grp.add(postL, postR, bar, beam, led);
+
+  return {
+    group: grp,
+    setTriggered(active) {
+      beamMat.opacity = active ? 0.92 : 0.34;
+      ledMat.color.setHex(active ? 0xef4444 : 0x38bdf8);
+    }
+  };
+}
+
+/**
+ * Chamfered brushed brass mass stack (scales visually with glider mass).
+ */
+export function createBrassMassStack(material) {
+  const grp = new THREE.Group();
+  const disc1 = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.22, 0.09, 28), material);
+  disc1.position.y = 0.045;
+  disc1.castShadow = true;
+  const disc2 = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.20, 0.08, 28), material);
+  disc2.position.y = 0.13;
+  disc2.castShadow = true;
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 16), material);
+  knob.position.y = 0.19;
+  grp.add(disc1, disc2, knob);
+  return grp;
+}
+
+export function createVectorArrow3D(colorHex, shaftRadius = 0.036, headRadius = 0.09, headLen = 0.24) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: colorHex,
+    emissive: colorHex,
+    emissiveIntensity: 0.32,
+    metalness: 0.30,
+    roughness: 0.25
+  });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(shaftRadius, shaftRadius, 1, 14), mat);
+  shaft.rotation.z = -Math.PI / 2;
+  shaft.position.x = 0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(headRadius, headLen, 16), mat);
+  head.rotation.z = -Math.PI / 2;
+  head.position.x = 1.0 + headLen * 0.5;
+  group.add(shaft, head);
+  group.visible = false;
+  group.userData = { shaft, head, headLen, mat };
+  return group;
+}
+
+export function setArrow3D(arrow, origin, dirVec, length) {
+  if (!arrow) return;
+  if (!Number.isFinite(length) || length < 0.08) {
+    arrow.visible = false;
+    return;
+  }
+  const dx = dirVec[0];
+  const dy = dirVec[1];
+  const dz = dirVec[2];
+  const dLen = Math.hypot(dx, dy, dz);
+  if (dLen < 1e-5) {
+    arrow.visible = false;
+    return;
+  }
+  arrow.visible = true;
+  arrow.position.set(origin[0], origin[1], origin[2]);
+  const v = new THREE.Vector3(dx / dLen, dy / dLen, dz / dLen);
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), v);
+  arrow.quaternion.copy(q);
+
+  const { shaft, head, headLen } = arrow.userData;
+  const shaftLen = Math.max(0.06, length - headLen * 0.65);
+  shaft.scale.set(1, shaftLen, 1);
+  shaft.position.x = shaftLen * 0.5;
+  head.position.x = shaftLen + headLen * 0.5;
+}
+
+export function positionOrbitCamera(camera, target, cam, baseDist, rect, targetAspect = 1.6) {
+  const aspect = Math.max(0.35, rect.w / Math.max(1, rect.h));
+  const aspectFit = aspect < targetAspect ? clamp(targetAspect / Math.max(0.68, aspect), 1.0, 1.68) : 1.0;
+  const dist = (baseDist * aspectFit) / clamp(cam.zoom || 1.0, 0.55, 2.2);
+  const yaw = (cam.yawDeg ?? -18) * DEG2RAD;
+  const pitch = clamp(cam.pitchDeg ?? 18, 6, 78) * DEG2RAD;
+
+  const cx = target[0] + dist * Math.cos(pitch) * Math.sin(yaw);
+  const cy = target[1] + dist * Math.sin(pitch);
+  const cz = target[2] + dist * Math.cos(pitch) * Math.cos(yaw);
+
+  camera.aspect = aspect;
+  camera.position.set(cx, cy, cz);
+  camera.lookAt(target[0], target[1], target[2]);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+
+export function projectPoint(camera, rect, wx, wy, wz) {
+  const v = new THREE.Vector3(wx, wy, wz).project(camera);
+  if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || v.z > 1.05) return null;
+  return {
+    sx: rect.x + (v.x * 0.5 + 0.5) * rect.w,
+    sy: rect.y + (-v.y * 0.5 + 0.5) * rect.h
+  };
+}
+
+export function disposePhysicsLabCore() {
+  Object.values(procTexCache).forEach((t) => t?.dispose?.());
+  Object.keys(procTexCache).forEach((k) => { delete procTexCache[k]; });
+  if (studioEnvRT) {
+    studioEnvRT.dispose();
+    studioEnvRT = null;
+  }
+  studioEnvMap = null;
+}

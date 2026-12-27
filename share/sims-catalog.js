@@ -71,6 +71,22 @@ export const SIM_CATALOG = [
       '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5"></circle><path d="M4 17 20 7"></path><path d="m12 12-4 7h8z"></path></svg>'
   },
   {
+    id: 'momentum-collisions',
+    slug: 'momentum-collisions',
+    category: 'physics',
+    titleTh: 'โมเมนตัมและการชน 3 มิติ',
+    shortTitleTh: 'โมเมนตัม & การชน',
+    titleEn: 'Momentum & Collisions 3D Lab',
+    descriptionTh: 'จำลองแรงดล โซนยุบตัว รางลมแอร์แทร็ก การดีดตัวแยกส่วน ชน 2 มิติมุมฉาก เปลลูกตุ้มนิวตันโครเมียม และลูกตุ้มขีปนศาสตร์ (สสวท. ม.4 เล่ม 2 บทที่ 6 & สอวน.)',
+    topics: ['แรงดล & โซนยุบตัว', 'การชน 1D & ระเบิด', 'ชน 2D & เปลนิวตัน', 'ลูกตุ้มขีปนศาสตร์'],
+    hubPath: 'physics/momentum-collisions/',
+    standaloneUrl: 'https://golftaweerak.github.io/momentum-collisions/',
+    standaloneFolder: '../momentum-collisions',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="12" r="4"></circle><circle cx="17" cy="12" r="3"></circle><path d="M12 12h2"></path><path d="M4 18h16"></path></svg>'
+  },
+  {
     id: 'planisphere',
     slug: 'planisphere',
     category: 'astronomy',
