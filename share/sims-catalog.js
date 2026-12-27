@@ -87,6 +87,22 @@ export const SIM_CATALOG = [
       '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="12" r="4"></circle><circle cx="17" cy="12" r="3"></circle><path d="M12 12h2"></path><path d="M4 18h16"></path></svg>'
   },
   {
+    id: 'work-and-energy',
+    slug: 'work-and-energy',
+    category: 'physics',
+    titleTh: 'งานและพลังงาน 3 มิติ',
+    shortTitleTh: 'งาน & พลังงาน',
+    titleEn: 'Work & Energy 3D Lab',
+    descriptionTh: 'จำลองงานจากแรงทำมุม พื้นที่ใต้กราฟ F(x) สปริงและพื้นเอียงฝืด รางโค้งห่วงตีลังกา 2.5R และมอเตอร์กว้านพร้อม TikZ Diagram และ FBD',
+    topics: ['งาน & กราฟ F-x', 'สปริง & พื้นเอียง', 'ห่วงตีลังกา 2.5R', 'กำลัง & มอเตอร์กว้าน'],
+    hubPath: 'physics/work-and-energy/',
+    standaloneUrl: 'https://golftaweerak.github.io/work-and-energy/',
+    standaloneFolder: '../work-and-energy',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8c4 0 4 10 9 10"></path><circle cx="14" cy="12" r="5"></circle><path d="M12 18h9"></path></svg>'
+  },
+  {
     id: 'planisphere',
     slug: 'planisphere',
     category: 'astronomy',
