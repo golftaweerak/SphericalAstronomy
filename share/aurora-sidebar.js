@@ -28,7 +28,7 @@ function readStoredShopTheme() {
       // ignore storage errors
     }
   }
-  for (const stateKey of ['gamificationState', 'quiz_gamification_state']) {
+  for (const stateKey of ['app_gamification_data', 'gamificationState', 'quiz_gamification_state']) {
     try {
       const raw = localStorage.getItem(stateKey);
       if (!raw) continue;
@@ -55,39 +55,64 @@ function applyColorModeClass(mode) {
   }
 }
 
+export function applyExternalThemeSync({ colorMode = null, shopTheme = null } = {}) {
+  const root = document.documentElement;
+  if ((colorMode === 'light' || colorMode === 'dark') && root.getAttribute('data-theme') !== 'night-vision') {
+    applyColorModeClass(colorMode);
+  }
+  if (shopTheme !== null && shopTheme !== undefined) {
+    const clean = String(shopTheme).replace(/^theme-/, '').toLowerCase();
+    SHOP_THEMES.forEach((t) => root.classList.remove(`theme-${t}`));
+    if (SHOP_THEMES.includes(clean)) {
+      root.classList.add(`theme-${clean}`);
+      root.setAttribute('data-gg-theme', clean);
+    } else {
+      root.removeAttribute('data-gg-theme');
+    }
+  }
+}
+
 export function syncSharedThemeFromStorage() {
   const root = document.documentElement;
 
-  // 1. Check embed mode (?embed=1)
+  // 1. Check embed mode (?embed=1) & URL theme overrides
   const params = new URLSearchParams(window.location.search);
-  if (params.get('embed') === '1') {
+  const isEmbed = params.get('embed') === '1';
+  if (isEmbed) {
     root.classList.add('gg-embed-mode');
   }
+  const urlTheme = params.get('theme');
+  const urlShop = params.get('shop');
 
   // 2. If Night-Vision is not supported on this lab, strip only DOM attribute (preserve localStorage for Planisphere)
   if (!isNightVisionSupported() && root.getAttribute('data-theme') === 'night-vision') {
     root.removeAttribute('data-theme');
   }
 
-  // 3. Sync dark/light mode with Physics-and-EarthScience-Quiz ('theme' key primary)
+  // 3. Sync dark/light mode with Physics-and-EarthScience-Quiz ('theme' key primary; URL override wins without mutating storage)
   if (root.getAttribute('data-theme') !== 'night-vision') {
-    let savedMode = null;
-    try {
-      for (const key of COLOR_MODE_KEYS) {
-        const val = localStorage.getItem(key);
-        if (val === 'light' || val === 'dark') {
-          savedMode = val;
-          break;
+    if (urlTheme === 'light' || urlTheme === 'dark') {
+      applyColorModeClass(urlTheme);
+    } else {
+      let savedMode = null;
+      try {
+        for (const key of COLOR_MODE_KEYS) {
+          const val = localStorage.getItem(key);
+          if (val === 'light' || val === 'dark') {
+            savedMode = val;
+            break;
+          }
         }
+      } catch {
+        // ignore storage errors
       }
-    } catch {
-      // ignore storage errors
+      applyColorModeClass(savedMode || 'dark');
     }
-    applyColorModeClass(savedMode || 'dark');
   }
 
   // 4. Sync Quiz shop theme classes (ocean, midnight, forest, sunset, berry, sakura)
-  const shopTheme = readStoredShopTheme();
+  const cleanUrlShop = urlShop ? urlShop.replace(/^theme-/, '').toLowerCase() : null;
+  const shopTheme = (cleanUrlShop && SHOP_THEMES.includes(cleanUrlShop)) ? cleanUrlShop : readStoredShopTheme();
   SHOP_THEMES.forEach((t) => root.classList.remove(`theme-${t}`));
   if (shopTheme) {
     root.classList.add(`theme-${shopTheme}`);

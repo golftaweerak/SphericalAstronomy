@@ -13,7 +13,15 @@
  */
 
 import * as THREE from '../vendor/three.module.min.js';
-import { getSharedWebGLRenderer, clamp, DEG2RAD } from './diorama-core.js?v=10';
+import {
+  getSharedWebGLRenderer,
+  setSharedRendererSize,
+  disposeSharedWebGLRenderer,
+  isWebGLContextLost,
+  onWebGLContextChange,
+  clamp,
+  DEG2RAD
+} from './diorama-core.js?v=10';
 
 export const PHYSICS_VEC_COLORS = {
   velocity: 0x10b981,
@@ -25,14 +33,47 @@ export const PHYSICS_VEC_COLORS = {
 let studioEnvRT = null;
 let studioEnvMap = null;
 let maxAnisoCache = 1;
+let configuredRenderer = null;
 const procTexCache = {};
+const sceneDisposers = new Set();
+const _projTmp = new THREE.Vector3();
+
+let contextListenerBound = false;
+function ensureContextLossHook() {
+  if (contextListenerBound) return;
+  contextListenerBound = true;
+  onWebGLContextChange((ev) => {
+    if (ev === 'lost') {
+      disposePhysicsLabCore();
+      sceneDisposers.forEach((fn) => {
+        try { fn(); } catch { /* ignore */ }
+      });
+    }
+  });
+}
+
+export function registerPhysicsSceneDisposer(fn) {
+  if (typeof fn !== 'function') return () => {};
+  ensureContextLossHook();
+  sceneDisposers.add(fn);
+  return () => { sceneDisposers.delete(fn); };
+}
+
+export function isMobileOrEmbeddedGPU() {
+  if (typeof window === 'undefined') return false;
+  let embedded = false;
+  try { embedded = window.self !== window.top; } catch { embedded = true; }
+  const mobileTouch = (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) && window.innerWidth <= 900;
+  return embedded || mobileTouch;
+}
 
 export function canUsePhysicsWebGL() {
-  return typeof document !== 'undefined' && typeof window !== 'undefined';
+  return typeof document !== 'undefined' && typeof window !== 'undefined' && !isWebGLContextLost();
 }
 
 export function getPhysicsRenderer() {
   if (!canUsePhysicsWebGL()) return null;
+  ensureContextLossHook();
   const renderer = getSharedWebGLRenderer();
   if (!renderer) return null;
   configurePhysicsRenderer(renderer);
@@ -40,7 +81,7 @@ export function getPhysicsRenderer() {
 }
 
 export function configurePhysicsRenderer(renderer) {
-  if (!renderer) return;
+  if (!renderer || configuredRenderer === renderer) return;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
@@ -49,6 +90,7 @@ export function configurePhysicsRenderer(renderer) {
   if (renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
     maxAnisoCache = Math.max(1, renderer.capabilities.getMaxAnisotropy());
   }
+  configuredRenderer = renderer;
 }
 
 export function getPhysicsStudioEnvMap(renderer) {
@@ -110,8 +152,21 @@ export function applyCrispTextureSampling(tex, renderer = null, { repeatX = 1, r
  * Renders directly at physical pixel dimensions (rw * dpr × rh * dpr)
  * and blits 1:1 onto the 2D canvas without browser rescaling blur.
  */
-export function compositeRetinaWebGL(ctx, renderer, scene, camera, rect) {
-  const dpr = Math.min((typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1, 2);
+export function compositeRetinaWebGL(ctx, renderer, scene, camera, rect, opts = {}) {
+  if (!renderer || isWebGLContextLost()) {
+    return { rendered: false, reason: 'context-lost' };
+  }
+  try {
+    if (renderer.getContext?.()?.isContextLost?.()) {
+      return { rendered: false, reason: 'context-lost' };
+    }
+  } catch {
+    return { rendered: false, reason: 'context-lost' };
+  }
+
+  const dprCap = opts.dprCap ?? (isMobileOrEmbeddedGPU() ? 1.5 : 2);
+  const rawDpr = (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1;
+  const dpr = Math.max(1, Math.min(dprCap, rawDpr));
   const rx = Math.round(rect.x);
   const ry = Math.round(rect.y);
   const rw = Math.max(1, Math.round(rect.w));
@@ -119,29 +174,30 @@ export function compositeRetinaWebGL(ctx, renderer, scene, camera, rect) {
   const physW = Math.max(1, Math.round(rw * dpr));
   const physH = Math.max(1, Math.round(rh * dpr));
 
+  const ok = setSharedRendererSize(rw, rh, dpr);
+  if (!ok) return { rendered: false, reason: 'context-lost' };
+
   const dom = renderer.domElement;
-  if (dom.width !== physW || dom.height !== physH) {
-    renderer.setPixelRatio(1);
-    renderer.setSize(physW, physH, false);
-  }
   renderer.setClearColor(0x000000, 0);
   renderer.render(scene, camera);
 
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(dom, Math.round(rx * dpr), Math.round(ry * dpr), physW, physH);
+  ctx.drawImage(dom, 0, 0, dom.width, dom.height, Math.round(rx * dpr), Math.round(ry * dpr), physW, physH);
   ctx.restore();
+  return { rendered: true };
 }
 
-export function createLabStudioLights(scene, { shadowSpan = 5.0 } = {}) {
+export function createLabStudioLights(scene, { shadowSpan = 5.0, shadowSize = null } = {}) {
+  const effShadow = shadowSize ?? (isMobileOrEmbeddedGPU() ? 512 : 1024);
   const hemi = new THREE.HemisphereLight(0xe0ecff, 0x1e293b, 0.88);
   scene.add(hemi);
 
   const key = new THREE.DirectionalLight(0xfff7ed, 2.05);
   key.position.set(4.5, 9.5, 5.5);
   key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.set(effShadow, effShadow);
   key.shadow.camera.near = 1.0;
   key.shadow.camera.far = 24;
   key.shadow.camera.left = -shadowSpan;
@@ -618,20 +674,203 @@ export function positionOrbitCamera(camera, target, cam, baseDist, rect, targetA
 }
 
 export function projectPoint(camera, rect, wx, wy, wz) {
-  const v = new THREE.Vector3(wx, wy, wz).project(camera);
-  if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || v.z > 1.05) return null;
+  _projTmp.set(wx, wy, wz).project(camera);
+  if (!Number.isFinite(_projTmp.x) || !Number.isFinite(_projTmp.y) || _projTmp.z > 1.05) return null;
   return {
-    sx: rect.x + (v.x * 0.5 + 0.5) * rect.w,
-    sy: rect.y + (-v.y * 0.5 + 0.5) * rect.h
+    sx: rect.x + (_projTmp.x * 0.5 + 0.5) * rect.w,
+    sy: rect.y + (-_projTmp.y * 0.5 + 0.5) * rect.h
   };
 }
 
+export function projectVec3D(camera, rect, origin3, dir3, worldLen, extra = {}) {
+  if (!Number.isFinite(worldLen) || worldLen < 0.05) return null;
+  const dLen = Math.hypot(dir3[0], dir3[1], dir3[2]);
+  if (dLen < 1e-6) return null;
+  const ux = dir3[0] / dLen;
+  const uy = dir3[1] / dLen;
+  const uz = dir3[2] / dLen;
+  const p0 = projectPoint(camera, rect, origin3[0], origin3[1], origin3[2]);
+  const p1 = projectPoint(camera, rect, origin3[0] + ux * worldLen, origin3[1] + uy * worldLen, origin3[2] + uz * worldLen);
+  if (!p0 || !p1) return null;
+  if (Math.hypot(p1.sx - p0.sx, p1.sy - p0.sy) < 8) return null;
+  return { sx0: p0.sx, sy0: p0.sy, sx1: p1.sx, sy1: p1.sy, ...extra };
+}
+
+export function disposeThreeScene(scene) {
+  if (!scene || typeof scene.traverse !== 'function') return;
+  const sharedTexSet = new Set(Object.values(procTexCache).filter(Boolean));
+  const disposeMat = (m) => {
+    if (!m) return;
+    for (const k of ['map', 'roughnessMap', 'metalnessMap', 'normalMap', 'emissiveMap', 'alphaMap']) {
+      const tex = m[k];
+      if (tex && !sharedTexSet.has(tex) && tex !== studioEnvMap) {
+        try { tex.dispose?.(); } catch { /* ignore */ }
+      }
+    }
+    try { m.dispose?.(); } catch { /* ignore */ }
+  };
+  scene.traverse((obj) => {
+    if (obj.shadow?.map) {
+      try { obj.shadow.map.dispose(); } catch { /* ignore */ }
+      obj.shadow.map = null;
+    }
+    if (obj.geometry) {
+      try { obj.geometry.dispose?.(); } catch { /* ignore */ }
+    }
+    if (Array.isArray(obj.material)) obj.material.forEach(disposeMat);
+    else if (obj.material) disposeMat(obj.material);
+    if (obj.isLight && typeof obj.dispose === 'function') {
+      try { obj.dispose(); } catch { /* ignore */ }
+    }
+  });
+  scene.environment = null;
+}
+
 export function disposePhysicsLabCore() {
-  Object.values(procTexCache).forEach((t) => t?.dispose?.());
+  Object.values(procTexCache).forEach((t) => {
+    try { t?.dispose?.(); } catch { /* ignore */ }
+  });
   Object.keys(procTexCache).forEach((k) => { delete procTexCache[k]; });
   if (studioEnvRT) {
-    studioEnvRT.dispose();
+    try { studioEnvRT.dispose(); } catch { /* ignore */ }
     studioEnvRT = null;
   }
   studioEnvMap = null;
+  configuredRenderer = null;
+}
+
+export function releasePhysicsWebGL() {
+  disposePhysicsLabCore();
+  disposeSharedWebGLRenderer();
+}
+
+// =========================================================================
+// SHARED STATIC BACKDROP CACHE & DEFAULT LAYER VISIBILITY (ZERO-IDLE-GPU)
+// =========================================================================
+let cachedBackdrop = null;
+let cachedBackdropKey = '';
+
+export function drawStaticBackdrop(ctx, width, height, isDark = true) {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  const key = `${w}x${h}:${isDark ? 'd' : 'l'}`;
+
+  if (typeof document !== 'undefined' && (!cachedBackdrop || cachedBackdropKey !== key)) {
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+    if (octx) {
+      paintBackdrop(octx, w, h, isDark);
+      cachedBackdrop = off;
+      cachedBackdropKey = key;
+    }
+  }
+  if (cachedBackdrop && cachedBackdropKey === key) {
+    ctx.drawImage(cachedBackdrop, 0, 0, w, h);
+  } else {
+    paintBackdrop(ctx, w, h, isDark);
+  }
+}
+
+export function paintBackdrop(ctx, w, h, isDark = true) {
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  if (isDark) {
+    bg.addColorStop(0, '#070e1f');
+    bg.addColorStop(0.54, '#0c1830');
+    bg.addColorStop(1, '#101c33');
+  } else {
+    bg.addColorStop(0, '#eef3fa');
+    bg.addColorStop(0.58, '#e3ebf7');
+    bg.addColorStop(1, '#d3dfef');
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const glow = ctx.createRadialGradient(w * 0.5, h * 0.42, 10, w * 0.5, h * 0.42, Math.max(w, h) * 0.65);
+  if (isDark) {
+    glow.addColorStop(0, 'rgba(99, 102, 241, 0.14)');
+    glow.addColorStop(0.55, 'rgba(56, 189, 248, 0.05)');
+    glow.addColorStop(1, 'rgba(6, 11, 25, 0)');
+  } else {
+    glow.addColorStop(0, 'rgba(255, 255, 255, 0.62)');
+    glow.addColorStop(0.65, 'rgba(79, 70, 229, 0.04)');
+    glow.addColorStop(1, 'rgba(203, 213, 225, 0)');
+  }
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+}
+
+export function getDefaultPhysicsLayers(width = 1280, height = 800, extra = {}) {
+  const isCompactPortrait = width <= 640 && height > width;
+  return {
+    showVelocityVec: true,
+    showForceVec: true,
+    showSecondaryLabels: !isCompactPortrait,
+    showMechBar: width >= 1100,
+    ...extra
+  };
+}
+
+// =========================================================================
+// SHARED PBR MATERIAL PRESETS & PRECISION RAIL SCAFFOLD
+// =========================================================================
+export function createLabMaterials(renderer = null) {
+  const alumTex = renderer ? makeSlateBenchTexture(renderer) : null;
+  const alumMat = new THREE.MeshStandardMaterial({
+    color: 0xd1dae6,
+    metalness: 0.72,
+    roughness: 0.28
+  });
+  const darkSteel = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    metalness: 0.64,
+    roughness: 0.36
+  });
+  const brassMat = new THREE.MeshStandardMaterial({
+    color: 0xd9a13b,
+    metalness: 0.86,
+    roughness: 0.24
+  });
+  const springMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    metalness: 0.90,
+    roughness: 0.22
+  });
+  return { alumMat, darkSteel, brassMat, springMat, alumTex };
+}
+
+export function createLabRailScaffold(renderer, { length = 6.2, width = 0.56, yTop = 0, legXs = [-2.5, 0, 2.5], legHeight = 0.30, rulerLength = null } = {}) {
+  const group = new THREE.Group();
+  const { alumMat, darkSteel } = createLabMaterials(renderer);
+
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(length, 0.14, width), alumMat);
+  rail.position.set(0, yTop - 0.07, 0);
+  rail.castShadow = true;
+  rail.receiveShadow = true;
+  group.add(rail);
+
+  const rulerLen = rulerLength ?? Math.max(1, length - 0.2);
+  const rulerTex = makeHighResRulerTexture(renderer);
+  const rulerMat = new THREE.MeshStandardMaterial({ map: rulerTex, roughness: 0.45, metalness: 0.12 });
+  const ruler = new THREE.Mesh(new THREE.PlaneGeometry(rulerLen, 0.105), rulerMat);
+  ruler.position.set(0, yTop - 0.07, width * 0.5 + 0.004);
+  group.add(ruler);
+
+  const legGeo = new THREE.BoxGeometry(0.18, legHeight, width * 0.92);
+  const footGeo = new THREE.BoxGeometry(0.32, 0.045, width * 1.18);
+  for (const lx of legXs) {
+    const leg = new THREE.Mesh(legGeo, darkSteel);
+    leg.position.set(lx, yTop - 0.14 - legHeight * 0.5, 0);
+    leg.castShadow = true;
+    leg.receiveShadow = true;
+    group.add(leg);
+
+    const foot = new THREE.Mesh(footGeo, darkSteel);
+    foot.position.set(lx, yTop - 0.14 - legHeight + 0.022, 0);
+    foot.receiveShadow = true;
+    group.add(foot);
+  }
+
+  return group;
 }

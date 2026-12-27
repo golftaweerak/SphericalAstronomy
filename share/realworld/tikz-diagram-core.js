@@ -16,10 +16,41 @@
  *   - drawProjectedVectorSet(ctx, vectors, palette)
  */
 
-export function getTikzPalette(isDark = true, { transparentBg = false } = {}) {
+export function getTikzPalette(isDark = true, { transparentBg = false, printWhite = false } = {}) {
+  if (printWhite) {
+    return {
+      isDark: false,
+      isPrint: true,
+      printWhite: true,
+      bg: '#ffffff',
+      ink: '#0f172a',
+      muted: '#475569',
+      hatch: 'rgba(15, 23, 42, 0.42)',
+      blockFill: '#e2e8f0',
+      blockAltFill: '#dbeafe',
+      woodFill: '#fde68a',
+      tableFill: 'rgba(209, 250, 229, 0.45)',
+      tableGrid: 'rgba(15, 23, 42, 0.14)',
+      v: '#047857',
+      p: '#0369a1',
+      f: '#c2410c',
+      mg: '#b91c1c',
+      n: '#6d28d9',
+      t: '#6d28d9',
+      ek: '#b45309',
+      ep: '#047857',
+      es: '#0369a1',
+      eth: '#c2410c',
+      angle: '#92400e',
+      accent: '#3730a3',
+      halo: null
+    };
+  }
   if (isDark) {
     return {
       isDark: true,
+      isPrint: false,
+      printWhite: false,
       bg: '#0a1224',
       ink: '#e2e8f0',
       muted: '#94a3b8',
@@ -36,6 +67,9 @@ export function getTikzPalette(isDark = true, { transparentBg = false } = {}) {
       n: '#c084fc',
       t: '#c084fc',
       ek: '#fbbf24',
+      ep: '#34d399',
+      es: '#38bdf8',
+      eth: '#fb923c',
       angle: '#fef08a',
       accent: '#a5b4fc',
       halo: 'rgba(6, 11, 25, 0.88)'
@@ -43,6 +77,8 @@ export function getTikzPalette(isDark = true, { transparentBg = false } = {}) {
   }
   return {
     isDark: false,
+    isPrint: false,
+    printWhite: false,
     bg: '#faf8f3',
     ink: '#1e293b',
     muted: '#64748b',
@@ -59,6 +95,9 @@ export function getTikzPalette(isDark = true, { transparentBg = false } = {}) {
     n: '#7c3aed',
     t: '#7c3aed',
     ek: '#b45309',
+    ep: '#047857',
+    es: '#0369a1',
+    eth: '#c2410c',
     angle: '#a16207',
     accent: '#4f46e5',
     halo: transparentBg ? 'rgba(255, 255, 255, 0.94)' : 'rgba(250, 248, 243, 0.92)'
@@ -427,4 +466,72 @@ export function drawProjectedVectorSet(ctx, vectors, palette, { useHalo = true }
       haloColor: useHalo ? palette.halo : null
     });
   }
+}
+
+/**
+ * Shared clean label queue wrapper for TikZ diagrams.
+ * Respects printWhite mode (noHalo: true -> zero strokeText!)
+ */
+export function createDiagramLabelQueue(ctx, rect, tp, lPal, { compact = false, makeMathOpts, drawCleanLabel, createLabelCollisionGuard } = {}) {
+  const queue = [];
+  const push = (text, x, y, opts = {}) => {
+    queue.push({
+      text,
+      x,
+      y,
+      color: opts.color || tp.ink,
+      fontSize: opts.fontSize ?? (compact ? 10.5 : 11.5),
+      weight: opts.weight || '600',
+      align: opts.align || 'center',
+      ...opts
+    });
+  };
+  const flush = () => {
+    if (!drawCleanLabel || !createLabelCollisionGuard) return;
+    const guard = createLabelCollisionGuard({
+      x: rect.x + 6,
+      y: rect.y + 6,
+      w: Math.max(20, rect.w - 12),
+      h: Math.max(20, rect.h - 12)
+    });
+    const noHalo = Boolean(tp.printWhite || !tp.halo);
+    for (const item of queue) {
+      const baseOpts = {
+        color: item.color,
+        haloColor: noHalo ? null : (tp.halo || lPal.halo),
+        haloWidth: noHalo ? 0 : 3.2,
+        noHalo,
+        fontSize: item.fontSize,
+        weight: item.weight,
+        align: item.align,
+        guard
+      };
+      const opts = makeMathOpts ? makeMathOpts(baseOpts) : baseOpts;
+      drawCleanLabel(ctx, item.text, item.x, item.y, opts);
+    }
+  };
+  return { queue, push, flush };
+}
+
+/**
+ * Exports a clean 2x Retina white-sheet PNG diagram and releases offscreen bitmap immediately.
+ */
+export function exportDiagramPng(renderFn, state, filename = 'diagram.png', { width = 800, height = 450, scale = 2, printWhite = true, hideHeader = true } = {}) {
+  if (typeof document === 'undefined' || typeof renderFn !== 'function') return null;
+  const off = document.createElement('canvas');
+  off.width = Math.round(width * scale);
+  off.height = Math.round(height * scale);
+  const octx = off.getContext('2d');
+  if (!octx) return null;
+  octx.setTransform(scale, 0, 0, scale, 0, 0);
+  renderFn(octx, { x: 0, y: 0, w: width, h: height }, state, { isDark: false, printWhite, hideHeader });
+  const dataUrl = off.toDataURL('image/png');
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = dataUrl;
+  link.click();
+  // Immediately release offscreen bitmap memory on iOS Safari
+  off.width = 0;
+  off.height = 0;
+  return dataUrl;
 }

@@ -44,10 +44,55 @@ let sharedRenderer = null;
 let sharedRendererW = 0;
 let sharedRendererH = 0;
 let sharedRendererDpr = 0;
+let contextLost = false;
+let onLostHandler = null;
+let onRestoredHandler = null;
+const contextListeners = new Set();
+
+function notifyWebGLContextChange(eventName) {
+  contextListeners.forEach((cb) => {
+    try { cb(eventName); } catch { /* ignore listener errors */ }
+  });
+}
+
+export function isWebGLContextLost() {
+  if (contextLost) return true;
+  if (!sharedRenderer) return false;
+  try {
+    return Boolean(sharedRenderer.getContext?.()?.isContextLost?.());
+  } catch {
+    return true;
+  }
+}
+
+export function onWebGLContextChange(cb) {
+  if (typeof cb !== 'function') return () => {};
+  contextListeners.add(cb);
+  return () => { contextListeners.delete(cb); };
+}
+
+function disposeTexCache() {
+  Object.keys(texCache).forEach((k) => {
+    const tex = texCache[k];
+    if (tex && typeof tex.dispose === 'function') {
+      try { tex.dispose(); } catch { /* ignore */ }
+    }
+    texCache[k] = null;
+  });
+  if (typeof sharedDartGeo !== 'undefined' && sharedDartGeo) {
+    try { sharedDartGeo.dispose(); } catch { /* ignore */ }
+    sharedDartGeo = null;
+  }
+}
 
 export function getSharedWebGLRenderer() {
   if (typeof document === 'undefined' || typeof window === 'undefined') return null;
-  if (sharedRenderer) return sharedRenderer;
+  if (sharedRenderer) {
+    if (contextLost || sharedRenderer.getContext?.()?.isContextLost?.()) {
+      return null;
+    }
+    return sharedRenderer;
+  }
   try {
     const glCanvas = document.createElement('canvas');
     const renderer = new THREE.WebGLRenderer({
@@ -60,6 +105,27 @@ export function getSharedWebGLRenderer() {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
+
+    onLostHandler = (e) => {
+      e.preventDefault();
+      contextLost = true;
+      sharedRendererW = 0;
+      sharedRendererH = 0;
+      sharedRendererDpr = 0;
+      disposeTexCache();
+      notifyWebGLContextChange('lost');
+    };
+    onRestoredHandler = () => {
+      contextLost = false;
+      sharedRendererW = 0;
+      sharedRendererH = 0;
+      sharedRendererDpr = 0;
+      notifyWebGLContextChange('restored');
+    };
+    glCanvas.addEventListener('webglcontextlost', onLostHandler, false);
+    glCanvas.addEventListener('webglcontextrestored', onRestoredHandler, false);
+
+    contextLost = false;
     sharedRenderer = renderer;
     sharedRendererW = 0;
     sharedRendererH = 0;
@@ -70,8 +136,37 @@ export function getSharedWebGLRenderer() {
   }
 }
 
+export function disposeSharedWebGLRenderer() {
+  disposeTexCache();
+  if (!sharedRenderer) {
+    contextLost = false;
+    sharedRendererW = 0;
+    sharedRendererH = 0;
+    sharedRendererDpr = 0;
+    return;
+  }
+  const dom = sharedRenderer.domElement;
+  if (dom) {
+    if (onLostHandler) dom.removeEventListener('webglcontextlost', onLostHandler, false);
+    if (onRestoredHandler) dom.removeEventListener('webglcontextrestored', onRestoredHandler, false);
+  }
+  onLostHandler = null;
+  onRestoredHandler = null;
+  try { sharedRenderer.dispose(); } catch { /* ignore */ }
+  try { sharedRenderer.forceContextLoss?.(); } catch { /* ignore */ }
+  if (dom) {
+    dom.width = 0;
+    dom.height = 0;
+  }
+  sharedRenderer = null;
+  sharedRendererW = 0;
+  sharedRendererH = 0;
+  sharedRendererDpr = 0;
+  contextLost = false;
+}
+
 export function setSharedRendererSize(w, h, dpr = 1) {
-  if (!sharedRenderer) return false;
+  if (!sharedRenderer || contextLost) return false;
   const tw = Math.max(1, Math.round(w));
   const th = Math.max(1, Math.round(h));
   const tdpr = Math.max(1, Math.min(2, dpr || 1));
