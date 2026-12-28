@@ -8,8 +8,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=58">
-  <link rel="stylesheet" href="./styles/main.css?v=58">
+  <link rel="stylesheet" href="./styles/tokens.css?v=59">
+  <link rel="stylesheet" href="./styles/main.css?v=59">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -1093,7 +1093,7 @@
                 <div class="formula-code" data-latex-display="true" data-latex="\begin{aligned} H &= (\mathrm{LST} - \alpha) \bmod 360^\circ \\ \sin(\mathrm{Alt}_0) &= \sin\delta\sin\varphi + \cos\delta\cos\varphi\cos H \\ \mathrm{Az} &= \operatorname{atan2}\!\big(-\cos\delta\sin H,\; \sin\delta\cos\varphi - \cos\delta\sin\varphi\cos H\big) \bmod 360^\circ \\ \Delta R\;(\text{ลิปดา}) &= \dfrac{1.02}{\tan\!\left(\mathrm{Alt}_0 + \dfrac{10.3}{\mathrm{Alt}_0 + 5.11}\right)^\circ}, \quad \mathrm{Alt}_{\text{ปรากฏ}} = \mathrm{Alt}_0 + \dfrac{\Delta R}{60} \end{aligned}">H = (LST - α) mod 360°
 sin(Alt₀) = sin(δ)·sin(φ) + cos(δ)·cos(φ)·cos(H)
 Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H)) mod 360°
-ΔR (ลิปดา) = 1.02 / tan((Alt₀ + 10.3 / (Alt₀ + 5.11))°)   [เมื่อเปิดแก้การหักเห: Alt_ปรากฏ = Alt₀ + ΔR/60]</div>
+ΔR (ลิปดา) = 1.02 / tan((Alt₀ + 10.3 / (Alt₀ + 5.11))°)   [เมื่อเปิดแก้การหักเห: Alt<sub>ปรากฏ</sub> = Alt₀ + ΔR/60]</div>
               </div>
               </div>
             </details>
@@ -1609,7 +1609,7 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
             <div class="card-header">
               <h2 class="card-title">
                 <span class="dot-indicator" style="background: var(--accent-emerald);"></span>
-                บทเรียนทรงกลมท้องฟ้าแบบโต้ตอบ (ตั้งแต่พื้นฐานสู่ระดับขั้นสูง)
+                บทเรียนทรงกลมท้องฟ้าแบบโต้ตอบ (ตั้งแต่พื้นฐานสู่ระดับประยุกต์ท้าทาย)
               </h2>
               <span class="field-hint">กดปุ่มจำลองในแต่ละบทเพื่อตั้งค่าและดูภาพเรขาคณิตบนทรงกลม 3 มิติทันที</span>
             </div>
@@ -1635,7 +1635,7 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
                   <span class="sph-practice-badge" id="sphPracticeBadge">ภารกิจสำเร็จ 0/2</span>
                   <select id="quizLevelSelect" class="select-control sphere-mini-select" aria-label="เลือกระดับความยากโจทย์คำนวณ">
                     <option value="basic">ระดับพื้นฐาน (ขั้วฟ้า • เมอริเดียน • มุมชั่วโมง)</option>
-                    <option value="advanced" selected>ระดับขั้นสูง (สามเหลี่ยมทรงกลม • ระยะเชิงมุม • โซนดาว)</option>
+                    <option value="advanced" selected>ระดับประยุกต์ท้าทาย (สามเหลี่ยมทรงกลม • ระยะเชิงมุม • โซนดาว)</option>
                   </select>
                   <button type="button" class="btn btn-primary" id="newCalcQuizBtn">สุ่มโจทย์ข้อใหม่</button>
                 </div>
@@ -1779,16 +1779,16 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=58"></script>
-  <script defer src="./js/catalogs.js?v=58"></script>
-  <script defer src="./js/stars-mag6.js?v=58"></script>
-  <script defer src="./js/astronomy.js?v=58"></script>
-  <script defer src="./js/sphere3d.js?v=58"></script>
-  <script defer src="./js/charts.js?v=58"></script>
-  <script defer src="./js/lessons-quiz.js?v=58"></script>
-  <script defer src="./js/glossary.js?v=58"></script>
+  <script defer src="./js/math-render.js?v=59"></script>
+  <script defer src="./js/catalogs.js?v=59"></script>
+  <script defer src="./js/stars-mag6.js?v=59"></script>
+  <script defer src="./js/astronomy.js?v=59"></script>
+  <script defer src="./js/sphere3d.js?v=59"></script>
+  <script defer src="./js/charts.js?v=59"></script>
+  <script defer src="./js/lessons-quiz.js?v=59"></script>
+  <script defer src="./js/glossary.js?v=59"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=58"></script>
+  <script defer src="./js/app.js?v=59"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
@@ -1909,25 +1909,63 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     tzInput?.addEventListener('input', syncTzBadge);
     syncTzBadge();
 
-    // Mobile Quick Dock Lat sync + Swipe-down Bottom Sheet
+    // Mobile Quick Dock (tab-aware: φ on 3D sphere, LST time on 2D all-sky & time/orbit tabs) + Swipe-down Bottom Sheet
     const latSlider = document.getElementById('latSlider');
+    const lstSlider = document.getElementById('lstDirectSlider');
+    const qWrap = document.querySelector('.sph-quick-lat-wrap');
+    const qLabel = qWrap?.querySelector('span:first-child');
     const qLatSlider = document.getElementById('sphQuickLatSlider');
     const qLatVal = document.getElementById('sphQuickLatVal');
     const sbEl = document.getElementById('converterSidebar');
     const mobOpenBtn = document.getElementById('mobileOpenSidebarBtn');
     const isSheetMode = () => window.innerWidth < 1024 && window.innerHeight > 540;
+    const isTimeQuickTab = () => {
+      const id = document.querySelector('.tab-btn[aria-selected="true"]')?.id;
+      return id === 'tabBtnAllSky' || id === 'tabBtnAnalysis';
+    };
+    const fmtLst = (deg) => {
+      const hTotal = ((Number(deg) % 360) + 360) % 360 / 15;
+      const hh = Math.floor(hTotal) % 24;
+      const mm = Math.floor((hTotal - Math.floor(hTotal)) * 60);
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+    };
     const syncQLat = () => {
-      if (!latSlider || !qLatSlider) return;
-      qLatSlider.value = latSlider.value;
-      if (qLatVal) qLatVal.textContent = `${Number(latSlider.value).toFixed(1)}°`;
+      if (!qLatSlider) return;
+      if (isTimeQuickTab() && lstSlider) {
+        if (qLabel) qLabel.textContent = 'เวลา';
+        qLatSlider.min = '0';
+        qLatSlider.max = '360';
+        qLatSlider.step = '0.5';
+        qLatSlider.value = lstSlider.value;
+        qLatSlider.setAttribute('aria-label', 'ปรับเวลาดาราคติท้องถิ่นด่วน');
+        if (qLatVal) qLatVal.textContent = fmtLst(lstSlider.value);
+      } else if (latSlider) {
+        if (qLabel) qLabel.textContent = 'φ';
+        qLatSlider.min = '-90';
+        qLatSlider.max = '90';
+        qLatSlider.step = '0.5';
+        qLatSlider.value = latSlider.value;
+        qLatSlider.setAttribute('aria-label', 'ปรับละติจูดด่วน');
+        if (qLatVal) qLatVal.textContent = `${Number(latSlider.value).toFixed(1)}°`;
+      }
     };
     qLatSlider?.addEventListener('input', () => {
-      if (!latSlider) return;
-      latSlider.value = qLatSlider.value;
-      latSlider.dispatchEvent(new Event('input', { bubbles: true }));
-      if (qLatVal) qLatVal.textContent = `${Number(qLatSlider.value).toFixed(1)}°`;
+      if (isTimeQuickTab() && lstSlider) {
+        lstSlider.value = qLatSlider.value;
+        lstSlider.dispatchEvent(new Event('input', { bubbles: true }));
+        if (qLatVal) qLatVal.textContent = fmtLst(qLatSlider.value);
+      } else if (latSlider) {
+        latSlider.value = qLatSlider.value;
+        latSlider.dispatchEvent(new Event('input', { bubbles: true }));
+        if (qLatVal) qLatVal.textContent = `${Number(qLatSlider.value).toFixed(1)}°`;
+      }
     });
     latSlider?.addEventListener('input', syncQLat);
+    lstSlider?.addEventListener('input', syncQLat);
+    const sphTabs = [...document.querySelectorAll('.tab-btn[role="tab"]')];
+    sphTabs.forEach((b) => b.addEventListener('click', () => setTimeout(syncQLat, 30)));
+    const sphTabObs = new MutationObserver(syncQLat);
+    sphTabs.forEach((b) => sphTabObs.observe(b, { attributes: true, attributeFilter: ['aria-selected'] }));
     syncQLat();
 
     if (sbEl) {

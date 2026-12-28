@@ -1372,8 +1372,8 @@
           {
             t: 'ขั้นที่ 4: แก้การหักเหแสงบรรยากาศ (ΔR) และมวลอากาศ (Airmass X, Kasten–Young 1989)',
             m: state.altGeomDeg < -1.0
-              ? `ต่ำกว่าขอบฟ้า (< −1°): ΔR = 0  →  Alt_ปรากฏ = ${altAppSigned}°  •  Airmass X = ${airmassTxt}`
-              : `ΔR = +${refArcmin.toFixed(2)}' (+${state.refractionDeg.toFixed(4)}°)  →  Alt_ปรากฏ = ${altAppSigned}°  •  Airmass X = ${airmassTxt} (X ≈ sec z เมื่อ z ≲ 70°)`,
+              ? `ต่ำกว่าขอบฟ้า (< −1°): ΔR = 0  →  Alt(ปรากฏ) = ${altAppSigned}°  •  Airmass X = ${airmassTxt}`
+              : `ΔR = +${refArcmin.toFixed(2)}' (+${state.refractionDeg.toFixed(4)}°)  →  Alt(ปรากฏ) = ${altAppSigned}°  •  Airmass X = ${airmassTxt} (X ≈ sec z เมื่อ z ≲ 70°)`,
             tex: state.altGeomDeg < -1.0
               ? `\\mathrm{Alt}_0 < -1^\\circ \\implies \\Delta R = 0, \\quad \\mathrm{Alt}_{\\text{ปรากฏ}} = ${altAppSigned}^\\circ, \\quad X_{\\text{airmass}} = ${airmassTex}`
               : `\\Delta R = +${refArcmin.toFixed(2)}'\\;(+${state.refractionDeg.toFixed(4)}^\\circ) \\implies \\mathrm{Alt}_{\\text{ปรากฏ}} = ${altAppSigned}^\\circ, \\quad X_{\\text{airmass}} = ${airmassTex}`
