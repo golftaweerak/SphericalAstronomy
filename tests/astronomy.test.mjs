@@ -490,7 +490,8 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
   const htmlEarly = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v54'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v57'"));
+  assert.ok(sw.includes('glossary.js'));
   assert.ok(htmlEarly.includes('id="latWarpPoleBtn"') && htmlEarly.includes('id="latWarpBkkBtn"') && htmlEarly.includes('id="latWarpEqBtn"'));
   assert.ok(htmlEarly.includes('id="sphMobileClearTargetBtn"') && htmlEarly.includes('id="sphDetailsClearTargetBtn"'));
   const cssEarly = fs.readFileSync(path.join(ROOT_DIR, 'styles', 'main.css'), 'utf8');
@@ -508,7 +509,7 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=50'));
+  assert.ok(html.includes('./js/sphere3d.js?v=57'));
   assert.ok(html.includes('id="allSkyExportPngBtn"'));
   assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('id="sphToggleHudBtn"'));
@@ -596,4 +597,22 @@ test('plainFallbackFromTex strips raw LaTeX tokens across all lessons-quiz.js po
     }
   }
   assert.ok(checkedCount > 10, `Expected to check > 10 math segments in lesson points, got ${checkedCount}`);
+});
+
+test('Golden UX (v56): Progressive Disclosure, Practice Solve Lock & Glossary Terms', () => {
+  const glossary = require('../js/glossary.js');
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  assert.match(html, /id="chkShowAllParams"/);
+  assert.match(html, /class="[^"]*\bsph-advanced-details\b/);
+  assert.match(html, /id="ggFullscreenBtn"/);
+  assert.match(html, /id="sphTermPopover"/);
+  assert.match(html, /id="calcQuizSolveBtn"/);
+  assert.equal(/ว30162|สสวท|สอวน|IPST|POSN/.test(html), false, 'index.html must not contain banned curriculum acronyms');
+
+  assert.equal(glossary.canUnlockMissionSolve({ attempts: 0, hintViewed: false }), false);
+  assert.equal(glossary.canUnlockMissionSolve({ attempts: 1, hintViewed: false }), true);
+  assert.equal(glossary.canUnlockMissionSolve({ attempts: 0, hintViewed: true }), true);
+  for (const key of ['RA', 'Dec', 'HourAngle', 'LST', 'CelestialEquator', 'Circumpolar']) {
+    assert.ok(glossary.GLOSSARY_TERMS[key] && glossary.GLOSSARY_TERMS[key].bodyTh, `Missing glossary term ${key}`);
+  }
 });

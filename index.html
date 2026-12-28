@@ -7,12 +7,9 @@
   <title>ทรงกลมท้องฟ้า 3 มิติ — พิกัดดาราศาสตร์ &amp; แผนที่ฟ้า</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles/tokens.css?v=50">
-  <link rel="stylesheet" href="./styles/main.css?v=50">
+  <link rel="stylesheet" href="./styles/tokens.css?v=57">
+  <link rel="stylesheet" href="./styles/main.css?v=57">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -109,6 +106,15 @@
         </svg>
       </button>
 
+      <button type="button" class="gg-icon-btn" id="ggFullscreenBtn" data-no-key-f="true" aria-label="ขยายเต็มจอ" aria-pressed="false" data-tooltip="ขยายเต็มจอ (F)" data-tooltip-pos="bottom">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+          <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </button>
+
       <button type="button" class="gg-icon-btn" id="openGuideBtn" aria-label="เปิดคู่มือวิธีใช้งานและคีย์ลัด" data-tooltip="วิธีใช้งานและคีย์ลัด" data-tooltip-pos="bottom">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10"></circle>
@@ -122,10 +128,15 @@
   <main class="container gg-workspace-main">
     <div class="sidebar-backdrop gg-sidebar-backdrop" id="sidebarBackdrop"></div>
 
-    <div class="mobile-quick-bar" aria-hidden="true">
-      <button type="button" class="btn" id="mobileOpenSidebarBtn" style="padding: 7px 12px; display: inline-flex; align-items: center; gap: 6px;">
+    <div class="mobile-quick-bar" role="region" aria-label="แถบปรับละติจูดด่วน">
+      <div class="sph-quick-lat-wrap">
+        <span>φ</span>
+        <input type="range" id="sphQuickLatSlider" min="-90" max="90" step="0.5" value="13.8" aria-label="ปรับละติจูดด่วน">
+        <span id="sphQuickLatVal">13.8°</span>
+      </div>
+      <button type="button" class="btn" id="mobileOpenSidebarBtn" aria-expanded="false" aria-controls="converterSidebar" style="padding: 7px 12px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
         <svg class="gg-svg-icon" style="width:15px;height:15px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"></path></svg>
-        <span>ตั้งค่าพิกัด เมือง &amp; เวลา</span>
+        <span>ปรับค่าทั้งหมด</span>
       </button>
       <button type="button" class="btn icon-play-btn" id="mobilePlayBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" title="เดินเวลา / หยุดเวลา"></button>
     </div>
@@ -144,6 +155,18 @@
           </div>
 
           <div class="gg-sidebar-body">
+            <label class="sph-show-all-row" for="chkShowAllParams">
+              <span>เปิดทุกตัวแปร</span>
+              <input type="checkbox" id="chkShowAllParams">
+            </label>
+            <div class="sph-glossary-row" role="group" aria-label="คลังคำศัพท์ดาราศาสตร์">
+              <button type="button" class="sph-term-chip" data-term="RA" aria-expanded="false">RA</button>
+              <button type="button" class="sph-term-chip" data-term="Dec" aria-expanded="false">Dec</button>
+              <button type="button" class="sph-term-chip" data-term="HourAngle" aria-expanded="false">HA</button>
+              <button type="button" class="sph-term-chip" data-term="LST" aria-expanded="false">LST</button>
+              <button type="button" class="sph-term-chip" data-term="CelestialEquator" aria-expanded="false">ศูนย์สูตรฟ้า</button>
+              <button type="button" class="sph-term-chip" data-term="Circumpolar" aria-expanded="false">ดาวรอบขั้ว</button>
+            </div>
             <div class="sph-sidebar-tabs" role="tablist" aria-label="หมวดหมู่การตั้งค่า">
               <button type="button" class="sph-sb-tab active" role="tab" id="sphSbTabObs" aria-selected="true" data-sph-sb-tab="obs">พิกัด &amp; เวลา</button>
               <button type="button" class="sph-sb-tab" role="tab" id="sphSbTabObj" aria-selected="false" data-sph-sb-tab="obj">วัตถุท้องฟ้า</button>
@@ -213,8 +236,8 @@
               </div>
             </div>
 
-            <details class="sph-advanced-coords" style="margin-top:8px;">
-              <summary style="cursor:pointer;font-size:0.78rem;color:var(--text-secondary,#94a3b8);padding:4px 0;user-select:none;">กรอกพิกัดตัวเลขละเอียด (RA / Dec)</summary>
+            <details class="sph-advanced-coords sph-advanced-details" data-adv-group="coords" style="margin-top:8px;">
+              <summary style="cursor:pointer;font-size:0.78rem;color:var(--text-secondary,#94a3b8);padding:4px 0;user-select:none;"><span>+ ปัจจัยเพิ่มเติม (RA / Dec)</span><span class="sph-adv-badge" hidden>ปรับแล้ว 0</span></summary>
             <!-- Right Ascension -->
             <div class="field-group">
               <div class="field-label-row">
@@ -407,6 +430,11 @@
                 </div>
               </div>
 
+            <details class="sph-advanced-details" data-adv-group="tz">
+              <summary>
+                <span>+ ปัจจัยเพิ่มเติม (1)</span>
+                <span class="sph-adv-badge" hidden>ปรับแล้ว 0</span>
+              </summary>
               <div class="field-group">
                 <div class="field-label-row">
                   <label class="field-label" for="tzOffset">เขตเวลา (UTC Offset)</label>
@@ -419,6 +447,7 @@
                   <span class="unit-tag">ชม.</span>
                 </div>
               </div>
+            </details>
 
               <div class="field-group">
                 <div class="field-label-row" style="align-items: center;">
@@ -527,7 +556,7 @@
                     <div class="seg-switch sphere-view-switch" id="sphereViewModeSwitch" role="group" aria-label="สลับมุมมองทรงกลมท้องฟ้า 3 มิติ">
                       <button type="button" class="seg-btn active" id="viewModeOutsideBtn" aria-pressed="true" data-tooltip="มองทรงกลมท้องฟ้าจากภายนอก (ผู้สังเกตอยู่จุดศูนย์กลาง)"><span class="sph-lbl-d">ทรงกลมผู้สังเกต</span><span class="sph-lbl-m">ผู้สังเกต</span></button>
                       <button type="button" class="seg-btn" id="viewModeInsideBtn" aria-pressed="false" data-tooltip="ยืนที่ศูนย์กลางทรงกลม เงยหน้ามองท้องฟ้าจริง">ท้องฟ้าจริง</button>
-                      <button type="button" class="seg-btn" id="viewModeNcpEarthBtn" aria-pressed="false" data-tooltip="แสดงโลกแกนขั้วฟ้าเหนือตั้งตรง พร้อมโดมผู้สังเกตไต่ตามละติจูด φ"><span class="sph-lbl-d">โลก (NCP-Up)</span><span class="sph-lbl-m">โลก (NCP)</span></button>
+                      <button type="button" class="seg-btn" id="viewModeNcpEarthBtn" aria-pressed="false" data-tooltip="แสดงโลกแกนขั้วฟ้าเหนือตั้งตรง พร้อมโดมผู้สังเกตไต่ตามละติจูด φ"><span class="sph-lbl-d">โลก (แกนเหนือตั้งตรง)</span><span class="sph-lbl-m">โลก (แกนเหนือ)</span></button>
                     </div>
                     <div class="sph-toolbar-subrow">
                     <div class="seg-switch sphere-shape-switch" id="sphereShapeSwitch" role="group" aria-label="สลับรูปทรงเต็มทรงกลมหรือโดมขอบฟ้า">
@@ -611,7 +640,7 @@
                   </div>
                   <p class="sph-inside-sky-note">แสดงดาวจริง Hipparcos กว่า 5,000 ดวง (ถึงโชติมาตร +6.0) อัตโนมัติ เลือกปิดชื่อและเส้นด้านล่างเพื่อฝึกดูดาวจริง</p>
                   <div class="sph-inside-quick-row">
-                    <button type="button" class="btn btn-xs" id="btnInsidePureSky">ท้องฟ้าบริสุทธิ์ (ปิดป้าย/เส้น)</button>
+                    <button type="button" class="btn btn-xs" id="btnInsidePureSky">ท้องฟ้าตาเปล่า (ซ่อนเส้น/ป้าย)</button>
                     <button type="button" class="btn btn-xs" id="btnInsideShowAllLabels">แสดงครบ</button>
                   </div>
                   <div class="const3d-master-row">
@@ -1488,13 +1517,13 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                     <div class="sun-metric-val" id="refDeltaVal" style="font-size: 1.15rem; color: var(--accent-cyan);">+0.0'</div>
                   </div>
                   <div class="refract-stat">
-                    <div class="sun-metric-label">มุมเงยปรากฏแก่ผู้สังเกต (Alt_app)</div>
+                    <div class="sun-metric-label">มุมเงยปรากฏแก่ผู้สังเกต (Alt<sub>app</sub>)</div>
                     <div class="sun-metric-val" id="refAppVal" style="font-size: 1.15rem; color: var(--accent-emerald);">+0.000°</div>
                   </div>
                 </div>
 
                 <p style="margin: 8px 0 0; font-size: 0.83rem; color: var(--ink-secondary); line-height: 1.6;">
-                  ชั้นบรรยากาศโลกทำให้ลำแสงจากดาวเบนโค้งลงเข้าหาผู้สังเกต ส่งผลให้วัตถุปรากฏสูงกว่าตำแหน่งเรขาคณิตจริง โดยเฉพาะบริเวณใกล้ขอบฟ้า (ที่ขอบฟ้าปรากฏ <span class="math-inline" data-latex="\mathrm{Alt}_{\mathrm{app}} = 0^\circ">Alt_app = 0°</span> หรือ <span class="math-inline" data-latex="\mathrm{Alt}_0 \approx -0.57^\circ">Alt₀ ≈ −0.57°</span> แสงจะถูกยกตัวขึ้นประมาณ <code>34 ลิปดา</code> และที่ <span class="math-inline" data-latex="\mathrm{Alt}_0 = 0^\circ">Alt₀ = 0°</span> จะยกตัวขึ้นประมาณ <code>29 ลิปดา</code> ตามสูตร Sæmundsson)
+                  ชั้นบรรยากาศโลกทำให้ลำแสงจากดาวเบนโค้งลงเข้าหาผู้สังเกต ส่งผลให้วัตถุปรากฏสูงกว่าตำแหน่งเรขาคณิตจริง โดยเฉพาะบริเวณใกล้ขอบฟ้า (ที่ขอบฟ้าปรากฏ <span class="math-inline" data-latex="\mathrm{Alt}_{\mathrm{app}} = 0^\circ">Alt<sub>app</sub> = 0°</span> หรือ <span class="math-inline" data-latex="\mathrm{Alt}_0 \approx -0.57^\circ">Alt₀ ≈ −0.57°</span> แสงจะถูกยกตัวขึ้นประมาณ <code>34 ลิปดา</code> และที่ <span class="math-inline" data-latex="\mathrm{Alt}_0 = 0^\circ">Alt₀ = 0°</span> จะยกตัวขึ้นประมาณ <code>29 ลิปดา</code> ตามสูตร Sæmundsson)
                 </p>
               </div>
             </div>
@@ -1535,7 +1564,7 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
 
               <div class="coord-matrix-grid">
                 <div class="coord-sys-box">
-                  <div class="coord-sys-name"><span>1. เวลามาตรฐานเขตเวลา (T_std)</span><span>นาฬิกาทั่วไป</span></div>
+                  <div class="coord-sys-name"><span>1. เวลามาตรฐานเขตเวลา (T<sub>std</sub>)</span><span>นาฬิกาทั่วไป</span></div>
                   <div class="coord-sys-val" id="timeLabStd">—</div>
                   <div class="field-hint" id="timeLabStdSub" style="margin-top:4px;">—</div>
                 </div>
@@ -1558,9 +1587,9 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
 
               <div class="formula-box" style="margin-top: var(--space-3);">
                 <strong>ความสัมพันธ์ระหว่างมาตราเวลา:</strong>
-                <div class="formula-code" data-latex-display="true" data-latex="\begin{aligned} \lambda_{\mathrm{std}} &= 15^\circ \times \mathrm{UTC}_{\mathrm{offset}} & &\implies \mathrm{LMT} = T_{\mathrm{std}} + 4\;\text{นาที} \times (\lambda_{\text{ผู้สังเกต}} - \lambda_{\mathrm{std}}) \\ \mathrm{LAST} &= \mathrm{LMT} + \mathrm{EoT} & &\implies \text{ดวงอาทิตย์จริงผ่านเมอริเดียนบนเมื่อ } \mathrm{LAST} = 12{:}00{:}00 \\ \mathrm{LST} &= \mathrm{GMST} + \lambda_{\text{ผู้สังเกต}} & &\implies \text{วัตถุที่มี } \alpha = \mathrm{LST} \text{ จะผ่านเมอริเดียนบน } (H = 0^{\mathrm{h}}) \end{aligned}">λ_std = 15° × (UTC Offset)      →   LMT = T_std + 4 นาที × (λ_ผู้สังเกต − λ_std)
-LAST  = LMT + Equation_of_Time   →   ดวงอาทิตย์จริงผ่านเมอริเดียนบนเมื่อ LAST = 12:00:00
-LST   = GMST + λ_ผู้สังเกต       →   วัตถุที่มี α = LST จะกำลังผ่านเมอริเดียนบนพอดี (HA = 0h)</div>
+                <div class="formula-code" data-latex-display="true" data-latex="\begin{aligned} \lambda_{\mathrm{std}} &= 15^\circ \times \mathrm{UTC}_{\mathrm{offset}} & &\implies \mathrm{LMT} = T_{\mathrm{std}} + 4\;\text{นาที} \times (\lambda_{\text{ผู้สังเกต}} - \lambda_{\mathrm{std}}) \\ \mathrm{LAST} &= \mathrm{LMT} + \mathrm{EoT} & &\implies \text{ดวงอาทิตย์จริงผ่านเมอริเดียนบนเมื่อ } \mathrm{LAST} = 12{:}00{:}00 \\ \mathrm{LST} &= \mathrm{GMST} + \lambda_{\text{ผู้สังเกต}} & &\implies \text{วัตถุที่มี } \alpha = \mathrm{LST} \text{ จะผ่านเมอริเดียนบน } (H = 0^{\mathrm{h}}) \end{aligned}">λ<sub>std</sub> = 15° × (UTC Offset)      →   LMT = T<sub>std</sub> + 4 นาที × (λ<sub>ผู้สังเกต</sub> − λ<sub>std</sub>)
+LAST  = LMT + สมการเวลา (EoT)   →   ดวงอาทิตย์จริงผ่านเมอริเดียนบนเมื่อ LAST = 12:00:00
+LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถุที่มี α = LST จะกำลังผ่านเมอริเดียนบนพอดี (HA = 0h)</div>
               </div>
             </div>
 
@@ -1596,6 +1625,7 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
                   แบบฝึกหัดที่ 1: โจทย์คำนวณพิกัดทรงกลมฟ้าและเวลา (สุ่มโจทย์ใหม่ได้ไม่จำกัด)
                 </h2>
                 <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                  <span class="sph-practice-badge" id="sphPracticeBadge">ภารกิจสำเร็จ 0/2</span>
                   <select id="quizLevelSelect" class="select-control sphere-mini-select" aria-label="เลือกระดับความยากโจทย์คำนวณ">
                     <option value="basic">ระดับพื้นฐาน (ขั้วฟ้า • เมอริเดียน • มุมชั่วโมง)</option>
                     <option value="advanced" selected>ระดับขั้นสูง (สามเหลี่ยมทรงกลม • ระยะเชิงมุม • โซนดาว)</option>
@@ -1612,8 +1642,11 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
                   <span class="unit-tag" id="calcQuizUnitTag">°</span>
                 </div>
                 <button type="button" class="btn btn-primary" id="checkCalcQuizBtn">ตรวจคำตอบ</button>
+                <button type="button" class="btn" id="calcQuizHintBtn">คำใบ้</button>
+                <button type="button" class="btn" id="calcQuizSolveBtn" disabled>เฉลยตั้งค่า</button>
                 <button type="button" class="btn" id="simCalcQuiz3DBtn">จำลองโจทย์ข้อนี้บนทรงกลม 3 มิติ →</button>
               </div>
+              <div id="calcQuizHintBox" class="sph-hint-box" hidden>ลองสังเกตความสัมพันธ์ φ, δ และ HA จากสมการ cos(z) = sin φ sin δ + cos φ cos δ cos HA แล้วกดจำลองบนทรงกลม 3 มิติเพื่อตรวจแนวเส้น</div>
 
               <div id="calcQuizFeedback" class="quiz-feedback hidden"></div>
 
@@ -1663,7 +1696,7 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
 
                   <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top: var(--space-3);">
                     <button type="button" class="btn btn-primary" id="checkBlindChartBtn">ตรวจคำตอบแผนที่ดาวใบ้</button>
-                    <button type="button" class="btn" id="revealBlindLabelsBtn">เฉลยทิศและเส้นอ้างอิงบนภาพ</button>
+                    <button type="button" class="btn" id="revealBlindLabelsBtn" disabled>เฉลยทิศและเส้นอ้างอิงบนภาพ</button>
                   </div>
 
                   <div id="blindChartFeedback" class="quiz-feedback hidden"></div>
@@ -1690,7 +1723,7 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
       <article class="guide-step">
         <h2>1. สำรวจทรงกลม 3 มิติ (3 มุมมอง)</h2>
         <p>
-          สลับมุมมองระหว่าง <strong>ทรงกลมผู้สังเกต</strong>, <strong>ท้องฟ้าจริง</strong> (ยืนเงยหน้ามองฟ้า พร้อมปุ่มลัดทิศ N/E/S/W/Z) และ <strong>โลก (NCP-Up)</strong>
+          สลับมุมมองระหว่าง <strong>ทรงกลมผู้สังเกต</strong>, <strong>ท้องฟ้าจริง</strong> (ยืนเงยหน้ามองฟ้า พร้อมปุ่มลัดทิศ N/E/S/W/Z) และ <strong>โลก (แกนเหนือตั้งตรง)</strong>
           ลากเมาส์หรือใช้นิ้วหมุน/กวาดสายตา ซูมด้วย <strong>+ / −</strong> กดปุ่ม <strong>✕ ยกเลิก</strong> เพื่อล้างวัตถุที่เลือก และกด <strong>เต็มจอ (F)</strong> สำหรับสอนหน้าชั้นเรียน
         </p>
       </article>
@@ -1734,15 +1767,21 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
     <kbd id="appTooltipKbd" class="app-tooltip-kbd" hidden></kbd>
   </div>
 
-  <script defer src="./js/math-render.js?v=50"></script>
-  <script defer src="./js/catalogs.js?v=50"></script>
-  <script defer src="./js/stars-mag6.js?v=50"></script>
-  <script defer src="./js/astronomy.js?v=50"></script>
-  <script defer src="./js/sphere3d.js?v=50"></script>
-  <script defer src="./js/charts.js?v=50"></script>
-  <script defer src="./js/lessons-quiz.js?v=50"></script>
+  <div id="sphTermPopover" class="sph-term-popover" role="tooltip" hidden>
+    <strong id="sphTermPopoverTitle"></strong>
+    <p id="sphTermPopoverBody"></p>
+  </div>
+
+  <script defer src="./js/math-render.js?v=57"></script>
+  <script defer src="./js/catalogs.js?v=57"></script>
+  <script defer src="./js/stars-mag6.js?v=57"></script>
+  <script defer src="./js/astronomy.js?v=57"></script>
+  <script defer src="./js/sphere3d.js?v=57"></script>
+  <script defer src="./js/charts.js?v=57"></script>
+  <script defer src="./js/lessons-quiz.js?v=57"></script>
+  <script defer src="./js/glossary.js?v=57"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=50"></script>
+  <script defer src="./js/app.js?v=57"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
@@ -1835,6 +1874,163 @@ LST   = GMST + λ_ผู้สังเกต       →   วัตถุที�
         window.dispatchEvent(new Event('resize'));
       }
     });
+
+    // Golden UX v56: Progressive Disclosure, Mobile Bottom Sheet + Swipe-down,
+    // Practice Solve Lock & Offline Astronomy Glossary Popover
+    const SHOW_ALL_KEY = 'sph_show_all_params_v1';
+    const chkShowAll = document.getElementById('chkShowAllParams');
+    const advDetails = [...document.querySelectorAll('.sph-advanced-details')];
+    const applyShowAll = (on) => {
+      if (chkShowAll) chkShowAll.checked = on;
+      if (on) advDetails.forEach((d) => { d.open = true; });
+    };
+    let showAllOn = false;
+    try { showAllOn = localStorage.getItem(SHOW_ALL_KEY) === '1'; } catch { /* ignore */ }
+    applyShowAll(showAllOn);
+    chkShowAll?.addEventListener('change', () => {
+      showAllOn = Boolean(chkShowAll.checked);
+      try { localStorage.setItem(SHOW_ALL_KEY, showAllOn ? '1' : '0'); } catch { /* ignore */ }
+      if (!showAllOn) advDetails.forEach((d) => { d.open = false; });
+      applyShowAll(showAllOn);
+    });
+    const tzInput = document.getElementById('tzOffset');
+    const syncTzBadge = () => {
+      const changed = tzInput && Math.abs(Number(tzInput.value) - 7) > 0.01 ? 1 : 0;
+      const badge = document.querySelector('.sph-advanced-details[data-adv-group="tz"] .sph-adv-badge');
+      if (badge) { badge.hidden = changed === 0; badge.textContent = `ปรับแล้ว ${changed}`; }
+    };
+    tzInput?.addEventListener('input', syncTzBadge);
+    syncTzBadge();
+
+    // Mobile Quick Dock Lat sync + Swipe-down Bottom Sheet
+    const latSlider = document.getElementById('latSlider');
+    const qLatSlider = document.getElementById('sphQuickLatSlider');
+    const qLatVal = document.getElementById('sphQuickLatVal');
+    const sbEl = document.getElementById('converterSidebar');
+    const mobOpenBtn = document.getElementById('mobileOpenSidebarBtn');
+    const isSheetMode = () => window.innerWidth < 1024 && window.innerHeight > 540;
+    const syncQLat = () => {
+      if (!latSlider || !qLatSlider) return;
+      qLatSlider.value = latSlider.value;
+      if (qLatVal) qLatVal.textContent = `${Number(latSlider.value).toFixed(1)}°`;
+    };
+    qLatSlider?.addEventListener('input', () => {
+      if (!latSlider) return;
+      latSlider.value = qLatSlider.value;
+      latSlider.dispatchEvent(new Event('input', { bubbles: true }));
+      if (qLatVal) qLatVal.textContent = `${Number(qLatSlider.value).toFixed(1)}°`;
+    });
+    latSlider?.addEventListener('input', syncQLat);
+    syncQLat();
+
+    if (sbEl) {
+      const syncMobBtn = () => mobOpenBtn?.setAttribute('aria-expanded', String(sbEl.classList.contains('is-open')));
+      new MutationObserver(syncMobBtn).observe(sbEl, { attributes: true, attributeFilter: ['class'] });
+      const handleEl = sbEl.querySelector('.gg-sidebar-header');
+      let startY = 0; let dragY = 0; let dragging = false;
+      handleEl?.addEventListener('pointerdown', (e) => {
+        if (!isSheetMode() || !sbEl.classList.contains('is-open') || e.target.closest('button')) return;
+        dragging = true; startY = e.clientY; dragY = 0;
+        sbEl.classList.add('is-dragging-sheet'); handleEl.setPointerCapture?.(e.pointerId);
+      });
+      handleEl?.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        dragY = Math.max(0, e.clientY - startY);
+        sbEl.style.setProperty('--sheet-drag-y', `${dragY}px`);
+      });
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false; sbEl.classList.remove('is-dragging-sheet'); sbEl.style.removeProperty('--sheet-drag-y');
+        if (dragY > 64) sidebarCtrl?.setOpen(false);
+        dragY = 0;
+      };
+      handleEl?.addEventListener('pointerup', endDrag);
+      handleEl?.addEventListener('pointercancel', endDrag);
+    }
+
+    // Practice Solve Lock
+    const glossaryApi = window.SphericalGlossary;
+    const calcSolveBtn = document.getElementById('calcQuizSolveBtn');
+    const calcHintBtn = document.getElementById('calcQuizHintBtn');
+    const calcHintBox = document.getElementById('calcQuizHintBox');
+    const calcSolDetails = document.getElementById('calcQuizSolutionDetails');
+    const blindRevealBtn = document.getElementById('revealBlindLabelsBtn');
+    const practiceBadge = document.getElementById('sphPracticeBadge');
+    let cAttempts = 0; let cHintViewed = false; let bAttempts = 0;
+    const doneSet = new Set();
+    const syncPracticeLock = () => {
+      const cOk = glossaryApi?.canUnlockMissionSolve({ attempts: cAttempts, hintViewed: cHintViewed });
+      if (calcSolveBtn) calcSolveBtn.disabled = !cOk;
+      if (blindRevealBtn) blindRevealBtn.disabled = !glossaryApi?.canUnlockMissionSolve({ attempts: bAttempts, hintViewed: false });
+      if (practiceBadge) practiceBadge.textContent = `ภารกิจสำเร็จ ${doneSet.size}/2`;
+    };
+    calcHintBtn?.addEventListener('click', () => {
+      cHintViewed = true;
+      if (calcHintBox) calcHintBox.hidden = false;
+      syncPracticeLock();
+    });
+    document.getElementById('checkCalcQuizBtn')?.addEventListener('click', () => {
+      cAttempts += 1; doneSet.add('calc'); syncPracticeLock();
+    });
+    document.getElementById('newCalcQuizBtn')?.addEventListener('click', () => {
+      cAttempts = 0; cHintViewed = false;
+      if (calcHintBox) calcHintBox.hidden = true;
+      if (calcSolDetails) calcSolDetails.open = false;
+      syncPracticeLock();
+    });
+    calcSolveBtn?.addEventListener('click', () => {
+      if (glossaryApi?.canUnlockMissionSolve({ attempts: cAttempts, hintViewed: cHintViewed }) && calcSolDetails) {
+        calcSolDetails.open = true;
+        calcSolDetails.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+    document.getElementById('checkBlindChartBtn')?.addEventListener('click', () => {
+      bAttempts += 1; doneSet.add('blind'); syncPracticeLock();
+    });
+    document.getElementById('newBlindChartBtn')?.addEventListener('click', () => {
+      bAttempts = 0; syncPracticeLock();
+    });
+    syncPracticeLock();
+
+    // Offline Glossary Popover
+    const termPop = document.getElementById('sphTermPopover');
+    const termTitle = document.getElementById('sphTermPopoverTitle');
+    const termBody = document.getElementById('sphTermPopoverBody');
+    let pinnedBtn = null;
+    const hidePop = () => {
+      if (termPop) termPop.hidden = true;
+      document.querySelectorAll('[data-term]').forEach((el) => el.setAttribute('aria-expanded', 'false'));
+      pinnedBtn = null;
+    };
+    const showPop = (btn, pin = false) => {
+      const entry = glossaryApi?.GLOSSARY_TERMS?.[btn?.getAttribute('data-term')];
+      if (!entry || !termPop || !termTitle || !termBody) return;
+      termTitle.textContent = entry.titleTh;
+      termBody.textContent = entry.bodyTh;
+      termPop.hidden = false;
+      document.querySelectorAll('[data-term]').forEach((el) => el.setAttribute('aria-expanded', el === btn ? 'true' : 'false'));
+      const br = btn.getBoundingClientRect();
+      const pr = termPop.getBoundingClientRect();
+      const left = Math.max(12, Math.min(window.innerWidth - pr.width - 12, br.left + br.width / 2 - pr.width / 2));
+      const top = (br.bottom + pr.height + 12 <= window.innerHeight) ? br.bottom + 8 : Math.max(12, br.top - pr.height - 8);
+      termPop.style.left = `${Math.round(left)}px`;
+      termPop.style.top = `${Math.round(top)}px`;
+      if (pin) pinnedBtn = btn;
+    };
+    document.querySelectorAll('[data-term]').forEach((btn) => {
+      btn.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !pinnedBtn) showPop(btn, false); });
+      btn.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !pinnedBtn) hidePop(); });
+      btn.addEventListener('focus', () => { if (!pinnedBtn) showPop(btn, false); });
+      btn.addEventListener('blur', () => { if (!pinnedBtn) hidePop(); });
+      btn.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (pinnedBtn === btn) hidePop(); else showPop(btn, true);
+      });
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (termPop && !termPop.hidden && !termPop.contains(e.target) && !e.target.closest('[data-term]')) hidePop();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && termPop && !termPop.hidden) hidePop(); });
   </script>
 </body>
 </html>

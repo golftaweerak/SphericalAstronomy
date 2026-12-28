@@ -715,7 +715,7 @@
       if (isCard && state.blindRevealed) {
         const cMap = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
         const lr = (R + R_outer) * 0.5 + 1;
-        ctx.font = '700 12px sans-serif';
+        ctx.font = '700 12px "Sarabun", "Kanit", sans-serif';
         ctx.fillStyle = isW ? '#b91c1c' : '#fde047';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -793,7 +793,7 @@
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 1.8;
       ctx.stroke();
-      ctx.font = '700 10px sans-serif';
+      ctx.font = '700 10px "Sarabun", "Kanit", sans-serif';
       ctx.fillStyle = '#ef4444';
       ctx.fillText(activeBlindScenario.lat >= 0 ? `NCP (Alt ${activeBlindScenario.lat}°)` : `SCP (Alt ${Math.abs(activeBlindScenario.lat)}°)`, pPole.px + 8, pPole.py);
     }

@@ -178,9 +178,12 @@ export function initAuroraSidebar({
     }
   });
 
-  function setOpen(open) {
+  function setOpen(open, { instant = false } = {}) {
     if (!open && sidebar.contains(document.activeElement)) {
       toggleBtn?.focus();
+    }
+    if (instant) {
+      sidebar.classList.add('gg-no-transition');
     }
     void sidebar.offsetWidth;
     sidebar.classList.toggle('is-open', open);
@@ -193,6 +196,10 @@ export function initAuroraSidebar({
       toggleBtn.setAttribute('aria-expanded', String(open));
     }
     document.body.classList.toggle('gg-sidebar-open', open);
+    if (instant) {
+      void sidebar.offsetWidth;
+      requestAnimationFrame(() => sidebar.classList.remove('gg-no-transition'));
+    }
   }
 
   const isOpen = () => sidebar.classList.contains('is-open');
@@ -254,9 +261,9 @@ export function initAuroraSidebar({
     trackingMode = null;
   }, { passive: true });
 
-  // Initial state: open on desktop (unless ?embed=1), closed on mobile
+  // Initial state: open on desktop (unless ?embed=1), closed on mobile (instant to avoid frame-0 left-edge slide clipping)
   const isEmbed = document.documentElement.classList.contains('gg-embed-mode');
-  setOpen(isDesktop() && defaultOpenDesktop && !isEmbed);
+  setOpen(isDesktop() && defaultOpenDesktop && !isEmbed, { instant: true });
 
   // Render Tree-Branch Lab Switcher inside #ggLabSwitcherSlot
   const switcherSlot = document.getElementById('ggLabSwitcherSlot');
@@ -266,6 +273,41 @@ export function initAuroraSidebar({
 
   // Enable Smart Hybrid Lab-Switch Transition Loader (progress bar + delayed Aurora card)
   initLabTransitionLoader();
+
+  // Central idempotent Fullscreen button (#ggFullscreenBtn) + optional F shortcut
+  const fsBtn = document.getElementById('ggFullscreenBtn');
+  if (fsBtn && !fsBtn.dataset.ggFsBound) {
+    fsBtn.dataset.ggFsBound = '1';
+    if (isEmbed || !document.fullscreenEnabled) {
+      fsBtn.hidden = true;
+    } else {
+      const syncFs = () => {
+        const active = Boolean(document.fullscreenElement);
+        fsBtn.setAttribute('aria-pressed', String(active));
+        fsBtn.classList.toggle('is-active', active);
+        fsBtn.setAttribute('aria-label', active ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ');
+        fsBtn.title = active ? 'ออกจากเต็มจอ (F)' : 'ขยายเต็มจอ (F)';
+      };
+      const toggleFs = async () => {
+        if (isEmbed || !document.fullscreenEnabled) return;
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch { /* ignore rejection */ }
+      };
+      fsBtn.addEventListener('click', toggleFs);
+      document.addEventListener('fullscreenchange', syncFs);
+      if (fsBtn.dataset.noKeyF !== 'true') {
+        document.addEventListener('keydown', (e) => {
+          if (isEmbed || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'f') return;
+          const tag = e.target?.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+          toggleFs();
+        });
+      }
+      syncFs();
+    }
+  }
 
   // Prevent standalone brand link from pointing to Hub or showing misleading tooltip
   const isHubContext = isHubMode();

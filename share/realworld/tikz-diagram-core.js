@@ -13,8 +13,15 @@
  *   - drawTikzAngleArc(ctx, cx, cy, r, startRad, endRad, opts)
  *   - drawTikzRightAngle(ctx, vx, vy, u1x, u1y, u2x, u2y, size, opts)
  *   - drawTikzPlaneSymbol(ctx, cx, cy, kind, opts)
+ *   - drawTikzFulcrum(ctx, apexX, apexY, opts)
+ *   - drawTikzPulley(ctx, cx, cy, r, opts)
+ *   - drawTikzTorqueArc(ctx, cx, cy, r, opts)
  *   - drawProjectedVectorSet(ctx, vectors, palette)
+ *   - computeExternalTangent2D(c1, c2, side)
  */
+
+import { computeExternalTangent2D } from './physics-solvers.js?v=10';
+export { computeExternalTangent2D };
 
 export function getTikzPalette(isDark = true, { transparentBg = false, printWhite = false } = {}) {
   if (printWhite) {
@@ -444,6 +451,180 @@ export function drawTikzPlaneSymbol(ctx, cx, cy, kind = 'out', {
     ctx.lineTo(cx + d, cy - d);
     ctx.stroke();
   }
+  ctx.restore();
+}
+
+/**
+ * Draws a textbook knife-edge fulcrum triangle anchored on a 45° hatched floor.
+ */
+export function drawTikzFulcrum(ctx, apexX, apexY, {
+  size = 22,
+  color = '#cbd5e1',
+  fill = 'rgba(100, 116, 139, 0.35)',
+  hatchColor = 'rgba(148, 163, 184, 0.44)',
+  lineWidth = 1.6,
+  baseExtend = 12,
+  pinRadius = 2.6
+} = {}) {
+  const halfW = size * 0.62;
+  const baseY = apexY + size;
+
+  ctx.save();
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(apexX, apexY);
+  ctx.lineTo(apexX - halfW, baseY);
+  ctx.lineTo(apexX + halfW, baseY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (pinRadius > 0) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(apexX, apexY, pinRadius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  drawTikzHatchedSurface(ctx, apexX - halfW - baseExtend, baseY, apexX + halfW + baseExtend, baseY, {
+    side: 'below',
+    depth: 9,
+    spacing: 7,
+    color,
+    hatchColor,
+    lineWidth: Math.max(1.2, lineWidth - 0.2)
+  });
+}
+
+/**
+ * Draws a textbook grooved pulley wheel with axle, rotating spokes, optional U-bracket,
+ * and optional rim-tangent rope lines ({ side: 'left' | 'right' | 'angle', angleRad, toX, toY }).
+ */
+export function drawTikzPulley(ctx, cx, cy, r, {
+  color = '#e2e8f0',
+  fill = 'rgba(217, 161, 59, 0.22)',
+  axleColor = null,
+  lineWidth = 1.6,
+  bracket = 'none',
+  bracketLen = 0,
+  groove = true,
+  spokeAngle = 0,
+  ropes = []
+} = {}) {
+  ctx.save();
+  // Optional rim-tangent ropes drawn behind wheel rim
+  for (const rp of ropes) {
+    if (!rp) continue;
+    const x1 = rp.x1 !== undefined ? rp.x1 : (
+      rp.side === 'left' ? cx - r : (rp.side === 'right' ? cx + r : cx + Math.cos(rp.angleRad || 0) * r)
+    );
+    const y1 = rp.y1 !== undefined ? rp.y1 : (
+      (rp.side === 'left' || rp.side === 'right') ? cy : cy + Math.sin(rp.angleRad || 0) * r
+    );
+    ctx.strokeStyle = rp.color || color;
+    ctx.lineWidth = rp.lineWidth || Math.max(1.5, lineWidth);
+    if (rp.dashed) ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(rp.toX, rp.toY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Outer flange circle
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (groove && r > 6) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(0.8, lineWidth * 0.52);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.78, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Rotating spoke index cross
+  if (r > 7) {
+    ctx.strokeStyle = axleColor || color;
+    ctx.lineWidth = Math.max(1.0, lineWidth * 0.65);
+    const sr = r * 0.72;
+    ctx.beginPath();
+    for (let k = 0; k < 2; k += 1) {
+      const a = spokeAngle + k * (Math.PI * 0.5);
+      ctx.moveTo(cx - Math.cos(a) * sr, cy - Math.sin(a) * sr);
+      ctx.lineTo(cx + Math.cos(a) * sr, cy + Math.sin(a) * sr);
+    }
+    ctx.stroke();
+  }
+
+  // Optional U-bracket / clevis arm
+  const armLen = bracketLen > 0 ? bracketLen : r + 12;
+  const drawArm = (sign) => {
+    ctx.strokeStyle = axleColor || color;
+    ctx.lineWidth = Math.max(1.8, lineWidth + 0.3);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, cy + sign * armLen);
+    ctx.stroke();
+  };
+  if (bracket === 'top' || bracket === 'both') drawArm(-1);
+  if (bracket === 'bottom' || bracket === 'both') drawArm(1);
+
+  // Center pivot pin
+  ctx.fillStyle = axleColor || color;
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.max(2.2, r * 0.14), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Draws a curved TikZ moment/torque arc with tangent stealth arrowhead.
+ * dir: 'ccw' (counter-clockwise on screen) | 'cw' (clockwise on screen)
+ */
+export function drawTikzTorqueArc(ctx, cx, cy, r, {
+  dir = 'ccw',
+  startRad = null,
+  sweepRad = Math.PI * 0.72,
+  color = '#fb923c',
+  lineWidth = 1.8,
+  headLen = 8.5,
+  headHalfW = 3.4,
+  dashed = false
+} = {}) {
+  const isCCW = dir === 'ccw';
+  const a0 = startRad !== null ? startRad : (isCCW ? Math.PI * 0.22 : -Math.PI * 0.78);
+  const a1 = isCCW ? a0 - sweepRad : a0 + sweepRad;
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  if (dashed) ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, a0, a1, isCCW);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const ex = cx + Math.cos(a1) * r;
+  const ey = cy + Math.sin(a1) * r;
+  const tx = isCCW ? Math.sin(a1) : -Math.sin(a1);
+  const ty = isCCW ? -Math.cos(a1) : Math.cos(a1);
+  drawTikzStealthArrow(ctx, ex - tx * (headLen * 1.1), ey - ty * (headLen * 1.1), ex + tx * 2, ey + ty * 2, {
+    color,
+    lineWidth,
+    headLen,
+    headHalfW,
+    inset: 2.0
+  });
   ctx.restore();
 }
 

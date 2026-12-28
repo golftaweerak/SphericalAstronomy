@@ -532,3 +532,188 @@ export function formatSI(value, unit = '', { digits = 2, autoPrefix = true, sign
   const out = scaled.toFixed(digits);
   return unit ? `${signStr}${out} ${chosen.sym}${unit}` : `${signStr}${out}${chosen.sym}`;
 }
+
+/**
+ * Exact external common tangent between two coplanar circles c1, c2 ({ x, y, r }).
+ * In 3D Y-up coordinates, side = +1 picks the upper tangent when c2.x > c1.x.
+ * In 2D Canvas Y-down coordinates, side = -1 picks the upper tangent when c2.x > c1.x.
+ */
+export function computeExternalTangent2D(c1, c2, side = 1) {
+  const dx = c2.x - c1.x;
+  const dy = c2.y - c1.y;
+  const d = Math.hypot(dx, dy);
+  const safeD = Math.max(1e-6, d);
+  const ux = dx / safeD;
+  const uy = dy / safeD;
+  const vx = -uy;
+  const vy = ux;
+  const cosB = clampNum((c1.r - c2.r) / safeD, -1, 1, 0);
+  const sinB = Math.sqrt(Math.max(0, 1 - cosB * cosB));
+  const nx = ux * cosB + side * vx * sinB;
+  const ny = uy * cosB + side * vy * sinB;
+  const p1 = { x: c1.x + c1.r * nx, y: c1.y + c1.r * ny };
+  const p2 = { x: c2.x + c2.r * nx, y: c2.y + c2.r * ny };
+  return {
+    p1,
+    p2,
+    nx,
+    ny,
+    angle: Math.atan2(ny, nx),
+    length: Math.hypot(p2.x - p1.x, p2.y - p1.y)
+  };
+}
+
+// =========================================================================
+// MECHANICAL RIG INVARIANT HELPERS (Collision, Clearance & Support Type)
+// =========================================================================
+function readPt2(pt) {
+  return Array.isArray(pt) ? [Number(pt[0]) || 0, Number(pt[1]) || 0] : [Number(pt?.x) || 0, Number(pt?.y) || 0];
+}
+
+function readPt3(pt) {
+  return Array.isArray(pt)
+    ? [Number(pt[0]) || 0, Number(pt[1]) || 0, Number(pt[2]) || 0]
+    : [Number(pt?.x) || 0, Number(pt?.y) || 0, Number(pt?.z) || 0];
+}
+
+/**
+ * Exact 2D slab/Liang-Barsky intersection test between segment (p1, p2) and AABB.
+ * Shrinks box by `pad` if negative or expands by `pad` if positive.
+ */
+export function segmentIntersectsAABB2D(p1, p2, box, pad = 0) {
+  const [x1, y1] = readPt2(p1);
+  const [x2, y2] = readPt2(p2);
+  const minX = box.minX - pad;
+  const maxX = box.maxX + pad;
+  const minY = box.minY - pad;
+  const maxY = box.maxY + pad;
+
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let t0 = 0;
+  let t1 = 1;
+  const checks = [
+    [-dx, x1 - minX],
+    [dx, maxX - x1],
+    [-dy, y1 - minY],
+    [dy, maxY - y1]
+  ];
+  for (const [p, q] of checks) {
+    if (Math.abs(p) < 1e-12) {
+      if (q < 0) return false;
+    } else {
+      const r = q / p;
+      if (p < 0) {
+        if (r > t1) return false;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return false;
+        if (r < t1) t1 = r;
+      }
+    }
+  }
+  return t0 <= t1;
+}
+
+/**
+ * Exact 3D slab intersection test between segment (p1, p2) and 3D AABB box.
+ */
+export function segmentIntersectsBox3D(p1, p2, box, pad = 0) {
+  const [x1, y1, z1] = readPt3(p1);
+  const [x2, y2, z2] = readPt3(p2);
+  const minX = box.minX - pad;
+  const maxX = box.maxX + pad;
+  const minY = box.minY - pad;
+  const maxY = box.maxY + pad;
+  const minZ = box.minZ - pad;
+  const maxZ = box.maxZ + pad;
+
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dz = z2 - z1;
+  let t0 = 0;
+  let t1 = 1;
+  const checks = [
+    [-dx, x1 - minX],
+    [dx, maxX - x1],
+    [-dy, y1 - minY],
+    [dy, maxY - y1],
+    [-dz, z1 - minZ],
+    [dz, maxZ - z1]
+  ];
+  for (const [p, q] of checks) {
+    if (Math.abs(p) < 1e-12) {
+      if (q < 0) return false;
+    } else {
+      const r = q / p;
+      if (p < 0) {
+        if (r > t1) return false;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return false;
+        if (r < t1) t1 = r;
+      }
+    }
+  }
+  return t0 <= t1;
+}
+
+function boxGap(a, b) {
+  const gx = Math.max(0, b.minX - a.maxX, a.minX - b.maxX);
+  const gy = Math.max(0, b.minY - a.maxY, a.minY - b.maxY);
+  const hasZ = (a.minZ !== undefined && b.minZ !== undefined);
+  const gz = hasZ ? Math.max(0, b.minZ - a.maxZ, a.minZ - b.maxZ) : 0;
+  // Overlapping on all axes -> negative penetration depth
+  if (gx === 0 && gy === 0 && gz === 0) {
+    const ox = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
+    const oy = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
+    const oz = hasZ ? Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ) : Infinity;
+    return -Math.min(ox, oy, oz);
+  }
+  return Math.hypot(gx, gy, gz);
+}
+
+/**
+ * Verifies every moving bounding box sampled across stroke extremes stays >= minGap
+ * away from every static obstacle AABB.
+ */
+export function assertClearanceEnvelope(movingBoundsAtExtremes = [], staticObstacles = [], minGap = 0.05) {
+  let minObservedGap = Infinity;
+  const violations = [];
+  for (let i = 0; i < movingBoundsAtExtremes.length; i += 1) {
+    const m = movingBoundsAtExtremes[i];
+    if (!m) continue;
+    for (let j = 0; j < staticObstacles.length; j += 1) {
+      const s = staticObstacles[j];
+      if (!s) continue;
+      const gap = boxGap(m, s);
+      if (gap < minObservedGap) minObservedGap = gap;
+      if (gap < minGap) {
+        violations.push({
+          moving: m.name || `moving[${i}]`,
+          obstacle: s.name || `obstacle[${j}]`,
+          gap
+        });
+      }
+    }
+  }
+  return {
+    ok: violations.length === 0,
+    minObservedGap: Number.isFinite(minObservedGap) ? minObservedGap : Infinity,
+    violations
+  };
+}
+
+/**
+ * Selects mechanically valid support hardware from pivot reaction force vector.
+ * Whenever Ry <= tol (tension / pull-down), horizontal force is non-trivial, or leverClass is 2/3,
+ * returns 'pinned-clevis' (never 'knife-edge').
+ */
+export function resolveSupportType(reactionForceVec = [0, 0], { leverClass = null, tol = 1e-6, horizontalTol = 1e-3 } = {}) {
+  if (leverClass === 2 || leverClass === 3) return 'pinned-clevis';
+  const rx = Array.isArray(reactionForceVec) ? (Number(reactionForceVec[0]) || 0) : (Number(reactionForceVec?.Rx ?? reactionForceVec?.x) || 0);
+  const ry = Array.isArray(reactionForceVec) ? (Number(reactionForceVec[1]) || 0) : (Number(reactionForceVec?.Ry ?? reactionForceVec?.y) || 0);
+  if (ry <= tol) return 'pinned-clevis';
+  if (Math.abs(rx) > horizontalTol * Math.max(1, Math.abs(ry))) return 'pinned-clevis';
+  return 'knife-edge';
+}

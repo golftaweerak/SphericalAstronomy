@@ -1227,9 +1227,10 @@
       setHmsText(el.valMoonEq, `${pad2(moonHms.h)}h ${pad2(moonHms.m)}m • ${state.moonDecDeg >= 0 ? '+' : ''}${state.moonDecDeg.toFixed(1)}°`);
       el.valMoonHoriz.textContent = `Az ${state.moonAzDeg.toFixed(1)}° • Alt ${state.moonAltDeg >= 0 ? '+' : ''}${state.moonAltDeg.toFixed(1)}°`;
 
-      // Dynamic Spherical Triangle (P-Z-X)
-      const sidePZ = 90 - state.latDeg;
-      const sidePX = 90 - state.effDecDeg;
+      // Dynamic Spherical Triangle (P-Z-X) — sync SCP when latDeg < 0
+      const isSouthHem = state.latDeg < 0;
+      const sidePZ = isSouthHem ? (90 - Math.abs(state.latDeg)) : (90 - state.latDeg);
+      const sidePX = isSouthHem ? (90 + state.effDecDeg) : (90 - state.effDecDeg);
       const sideZX = 90 - state.altGeomDeg;
       const angleP = state.haDeg <= 180 ? state.haDeg : 360 - state.haDeg;
       const angleZ = state.azDeg <= 180 ? state.azDeg : 360 - state.azDeg;
@@ -4204,7 +4205,7 @@
       if (el.lstDirectDeg) el.lstDirectDeg.value = state.directLstDeg.toFixed(2);
       if (el.lstDirectSlider) el.lstDirectSlider.value = state.directLstDeg.toFixed(1);
     }
-    setTimeMode('direct');
+    setTimeMode('lst');
   }
   if (urlInit.sphereViewMode === 'inside') {
     setSphereViewMode('inside');

@@ -22,6 +22,21 @@ import {
   clamp,
   DEG2RAD
 } from './diorama-core.js?v=10';
+import {
+  computeExternalTangent2D,
+  segmentIntersectsAABB2D,
+  segmentIntersectsBox3D,
+  assertClearanceEnvelope,
+  resolveSupportType
+} from './physics-solvers.js?v=10';
+
+export {
+  computeExternalTangent2D,
+  segmentIntersectsAABB2D,
+  segmentIntersectsBox3D,
+  assertClearanceEnvelope,
+  resolveSupportType
+};
 
 export const PHYSICS_VEC_COLORS = {
   velocity: 0x10b981,
@@ -39,17 +54,25 @@ const sceneDisposers = new Set();
 const _projTmp = new THREE.Vector3();
 
 let contextListenerBound = false;
+let webglUnavailable = false;
 function ensureContextLossHook() {
   if (contextListenerBound) return;
   contextListenerBound = true;
   onWebGLContextChange((ev) => {
     if (ev === 'lost') {
+      webglUnavailable = true;
       disposePhysicsLabCore();
       sceneDisposers.forEach((fn) => {
         try { fn(); } catch { /* ignore */ }
       });
+    } else if (ev === 'restored') {
+      webglUnavailable = false;
     }
   });
+}
+
+export function isPhysicsWebGLUnavailable() {
+  return Boolean(webglUnavailable || isWebGLContextLost());
 }
 
 export function registerPhysicsSceneDisposer(fn) {
@@ -59,12 +82,20 @@ export function registerPhysicsSceneDisposer(fn) {
   return () => { sceneDisposers.delete(fn); };
 }
 
-export function isMobileOrEmbeddedGPU() {
+export function isEmbeddedFrame() {
   if (typeof window === 'undefined') return false;
   let embedded = false;
   try { embedded = window.self !== window.top; } catch { embedded = true; }
+  if (typeof document !== 'undefined' && document.documentElement?.classList?.contains('gg-embed-mode')) {
+    embedded = true;
+  }
+  return embedded;
+}
+
+export function isMobileOrEmbeddedGPU() {
+  if (typeof window === 'undefined') return false;
   const mobileTouch = (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) && window.innerWidth <= 900;
-  return embedded || mobileTouch;
+  return isEmbeddedFrame() || mobileTouch;
 }
 
 export function canUsePhysicsWebGL() {
@@ -75,7 +106,10 @@ export function getPhysicsRenderer() {
   if (!canUsePhysicsWebGL()) return null;
   ensureContextLossHook();
   const renderer = getSharedWebGLRenderer();
-  if (!renderer) return null;
+  if (!renderer) {
+    webglUnavailable = true;
+    return null;
+  }
   configurePhysicsRenderer(renderer);
   return renderer;
 }
@@ -152,6 +186,37 @@ export function applyCrispTextureSampling(tex, renderer = null, { repeatX = 1, r
  * Renders directly at physical pixel dimensions (rw * dpr × rh * dpr)
  * and blits 1:1 onto the 2D canvas without browser rescaling blur.
  */
+/**
+ * Blits a WebGL canvas onto a 2D canvas, preserving full rect coverage even when
+ * the 2D canvas DPR (e.g. 2 or 3 on smartphones) differs from WebGL renderDpr (e.g. 1.5).
+ */
+export function blitWebGLToCanvas(ctx, dom, rect, renderDpr) {
+  const rx = Math.round(rect.x);
+  const ry = Math.round(rect.y);
+  const rw = Math.max(1, Math.round(rect.w));
+  const rh = Math.max(1, Math.round(rect.h));
+  const tx = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null;
+  const canvasDprX = (tx && tx.a > 0) ? tx.a : renderDpr;
+  const canvasDprY = (tx && tx.d > 0) ? tx.d : renderDpr;
+  const exact1to1 = Math.abs(canvasDprX - renderDpr) < 0.01 && Math.abs(canvasDprY - renderDpr) < 0.01;
+
+  ctx.save();
+  if (exact1to1) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(
+      dom, 0, 0, dom.width, dom.height,
+      Math.round(rx * canvasDprX), Math.round(ry * canvasDprY),
+      Math.max(1, Math.round(rw * canvasDprX)), Math.max(1, Math.round(rh * canvasDprY))
+    );
+  } else {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(dom, 0, 0, dom.width, dom.height, rx, ry, rw, rh);
+  }
+  ctx.restore();
+}
+
 export function compositeRetinaWebGL(ctx, renderer, scene, camera, rect, opts = {}) {
   if (!renderer || isWebGLContextLost()) {
     return { rendered: false, reason: 'context-lost' };
@@ -164,28 +229,20 @@ export function compositeRetinaWebGL(ctx, renderer, scene, camera, rect, opts = 
     return { rendered: false, reason: 'context-lost' };
   }
 
-  const dprCap = opts.dprCap ?? (isMobileOrEmbeddedGPU() ? 1.5 : 2);
+  const dprCap = opts.dprCap ?? (isEmbeddedFrame() ? 1.5 : 2);
   const rawDpr = (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1;
-  const dpr = Math.max(1, Math.min(dprCap, rawDpr));
-  const rx = Math.round(rect.x);
-  const ry = Math.round(rect.y);
+  const renderDpr = Math.max(1, Math.min(dprCap, rawDpr));
   const rw = Math.max(1, Math.round(rect.w));
   const rh = Math.max(1, Math.round(rect.h));
-  const physW = Math.max(1, Math.round(rw * dpr));
-  const physH = Math.max(1, Math.round(rh * dpr));
 
-  const ok = setSharedRendererSize(rw, rh, dpr);
+  const ok = setSharedRendererSize(rw, rh, renderDpr);
   if (!ok) return { rendered: false, reason: 'context-lost' };
 
   const dom = renderer.domElement;
   renderer.setClearColor(0x000000, 0);
   renderer.render(scene, camera);
 
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(dom, 0, 0, dom.width, dom.height, Math.round(rx * dpr), Math.round(ry * dpr), physW, physH);
-  ctx.restore();
+  blitWebGLToCanvas(ctx, dom, rect, renderDpr);
   return { rendered: true };
 }
 
@@ -286,7 +343,7 @@ export function makeHighResRulerTexture(renderer) {
   g.fillRect(0, 0, 2048, 42);
   g.strokeStyle = '#e2e8f0';
   g.fillStyle = '#f8fafc';
-  g.font = '700 44px monospace';
+  g.font = '700 44px monospace, "Sarabun", "Kanit", sans-serif';
   g.textAlign = 'center';
   for (let i = 0; i <= 100; i += 1) {
     const x = (i / 100) * 1984 + 32;
@@ -431,7 +488,7 @@ export function makeBallTexture(renderer, hexBg, numStr) {
   g.arc(256, 128, 48, 0, Math.PI * 2);
   g.fill();
   g.fillStyle = '#0f172a';
-  g.font = '700 60px sans-serif';
+  g.font = '700 60px "Sarabun", "Kanit", sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(numStr, 256, 130);
@@ -455,7 +512,7 @@ export function makeProtractorTexture(renderer) {
   g.beginPath();
   g.arc(cx, cy, r, 0.08 * Math.PI, 0.92 * Math.PI);
   g.stroke();
-  g.font = '700 28px monospace';
+  g.font = '700 28px monospace, "Sarabun", "Kanit", sans-serif';
   g.fillStyle = '#f1f5f9';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -657,7 +714,7 @@ export function setArrow3D(arrow, origin, dirVec, length) {
 
 export function positionOrbitCamera(camera, target, cam, baseDist, rect, targetAspect = 1.6) {
   const aspect = Math.max(0.35, rect.w / Math.max(1, rect.h));
-  const aspectFit = aspect < targetAspect ? clamp(targetAspect / Math.max(0.68, aspect), 1.0, 1.68) : 1.0;
+  const aspectFit = aspect < targetAspect ? clamp(targetAspect / Math.max(0.56, aspect), 1.0, 2.25) : 1.0;
   const dist = (baseDist * aspectFit) / clamp(cam.zoom || 1.0, 0.55, 2.2);
   const yaw = (cam.yawDeg ?? -18) * DEG2RAD;
   const pitch = clamp(cam.pitchDeg ?? 18, 6, 78) * DEG2RAD;
@@ -873,4 +930,382 @@ export function createLabRailScaffold(renderer, { length = 6.2, width = 0.56, yT
   }
 
   return group;
+}
+
+// =========================================================================
+// REUSABLE MECHANICAL PRIMITIVES (SIMPLE MACHINES / STATICS / EQUILIBRIUM)
+// =========================================================================
+export function createCableWrapArcGeometry(cx, cy, r, aStart, aEnd, tubeRadius = 0.018, z = 0, segs = 24) {
+  const pts = [];
+  const steps = Math.max(6, Math.round(segs));
+  for (let i = 0; i <= steps; i += 1) {
+    const a = aStart + (aEnd - aStart) * (i / steps);
+    pts.push(new THREE.Vector3(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  return new THREE.TubeGeometry(curve, steps, tubeRadius, 8, false);
+}
+
+/**
+ * Steel knife-edge fulcrum on a machined base plinth.
+ * Origin at base bottom y = 0; hardened apex rod sits tangent at y = height.
+ */
+export function createKnifeEdgeFulcrum3D(renderer = null, {
+  height = 0.72,
+  baseWidth = 0.62,
+  depth = 0.56,
+  apexRadius = 0.020,
+  steelMat = null,
+  baseMat = null
+} = {}) {
+  const mats = (!steelMat || !baseMat) ? createLabMaterials(renderer) : null;
+  const sMat = steelMat || mats.alumMat;
+  const bMat = baseMat || mats.darkSteel;
+
+  const group = new THREE.Group();
+  const baseH = Math.min(0.11, height * 0.18);
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(baseWidth, baseH, depth + 0.10), bMat);
+  plinth.position.set(0, baseH * 0.5, 0);
+  plinth.castShadow = true;
+  plinth.receiveShadow = true;
+  group.add(plinth);
+
+  const triH = Math.max(0.12, height - baseH - apexRadius * 0.5);
+  const halfW = baseWidth * 0.36;
+  const shape = new THREE.Shape();
+  shape.moveTo(-halfW, 0);
+  shape.lineTo(halfW, 0);
+  shape.lineTo(0, triH);
+  shape.closePath();
+
+  const extrudeDepth = Math.max(0.12, depth * 0.86);
+  const wedgeGeo = new THREE.ExtrudeGeometry(shape, { depth: extrudeDepth, bevelEnabled: false });
+  wedgeGeo.translate(0, baseH, -extrudeDepth * 0.5);
+  const wedge = new THREE.Mesh(wedgeGeo, sMat);
+  wedge.castShadow = true;
+  wedge.receiveShadow = true;
+  group.add(wedge);
+
+  const apexRod = new THREE.Mesh(
+    new THREE.CylinderGeometry(apexRadius, apexRadius, extrudeDepth + 0.04, 16),
+    bMat
+  );
+  apexRod.rotation.x = Math.PI / 2;
+  apexRod.position.set(0, height - apexRadius, 0);
+  apexRod.castShadow = true;
+  group.add(apexRod);
+
+  return { group, apexY: height };
+}
+
+/**
+ * Heavy pinned clevis hinge pedestal with twin U-yoke cheek plates & through-axle pin.
+ * Required whenever a lever/beam reaction can pull downward (Ry <= 0), carry horizontal load,
+ * or belong to Class 2 / Class 3. Base sits at y = 0; pin axis is at (0, height, 0).
+ */
+export function createPinnedClevisHinge3D(renderer = null, {
+  height = 1.62,
+  baseWidth = 0.62,
+  depth = 0.56,
+  beamDepth = 0.36,
+  pinRadius = 0.042,
+  steelMat = null,
+  baseMat = null,
+  brassMat = null
+} = {}) {
+  const mats = (!steelMat || !baseMat || !brassMat) ? createLabMaterials(renderer) : null;
+  const sMat = steelMat || mats.alumMat;
+  const bMat = baseMat || mats.darkSteel;
+  const rMat = brassMat || mats.brassMat;
+
+  const group = new THREE.Group();
+  const baseH = 0.12;
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(baseWidth, baseH, depth + 0.12), bMat);
+  plinth.position.set(0, baseH * 0.5, 0);
+  plinth.castShadow = true;
+  plinth.receiveShadow = true;
+  group.add(plinth);
+
+  const cheekZ = beamDepth * 0.5 + 0.040;
+  const colTop = height - 0.16;
+  const colH = Math.max(0.20, colTop - baseH);
+  const col = new THREE.Mesh(new THREE.BoxGeometry(0.22, colH, cheekZ * 2 + 0.06), bMat);
+  col.position.set(0, baseH + colH * 0.5, 0);
+  col.castShadow = true;
+  col.receiveShadow = true;
+  group.add(col);
+
+  // Twin Clevis U-yoke cheek plates embracing the beam front and back
+  const cheekH = 0.30;
+  const cheekGeo = new THREE.BoxGeometry(0.20, cheekH, 0.036);
+  const capGeo = new THREE.CylinderGeometry(0.10, 0.10, 0.036, 20);
+  for (const signZ of [-1, 1]) {
+    const z = signZ * cheekZ;
+    const plate = new THREE.Mesh(cheekGeo, sMat);
+    plate.position.set(0, height - cheekH * 0.5, z);
+    plate.castShadow = true;
+    const ear = new THREE.Mesh(capGeo, sMat);
+    ear.rotation.x = Math.PI / 2;
+    ear.position.set(0, height, z);
+    ear.castShadow = true;
+    group.add(plate, ear);
+  }
+
+  // Hardened steel through-axle pin + brass retaining cap nuts
+  const pinLen = cheekZ * 2 + 0.11;
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(pinRadius, pinRadius, pinLen, 18), rMat);
+  pin.rotation.x = Math.PI / 2;
+  pin.position.set(0, height, 0);
+  pin.castShadow = true;
+  group.add(pin);
+
+  const nutGeo = new THREE.CylinderGeometry(pinRadius * 1.48, pinRadius * 1.48, 0.028, 6);
+  for (const signZ of [-1, 1]) {
+    const nut = new THREE.Mesh(nutGeo, bMat);
+    nut.rotation.x = Math.PI / 2;
+    nut.position.set(0, height, signZ * (cheekZ + 0.042));
+    group.add(nut);
+  }
+
+  return { group, pivotY: height };
+}
+
+function makeGraduatedBeamTexture(renderer, maxMeters = 4.0) {
+  const key = `gradBeam_${maxMeters}`;
+  if (procTexCache[key]) return procTexCache[key];
+  const c = document.createElement('canvas');
+  c.width = 2048;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#dce4ee';
+  g.fillRect(0, 0, 2048, 256);
+  g.fillStyle = '#b8c4d4';
+  g.fillRect(0, 0, 2048, 36);
+  g.fillRect(0, 220, 2048, 36);
+  g.strokeStyle = '#0f172a';
+  g.fillStyle = '#0f172a';
+  g.font = '700 62px monospace, "Sarabun", "Kanit", sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const totalTicks = Math.round(maxMeters * 10);
+  for (let i = 0; i <= totalTicks; i += 1) {
+    const x = 44 + (i / totalTicks) * (2048 - 88);
+    const major = i % 10 === 0;
+    const mid = i % 5 === 0;
+    g.lineWidth = major ? 7 : (mid ? 4.5 : 2.5);
+    const tickH = major ? 82 : (mid ? 56 : 36);
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x, tickH);
+    g.stroke();
+    if (major) {
+      g.fillText(`${(i / 10).toFixed(0)}`, x, 148);
+    }
+  }
+  const tex = applyCrispTextureSampling(new THREE.CanvasTexture(c), renderer);
+  procTexCache[key] = tex;
+  return tex;
+}
+
+/**
+ * Brushed aluminum graduated lever beam with metric ruler faces on both sides.
+ */
+export function createGraduatedBeam3D(renderer = null, {
+  length = 4.0,
+  height = 0.13,
+  depth = 0.34,
+  maxMeters = 4.0,
+  alumMat = null
+} = {}) {
+  const mats = !alumMat ? createLabMaterials(renderer) : null;
+  const aMat = alumMat || mats.alumMat;
+  const capMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.72, roughness: 0.32 });
+
+  const group = new THREE.Group();
+  const beamMesh = new THREE.Mesh(new THREE.BoxGeometry(length, height, depth), aMat);
+  beamMesh.castShadow = true;
+  beamMesh.receiveShadow = true;
+  group.add(beamMesh);
+
+  if (typeof document !== 'undefined') {
+    const tex = makeGraduatedBeamTexture(renderer, maxMeters);
+    const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.18 });
+    const faceGeo = new THREE.PlaneGeometry(length - 0.04, height * 0.96);
+    const front = new THREE.Mesh(faceGeo, faceMat);
+    front.position.set(0, 0, depth * 0.5 + 0.002);
+    const back = new THREE.Mesh(faceGeo, faceMat);
+    back.rotation.y = Math.PI;
+    back.position.set(0, 0, -depth * 0.5 - 0.002);
+    group.add(front, back);
+  }
+
+  const capGeo = new THREE.BoxGeometry(0.05, height + 0.016, depth + 0.016);
+  const capL = new THREE.Mesh(capGeo, capMat);
+  capL.position.set(-length * 0.5 - 0.015, 0, 0);
+  const capR = new THREE.Mesh(capGeo, capMat);
+  capR.position.set(length * 0.5 + 0.015, 0, 0);
+  group.add(capL, capR);
+
+  return { group, beamMesh, length, height, depth };
+}
+
+/**
+ * Brass grooved pulley sheave with twin U-bracket cheek plates & eye hook.
+ * Guarantees zero intersection between flanges, cheek plates, rope, and crossbar.
+ */
+export function createGroovedPulleyBlock3D(renderer = null, {
+  radius = 0.24,
+  width = 0.14,
+  bracketSide = 'top',
+  hasHook = true,
+  brassMat = null,
+  steelMat = null
+} = {}) {
+  const mats = (!brassMat || !steelMat) ? createLabMaterials(renderer) : null;
+  const bMat = brassMat || mats.brassMat;
+  const sMat = steelMat || mats.darkSteel;
+
+  const group = new THREE.Group();
+  const sheaveGroup = new THREE.Group();
+
+  const innerR = Math.max(0.04, radius - 0.016);
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(innerR, innerR, width, 32), bMat);
+  core.rotation.x = Math.PI / 2;
+  core.castShadow = true;
+
+  const flangeR = radius + 0.026;
+  const flangeGeo = new THREE.CylinderGeometry(flangeR, flangeR, 0.020, 32);
+  const flL = new THREE.Mesh(flangeGeo, bMat);
+  flL.rotation.x = Math.PI / 2;
+  flL.position.z = -width * 0.5;
+  const flR = new THREE.Mesh(flangeGeo, bMat);
+  flR.rotation.x = Math.PI / 2;
+  flR.position.z = width * 0.5;
+
+  // Contrast spoke bar so pulley rotation is unmistakably visible
+  const spoke = new THREE.Mesh(new THREE.BoxGeometry(innerR * 1.65, 0.028, width + 0.046), sMat);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, width + 0.056, 16), sMat);
+  hub.rotation.x = Math.PI / 2;
+  sheaveGroup.add(core, flL, flR, spoke, hub);
+  group.add(sheaveGroup);
+
+  const cheekZ = width * 0.5 + 0.042;
+  const cheekThickness = 0.026;
+  const cheekClear = radius + 0.095;
+  const hookOffset = cheekClear + 0.068;
+
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, cheekZ * 2 + 0.05, 14), sMat);
+  axle.rotation.x = Math.PI / 2;
+  group.add(axle);
+
+  const addBracketSide = (sign) => {
+    const barY = sign * cheekClear;
+    const strapH = cheekClear + 0.03;
+    const strapGeo = new THREE.BoxGeometry(0.09, strapH, cheekThickness);
+    const strapL = new THREE.Mesh(strapGeo, sMat);
+    strapL.position.set(0, sign * (strapH * 0.5 - 0.015), -cheekZ);
+    strapL.castShadow = true;
+    const strapR = strapL.clone();
+    strapR.position.z = cheekZ;
+
+    const cross = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.038, cheekZ * 2 + cheekThickness), sMat);
+    cross.position.set(0, barY, 0);
+    cross.castShadow = true;
+    group.add(strapL, strapR, cross);
+
+    if (hasHook) {
+      const eye = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.015, 10, 18), sMat);
+      eye.position.set(0, sign * hookOffset, 0);
+      eye.castShadow = true;
+      group.add(eye);
+    }
+  };
+
+  if (bracketSide === 'top' || bracketSide === 'both') addBracketSide(1);
+  if (bracketSide === 'bottom' || bracketSide === 'both') addBracketSide(-1);
+
+  return { group, sheaveGroup, radius, hookOffset };
+}
+
+/**
+ * 3D Trapezoidal Acme Screw Thread Shaft (procedural helical ridge BufferGeometry).
+ * Oriented vertically along Y from y = 0 to y = length.
+ */
+export function createAcmeScrewThread3D(renderer = null, {
+  coreRadius = 0.13,
+  threadDepth = 0.038,
+  pitch = 0.11,
+  length = 1.65,
+  turns = null,
+  radialSegs = 28,
+  steelMat = null
+} = {}) {
+  const mats = !steelMat ? createLabMaterials(renderer) : null;
+  const sMat = steelMat || mats.alumMat;
+  const threadMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    metalness: 0.88,
+    roughness: 0.22
+  });
+
+  const group = new THREE.Group();
+  const outerRadius = coreRadius + threadDepth;
+  const effTurns = turns ?? Math.max(4, length / Math.max(0.04, pitch));
+  const effPitch = length / effTurns;
+
+  const coreMesh = new THREE.Mesh(new THREE.CylinderGeometry(coreRadius, coreRadius, length, radialSegs), sMat);
+  coreMesh.position.y = length * 0.5;
+  coreMesh.castShadow = true;
+  coreMesh.receiveShadow = true;
+  group.add(coreMesh);
+
+  // Build continuous trapezoidal Acme helical ribbon (4 profile vertices per step)
+  const steps = Math.max(48, Math.round(effTurns * radialSegs));
+  const halfRoot = effPitch * 0.30;
+  const halfCrest = effPitch * 0.15;
+  const profile = [
+    [coreRadius - 0.004, -halfRoot],
+    [outerRadius, -halfCrest],
+    [outerRadius, halfCrest],
+    [coreRadius - 0.004, halfRoot]
+  ];
+  const pCount = profile.length;
+  const verts = new Float32Array((steps + 1) * pCount * 3);
+  const indices = [];
+
+  let ptr = 0;
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const ang = t * effTurns * Math.PI * 2;
+    const cosA = Math.cos(ang);
+    const sinA = Math.sin(ang);
+    const baseY = t * (length - effPitch) + effPitch * 0.5;
+    for (let j = 0; j < pCount; j += 1) {
+      const r = profile[j][0];
+      const dy = profile[j][1];
+      verts[ptr++] = r * cosA;
+      verts[ptr++] = baseY + dy;
+      verts[ptr++] = r * sinA;
+    }
+  }
+  for (let i = 0; i < steps; i += 1) {
+    for (let j = 0; j < pCount - 1; j += 1) {
+      const a = i * pCount + j;
+      const b = (i + 1) * pCount + j;
+      const c = (i + 1) * pCount + (j + 1);
+      const d = i * pCount + (j + 1);
+      indices.push(a, b, d, b, c, d);
+    }
+  }
+  const threadGeo = new THREE.BufferGeometry();
+  threadGeo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  threadGeo.setIndex(indices);
+  threadGeo.computeVertexNormals();
+
+  const threadMesh = new THREE.Mesh(threadGeo, threadMat);
+  threadMesh.castShadow = true;
+  threadMesh.receiveShadow = true;
+  group.add(threadMesh);
+
+  return { group, coreMesh, threadMesh, coreRadius, outerRadius, pitch: effPitch, length };
 }

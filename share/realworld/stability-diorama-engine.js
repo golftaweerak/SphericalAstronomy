@@ -13,7 +13,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {
   DEG2RAD, clamp, lerp, smoothstep, lerpColorHex,
   fbm2D, ridgeFbm2D,
-  getCloudPuffTexture, getFoliagePuffTexture, getGlowDotTexture, getWaterRippleTexture,
+  getCloudPuffTexture, getFoliagePuffTexture, getGlowDotTexture, getRainVeilTexture, getWaterRippleTexture,
   createFlowRibbon, updateFlowRibbon,
   buildHeightmapDiorama, createLayeredPuffBank, projectWorldPt,
   getSharedWebGLRenderer, setSharedRendererSize,
@@ -26,6 +26,7 @@ import {
 // =========================================================================
 let coastState = null;
 let valleyState = null;
+let oroState = null;
 
 function coastHeightFn(x, z) {
   const nLow = fbm2D(x * 0.9 + 1.8, z * 0.95 + 2.5, 4);
@@ -289,6 +290,402 @@ function initValleyScene() {
     scene, camera, sun, hemi, rim, ribL, ribR, ribMid, flowGeo, flowN, leftCloud, rightCloud, fogBank, leftShadow, rightShadow
   };
   return valleyState;
+}
+
+export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, timeSec = 0, opts = {}) {
+  const renderer = getSharedWebGLRenderer();
+  if (!renderer || typeof document === 'undefined') return { rendered: false };
+  const dpr = Math.max(1, Math.min(2, opts.dpr || 1));
+  const w = Math.max(64, Math.round(rect.w));
+  const h = Math.max(64, Math.round(rect.h));
+  setSharedRendererSize(w, h, dpr);
+
+  const bedY = -0.88;
+  const seaY = -0.03;
+  const mtnCenterX = 0.14;
+  const oroHeightFn = (x, z, hScale) => {
+    const nLow = fbm2D(x * 0.88 + 1.4, z * 0.96 + 2.1, 4);
+    const nRidge = ridgeFbm2D(x * 1.58 + 2.3, z * 1.42 + 3.1, 5);
+    const nBack = ridgeFbm2D(x * 1.35 + 5.7, z * 1.30 + 1.2, 4);
+    if (x < -1.55) {
+      const shelf = smoothstep(-1.55, -2.15, x);
+      return lerp(-0.04, -0.58 + (nLow - 0.5) * 0.08, shelf);
+    }
+    const coastRise = smoothstep(-1.55, -1.05, x) * 0.09;
+    const primary = Math.exp(-Math.pow((x - mtnCenterX) / 1.12, 2.0)) * (0.90 + nRidge * 0.56) * hScale;
+    const backShoulder = smoothstep(0.15, -1.15, z) * Math.exp(-Math.pow((x + 0.36) / 1.15, 2.0)) * (0.34 + nBack * 0.28) * hScale;
+    const foothills = Math.exp(-Math.pow((x + 0.92) / 0.55, 2.0)) * 0.16 * hScale;
+    const plain = smoothstep(-1.10, -0.65, x) * 0.04 + (nLow - 0.5) * 0.07;
+    return -0.04 + coastRise + plain + primary + backShoulder + foothills;
+  };
+
+  if (!oroState) {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, 1.5, 0.1, 45);
+    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.98);
+    const sun = new THREE.DirectionalLight(0xfff7ed, 1.55);
+    sun.position.set(-4.2, 7.2, 5.2);
+    const rim = new THREE.DirectionalLight(0x60a5fa, 0.48);
+    rim.position.set(4.8, 2.8, -4.6);
+    scene.add(hemi, sun, rim);
+
+    const terrainRoot = new THREE.Group();
+    scene.add(terrainRoot);
+
+    // Rippled translucent windward ocean (x in [-3.25, -1.48])
+    const oceanW = 1.78;
+    const oceanX = -2.37;
+    const topGeo = new THREE.PlaneGeometry(oceanW, 2.68, 28, 18);
+    topGeo.rotateX(-Math.PI * 0.5);
+    const rippleTex = getWaterRippleTexture(2.6, 1.8);
+    const topMat = new THREE.MeshPhysicalMaterial({
+      color: 0x0284c7,
+      transparent: true,
+      opacity: 0.82,
+      roughness: 0.16,
+      metalness: 0.08,
+      bumpMap: rippleTex,
+      bumpScale: 0.024,
+      side: THREE.DoubleSide
+    });
+    const oceanTop = new THREE.Mesh(topGeo, topMat);
+    oceanTop.position.set(oceanX, seaY, 0);
+    scene.add(oceanTop);
+
+    const oceanVol = new THREE.Mesh(
+      new THREE.BoxGeometry(oceanW - 0.04, seaY - bedY - 0.05, 2.64),
+      new THREE.MeshStandardMaterial({ color: 0x0369a1, transparent: true, opacity: 0.30, depthWrite: false })
+    );
+    oceanVol.position.set(oceanX, (seaY + bedY + 0.04) * 0.5, 0);
+    scene.add(oceanVol);
+
+    // Organic windward coastal forest sprites + sparse leeward dry-scrub sprites
+    const fTex = getFoliagePuffTexture();
+    const windwardTrees = [];
+    for (let i = 0; i < 24; i += 1) {
+      const fx = lerp(-1.46, -0.68, (i * 0.6180339887) % 1);
+      const fz = lerp(-1.12, 1.12, (i * 0.7548776662) % 1);
+      const sc = 0.27 + (i % 3) * 0.04;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: fTex,
+        color: i % 2 === 0 ? 0x22c55e : 0x15803d,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false
+      }));
+      sp.scale.set(sc * 1.24, sc * 0.86, 1);
+      scene.add(sp);
+      windwardTrees.push({ sp, fx, fz, sc });
+    }
+    const leewardScrub = [];
+    for (let i = 0; i < 9; i += 1) {
+      const fx = lerp(1.52, 2.98, (i * 0.6180339887) % 1);
+      const fz = lerp(-1.05, 1.05, (i * 0.7548776662) % 1);
+      const sc = 0.20 + (i % 3) * 0.03;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: fTex,
+        color: 0xb45309,
+        transparent: true,
+        opacity: 0.82,
+        depthWrite: false
+      }));
+      sp.scale.set(sc * 1.18, sc * 0.62, 1);
+      scene.add(sp);
+      leewardScrub.push({ sp, fx, fz, sc });
+    }
+
+    // Dashed cyan LCL condensation reference line along front cutaway edge
+    const lclGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-2.15, 0.5, 1.38),
+      new THREE.Vector3(mtnCenterX + 0.04, 0.5, 1.38)
+    ]);
+    const lclMat = new THREE.LineDashedMaterial({
+      color: 0x38bdf8,
+      dashSize: 0.14,
+      gapSize: 0.09,
+      transparent: true,
+      opacity: 0.85
+    });
+    const lclLine = new THREE.Line(lclGeo, lclMat);
+    lclLine.computeLineDistances();
+    scene.add(lclLine);
+
+    // Volumetric orographic cloud bank on windward slope (48 soft FBM sprites)
+    const cloudBank = createLayeredPuffBank(48, (i) => {
+      const u = ((i * 0.6180339887) % 1);
+      const v = ((i * 0.7548776662) % 1) - 0.5;
+      const layer = i % 3;
+      return {
+        x: lerp(-1.42, 0.22, u),
+        y: layer * 0.16 + Math.sin(u * Math.PI) * 0.24,
+        z: v * 1.48,
+        sx: 0.78 + (layer === 0 ? 0.16 : 0),
+        sy: 0.42,
+        col: layer === 0 ? 0x64748b : (layer === 1 ? 0xcbd5e1 : 0xf8fafc),
+        op: 0.72 + layer * 0.09
+      };
+    });
+    scene.add(cloudBank.group);
+    const cloudShadow = createCloudShadowPatch({ x0: -3.25, x1: 3.25, z0: -1.35, z1: 1.35 }, 16, 10);
+    scene.add(cloudShadow);
+
+    // Volumetric windward rain curtains using shared rain veil texture
+    const rainTex = getRainVeilTexture();
+    const rainMat = new THREE.MeshBasicMaterial({
+      map: rainTex,
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0.56,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const rainCards = [];
+    for (let i = 0; i < 6; i += 1) {
+      const cardGeo = new THREE.PlaneGeometry(1.05, 1.0);
+      const mesh = new THREE.Mesh(cardGeo, rainMat);
+      mesh.position.set(lerp(-1.22, -0.22, i / 5), 0.5, lerp(-0.55, 0.92, (i * 0.6180339887) % 1));
+      mesh.rotation.z = 0.08;
+      scene.add(mesh);
+      rainCards.push(mesh);
+    }
+
+    // 3 windward moist ascent ribbons + 3 leeward dry Foehn descent ribbons
+    const ribWind = [
+      createFlowRibbon(0x38bdf8, 0.019, 0.84),
+      createFlowRibbon(0x38bdf8, 0.022, 0.88),
+      createFlowRibbon(0x38bdf8, 0.019, 0.84)
+    ];
+    const ribLee = [
+      createFlowRibbon(0xf97316, 0.019, 0.84),
+      createFlowRibbon(0xf97316, 0.022, 0.88),
+      createFlowRibbon(0xf97316, 0.019, 0.84)
+    ];
+    scene.add(...ribWind, ...ribLee);
+
+    const flowN = 110;
+    const flowGeo = new THREE.BufferGeometry();
+    flowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(flowN * 3), 3));
+    flowGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(flowN * 3), 3));
+    const flowPts = new THREE.Points(flowGeo, new THREE.PointsMaterial({
+      map: getGlowDotTexture(),
+      vertexColors: true,
+      size: 0.13,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    }));
+    scene.add(flowPts);
+
+    oroState = {
+      scene, camera, sun, hemi, rim, terrainRoot, terrainKey: '',
+      oceanTop, rippleTex, windwardTrees, leewardScrub,
+      lclLine, cloudBank, cloudShadow, rainCards, rainMat, rainTex,
+      ribWind, ribLee, flowGeo, flowN
+    };
+  }
+
+  const s = oroState;
+  const mtnKm = clamp(oro.mountainHeightKm ?? 2.5, 0.5, 5.0);
+  const hScale = clamp(mtnKm / 2.5, 0.36, 1.65);
+  const peakWorldY = oroHeightFn(mtnCenterX, 0, hScale);
+  const rainShadowBlend = oro.hasRainShadow ? 1.0 : 0.25;
+  const hasSnow = (oro.summitTempC ?? 10) <= 0;
+  const hFreezeKm = hasSnow ? Math.max(0, mtnKm - (-(oro.summitTempC ?? 0)) / 5.5) : 99;
+  const snowLineY = hasSnow ? lerp(0.08, peakWorldY, clamp(hFreezeKm / Math.max(0.5, mtnKm), 0.18, 0.92)) : 99;
+
+  // Rebuild parametric terrain & skirts only when quantized slider state changes
+  const nextKey = `${hScale.toFixed(2)}|${snowLineY.toFixed(2)}|${rainShadowBlend.toFixed(2)}|${hasSnow ? 1 : 0}`;
+  if (s.terrainKey !== nextKey) {
+    s.terrainKey = nextKey;
+    while (s.terrainRoot.children.length > 0) {
+      const child = s.terrainRoot.children.pop();
+      child.traverse((obj) => {
+        obj.geometry?.dispose?.();
+        if (Array.isArray(obj.material)) obj.material.forEach((m) => m?.dispose?.());
+        else obj.material?.dispose?.();
+      });
+    }
+    const dio = buildHeightmapDiorama(-3.25, 3.25, -1.35, 1.35, 84, 46, (x, z) => oroHeightFn(x, z, hScale), bedY, (x, y, _z, slope, out) => {
+      if (y < -0.04) {
+        lerpColorHex([20, 44, 68], [106, 122, 114], smoothstep(-0.58, -0.04, y), out);
+        return;
+      }
+      if (hasSnow && y >= snowLineY && slope < 0.85) {
+        lerpColorHex([216, 228, 240], [248, 250, 252], clamp((y - snowLineY) * 2.2, 0, 1), out);
+        return;
+      }
+      const leeT = smoothstep(-0.08, 0.58, x) * rainShadowBlend;
+      const wetCol = new THREE.Color();
+      const dryCol = new THREE.Color();
+      const rockT = clamp(Math.max((y - 0.60 * hScale) * 1.45, (slope - 0.38) * 1.65), 0, 1);
+      lerpColorHex([20, 124, 66], [86, 104, 114], rockT, wetCol);
+      lerpColorHex([196, 124, 54], [134, 98, 76], rockT * 0.65, dryCol);
+      out.copy(wetCol).lerp(dryCol, leeT);
+    });
+    s.terrainRoot.add(dio.group);
+
+    for (const t of s.windwardTrees) {
+      const baseY = oroHeightFn(t.fx, t.fz, hScale);
+      const treeY = baseY + t.sc * 0.28;
+      const maxTreeTop = lerp(0.08, peakWorldY, clamp((oro.lclKm ?? 1.0) / Math.max(0.5, mtnKm), 0.14, 1.05));
+      t.sp.visible = !oro.hasCloud || (baseY + t.sc * 0.45) < maxTreeTop + 0.08;
+      t.sp.position.set(t.fx, treeY, t.fz);
+    }
+    for (const t of s.leewardScrub) {
+      t.sp.position.set(t.fx, oroHeightFn(t.fx, t.fz, hScale) + t.sc * 0.20, t.fz);
+      t.sp.material.color.setHex(oro.hasRainShadow ? 0xb45309 : 0x65a30d);
+    }
+  }
+
+  // Sky & lighting matching Aurora Real-World 3D Diorama standard
+  const isDark = opts.isDark !== false;
+  const atmo = applyTimeOfDayAtmosphere({ hemi: s.hemi, sun: s.sun, rim: s.rim }, 10.8, isDark);
+  if (opts.drawSky === true) drawTimeOfDaySky2D(ctx, rect, 10.8, isDark);
+
+  const yawRad = (cameraOpts.oroYawDeg ?? -10) * DEG2RAD;
+  const pitchRad = clamp(cameraOpts.oroPitchDeg ?? 17, 5, 70) * DEG2RAD;
+  const aspect = w / h;
+  const aspectFit = aspect < 1.62 ? clamp(1.62 / Math.max(0.75, aspect), 1.0, 1.56) : 1.0;
+  const dist = (8.3 * aspectFit) / clamp(cameraOpts.oroZoom ?? 1.0, 0.68, 1.85);
+  const targetY = 0.34 + (hScale - 1.0) * 0.22;
+  s.camera.aspect = aspect;
+  s.camera.position.set(
+    Math.sin(yawRad) * Math.cos(pitchRad) * dist,
+    targetY + Math.sin(pitchRad) * dist,
+    Math.cos(yawRad) * Math.cos(pitchRad) * dist
+  );
+  s.camera.lookAt(0, targetY, 0);
+  s.camera.updateProjectionMatrix();
+  s.camera.updateMatrixWorld(true);
+
+  // Subtle scrolling ocean ripples
+  s.rippleTex.offset.x = (timeSec * 0.055) % 1;
+  s.rippleTex.offset.y = (timeSec * 0.015) % 1;
+
+  // LCL condensation line, volumetric orographic cloud bank & rain curtain
+  const lclFrac = clamp((oro.lclKm ?? 1.0) / Math.max(0.5, mtnKm), 0.14, 1.05);
+  const lclWorldY = lerp(0.08, peakWorldY, lclFrac);
+  const hasCloud = Boolean(oro.hasCloud);
+  s.lclLine.visible = hasCloud;
+  if (hasCloud) {
+    const pos = s.lclLine.geometry.attributes.position.array;
+    pos[1] = lclWorldY;
+    pos[4] = lclWorldY;
+    s.lclLine.geometry.attributes.position.needsUpdate = true;
+    s.lclLine.computeLineDistances();
+  }
+
+  s.cloudBank.group.visible = hasCloud;
+  if (hasCloud) {
+    const storm = (oro.rainRateMmHr ?? 0) > 10;
+    const baseYCloud = Math.max(lclWorldY + 0.44, peakWorldY * 0.68);
+    s.cloudBank.group.position.set(0, baseYCloud, 0);
+    s.cloudBank.sprites.forEach((sp, i) => {
+      const layer = i % 3;
+      sp.material.color.setHex(
+        layer === 0 ? (storm ? 0x64748b : 0x94a3b8) : (layer === 1 ? (storm ? 0xb4c1cf : 0xe2e8f0) : 0xffffff)
+      );
+      sp.material.opacity = clamp((storm ? 0.76 : 0.68) + layer * 0.08, 0.55, 0.94);
+    });
+  }
+  updateCloudShadowPatch(s.cloudShadow, {
+    cloudPos: [-0.52, Math.max(lclWorldY + 0.56, peakWorldY * 0.8), 0],
+    sunDir: atmo.sunDir,
+    radiusX: 1.25,
+    radiusZ: 0.98,
+    opacity: hasCloud ? 0.36 * atmo.shadowFactor : 0,
+    heightFn: (x, z) => oroHeightFn(x, z, hScale),
+    waterY: seaY
+  });
+
+  const rainRate = Math.max(0, oro.rainRateMmHr ?? 0);
+  const showRain = hasCloud && rainRate > 0.2;
+  s.rainMat.opacity = clamp(0.28 + rainRate * 0.022, 0.28, 0.72);
+  s.rainTex.offset.y = (timeSec * (0.85 + Math.min(1.2, rainRate * 0.04))) % 1;
+  const cloudBottomY = Math.max(lclWorldY + 0.44, peakWorldY * 0.68);
+  for (let i = 0; i < s.rainCards.length; i += 1) {
+    const card = s.rainCards[i];
+    card.visible = showRain;
+    if (showRain) {
+      const cx = card.position.x;
+      const cz = card.position.z;
+      const gY = oroHeightFn(cx, cz, hScale);
+      const topY = Math.max(gY + 0.30, cloudBottomY + 0.14);
+      const hSpan = Math.max(0.28, topY - gY);
+      card.scale.set(1.05, hSpan, 1);
+      card.position.y = gY + hSpan * 0.5;
+    }
+  }
+
+  // 3D terrain-following airflow ribbons & glowing particles
+  const zLanes = [-0.46, 0.0, 0.46];
+  const windPts = [];
+  const leePts = [];
+  const leeColorHex = oro.hasRainShadow ? 0xf97316 : 0x94a3b8;
+  const fullCurves = [];
+  for (let l = 0; l < 3; l += 1) {
+    const zl = zLanes[l];
+    const wArr = [];
+    for (let k = 0; k <= 5; k += 1) {
+      const x = lerp(-2.90, mtnCenterX, k / 5);
+      wArr.push([x, Math.max(seaY + 0.24, oroHeightFn(x, zl, hScale) + 0.30), zl]);
+    }
+    const lArr = [];
+    for (let k = 0; k <= 5; k += 1) {
+      const x = lerp(mtnCenterX, 2.90, k / 5);
+      lArr.push([x, Math.max(0.24, oroHeightFn(x, zl, hScale) + 0.30), zl]);
+    }
+    updateFlowRibbon(s.ribWind[l], wArr, 0x38bdf8, 0.13);
+    updateFlowRibbon(s.ribLee[l], lArr, leeColorHex, 0.13);
+    const full = [...wArr, ...lArr.slice(1)].map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+    fullCurves.push(new THREE.CatmullRomCurve3(full));
+    windPts.push(wArr);
+    leePts.push(lArr);
+  }
+  void windPts; void leePts;
+
+  const spd = clamp(0.14 + (oro.windSpeedMs ?? 8) * 0.015, 0.14, 0.46);
+  const fPos = s.flowGeo.attributes.position.array;
+  const fCol = s.flowGeo.attributes.color.array;
+  const cTmp = new THREE.Color();
+  const pTmp = new THREE.Vector3();
+  for (let i = 0; i < s.flowN; i += 1) {
+    const curve = fullCurves[i % fullCurves.length];
+    const u = ((i / s.flowN) * 2.2 + timeSec * spd) % 1;
+    curve.getPointAt(u, pTmp);
+    fPos[i * 3] = pTmp.x;
+    fPos[i * 3 + 1] = pTmp.y;
+    fPos[i * 3 + 2] = pTmp.z + (((i * 0.6180339887) % 1) - 0.5) * 0.18;
+    if (pTmp.x < mtnCenterX) {
+      if (hasCloud && pTmp.y >= lclWorldY) cTmp.setHex(0xe0f2fe);
+      else cTmp.setHex(0x38bdf8);
+    } else {
+      cTmp.setHex(oro.hasRainShadow ? 0xfb923c : 0x94a3b8);
+    }
+    fCol[i * 3] = cTmp.r;
+    fCol[i * 3 + 1] = cTmp.g;
+    fCol[i * 3 + 2] = cTmp.b;
+  }
+  s.flowGeo.attributes.position.needsUpdate = true;
+  s.flowGeo.attributes.color.needsUpdate = true;
+
+  renderer.render(s.scene, s.camera);
+  ctx.drawImage(renderer.domElement, rect.x, rect.y, rect.w, rect.h);
+
+  const tmp = new THREE.Vector3();
+  const proj = (x, y, z) => projectWorldPt(x, y, z, s.camera, rect, tmp);
+  return {
+    rendered: true,
+    anchors: {
+      ocean: proj(-2.35, seaY + 0.08, 0.95),
+      windwardBase: proj(-0.98, oroHeightFn(-0.98, 0.85, hScale) + 0.05, 0.85),
+      lcl: proj(-2.22, lclWorldY + 0.06, 1.32),
+      rain: proj(-1.42, Math.max(0.86, cloudBottomY + 0.22), 0.72),
+      summit: proj(mtnCenterX, peakWorldY + 0.42, 0.05),
+      leeward: proj(2.22, oroHeightFn(2.22, 0.85, hScale) + 0.12, 0.85)
+    }
+  };
 }
 
 export function renderLocalWindDiorama3D(ctx, rect, info, cameraOpts = {}, timeSec = 0, opts = {}) {
@@ -790,21 +1187,30 @@ export function renderStabilityParcelDiorama3D(ctx, rect, stab, cameraOpts = {},
     }
   }
 
-  // Animated parcel & updraft arrow
-  const targetAlt = isStable ? Math.min(stab.forcedLiftKm ?? 1.2, 2.2) : (isUnstable ? Math.min(stab.elKm ?? 8.2, 8.8) : 3.2);
+  // Animated parcel & updraft arrow (respect full 0..5 km forcedLiftKm and LFC gating in conditional instability)
+  const forcedAlt = clamp(stab.forcedLiftKm ?? 1.2, 0.2, 5.0);
+  const canFreeConvect = stab.freeConvectionTriggered !== undefined
+    ? Boolean(stab.freeConvectionTriggered)
+    : (regime === 'absolute-unstable' || (regime === 'conditional' && stab.lfcKm !== null && forcedAlt >= stab.lfcKm));
+  const targetAlt = isStable
+    ? forcedAlt
+    : (regime === 'conditional' && !canFreeConvect
+      ? forcedAlt
+      : (isUnstable ? Math.min(stab.elKm ?? 8.2, 8.8) : Math.max(2.0, forcedAlt)));
   const animFrac = (timeSec * 0.28) % 1;
-  const pAlt = isStable
-    ? 0.8 + Math.sin(timeSec * 2.0) * 0.45
+  const pAlt = isStable || (regime === 'conditional' && !canFreeConvect)
+    ? Math.max(0.2, forcedAlt * (0.65 + 0.35 * Math.sin(timeSec * 2.0)))
     : lerp(0.5, targetAlt, animFrac);
   const pY = altToY(pAlt);
   s.parcelMesh.position.set(0, pY, 0.55);
   s.parcelMesh.scale.setScalar(clamp(0.85 + pAlt * 0.06, 0.85, 1.38));
-  const pCol = isStable ? 0x38bdf8 : (isUnstable ? 0xef4444 : 0xfbbf24);
+  const pCol = (isStable || (regime === 'conditional' && !canFreeConvect)) ? 0x38bdf8 : (isUnstable ? 0xef4444 : 0xfbbf24);
   s.parcelMat.color.setHex(pCol);
   s.parcelMat.emissive.setHex(pCol);
 
-  if (isStable) {
-    updateFlowRibbon(s.updraftRib, [[0, lclY - 0.08, 0.55], [0.22, -0.18, 0.55], [0, -0.52, 0.55]], 0x38bdf8, 0.13, 18);
+  if (isStable || (regime === 'conditional' && !canFreeConvect)) {
+    const capY = Math.min(lclY - 0.06, altToY(forcedAlt));
+    updateFlowRibbon(s.updraftRib, [[0, capY, 0.55], [0.22, lerp(-0.52, capY, 0.5), 0.55], [0, -0.52, 0.55]], 0x38bdf8, 0.13, 18);
   } else {
     updateFlowRibbon(s.updraftRib, [[0, -0.58, 0.55], [0, lerp(-0.58, altToY(targetAlt) - 0.18, 0.5), 0.55], [0, altToY(targetAlt) - 0.12, 0.55]], pCol, 0.14, 22);
   }
@@ -2166,7 +2572,7 @@ export function renderCloudAtlasDiorama3D(ctx, rect, cloudState = {}, cameraOpts
 }
 
 export function disposeStabilityDioramaEngine() {
-  for (const st of [coastState, valleyState, adState3D, stState3D, invState3D, tsState3D, tnState3D, caState3D]) {
+  for (const st of [coastState, valleyState, oroState, adState3D, stState3D, invState3D, tsState3D, tnState3D, caState3D]) {
     if (!st) continue;
     st.scene.traverse((obj) => {
       obj.geometry?.dispose?.();
@@ -2182,6 +2588,7 @@ export function disposeStabilityDioramaEngine() {
   frostedSunTexCache = null;
   coastState = null;
   valleyState = null;
+  oroState = null;
   adState3D = null;
   stState3D = null;
   invState3D = null;

@@ -512,7 +512,7 @@
     const rect = el.canvasStage.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const w = Math.round(rect.width);
     const h = Math.round(rect.height);
     const bw = Math.round(w * dpr);
@@ -854,7 +854,7 @@
               last3DHitItems.push({ kind: 'skyStar', key: k, px: p.px, py: p.py });
               sumX += p.px; sumY += p.py; nVis += 1;
               if (state.show3DConstStarNames !== false && st.name && (st.mag || 4) <= 2.1) {
-                drawHaloLabel(ctx, st.name, p.px + rad + 4, p.py, isLight ? '#0f172a' : 'rgba(241, 245, 249, 0.90)', '500 9px "IBM Plex Sans Thai", sans-serif', 0.90);
+                drawHaloLabel(ctx, st.name, p.px + rad + 4, p.py, isLight ? '#0f172a' : 'rgba(241, 245, 249, 0.90)', '500 9px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.90);
               }
             }
           });
@@ -863,7 +863,7 @@
             const mTh = con.name.match(/\(([^)]+)\)/);
             const enKey = con.name.split(' (')[0].trim();
             const shortName = mTh ? mTh[1].trim() : (EXTRA_CONST_THAI[enKey] || enKey);
-            drawHaloLabel(ctx, shortName, sumX / nVis, (sumY / nVis) - 10, isLight ? '#0369a1' : '#7dd3fc', '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.92);
+            drawHaloLabel(ctx, shortName, sumX / nVis, (sumY / nVis) - 10, isLight ? '#0369a1' : '#7dd3fc', '600 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.92);
           }
         });
       };
@@ -979,14 +979,14 @@
         ctx.arc(pStarN.px, pStarN.py, 5.2, 0, Math.PI * 2);
         ctx.fillStyle = aboveLocal ? '#fde047' : '#f87171';
         ctx.fill();
-        drawHaloLabel(ctx, getTargetDisplayName(), pStarN.px, pStarN.py - 12, aboveLocal ? '#fde047' : '#fca5a5', '600 10.5px "IBM Plex Sans Thai", sans-serif', 0.96);
+        drawHaloLabel(ctx, getTargetDisplayName(), pStarN.px, pStarN.py - 12, aboveLocal ? '#fde047' : '#fca5a5', '600 10.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.96);
       }
 
       // Crisp angle & cardinal labels (zero pill badges)
       if (Math.abs(state.latDeg) >= 2) {
         const latMid = { x: rE * 1.48 * Math.cos(lat * 0.5), y: 0, z: rE * 1.48 * Math.sin(lat * 0.5) };
         const pLatMid = project3D(latMid, cx, cy, R);
-        drawHaloLabel(ctx, `φ = ${state.latDeg >= 0 ? '+' : ''}${state.latDeg.toFixed(1)}°`, pLatMid.px + 20, pLatMid.py + 2, '#fbbf24', '600 10.5px "IBM Plex Sans Thai", sans-serif', 0.96);
+        drawHaloLabel(ctx, `φ = ${state.latDeg >= 0 ? '+' : ''}${state.latDeg.toFixed(1)}°`, pLatMid.px + 20, pLatMid.py + 2, '#fbbf24', '600 10.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.96);
       }
       if (Math.abs(state.latDeg) >= 3) {
         const horizBase = state.latDeg >= 0 ? uN : uS;
@@ -998,7 +998,7 @@
         };
         const pAltMid = project3D(altMid, cx, cy, R);
         const poleLbl = state.latDeg >= 0 ? 'Alt(NCP) = φ' : 'Alt(SCP) = |φ|';
-        drawHaloLabel(ctx, `${poleLbl} (${Math.abs(state.latDeg).toFixed(1)}°)`, pAltMid.px + 12, pAltMid.py - 12, '#fde047', '700 10.5px "IBM Plex Sans Thai", sans-serif', 0.96);
+        drawHaloLabel(ctx, `${poleLbl} (${Math.abs(state.latDeg).toFixed(1)}°)`, pAltMid.px + 12, pAltMid.py - 12, '#fde047', '700 10.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.96);
       }
 
       const ncpLabels = [
@@ -1015,7 +1015,7 @@
       ncpLabels.forEach((m) => {
         const p = project3D(m.v, cx, cy, R);
         if (!isOnScreen(p, w, h, 36)) return;
-        drawHaloLabel(ctx, m.text, p.px, p.py + m.dy, m.color, m.bold ? '700 11px "IBM Plex Sans Thai", sans-serif' : '600 10px "IBM Plex Sans Thai", sans-serif', 0.96);
+        drawHaloLabel(ctx, m.text, p.px, p.py + m.dy, m.color, m.bold ? '700 11px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif' : '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.96);
       });
 
       ctx.restore();
@@ -1277,7 +1277,7 @@
           ctx.restore();
 
           if (showDsoLabels && (dso.id === 'M31' || dso.id === 'M42' || dso.id === 'M45' || pxPerDeg >= 10)) {
-            drawHaloLabel(ctx, dso.label, p0.px, p0.py - Math.max(10, minRy + 7), isNv ? '#fca5a5' : (dso.kind === 'galaxy' ? '#fde68a' : '#bae6fd'), '500 9px "IBM Plex Sans Thai", sans-serif', 0.72 * dsoVis);
+            drawHaloLabel(ctx, dso.label, p0.px, p0.py - Math.max(10, minRy + 7), isNv ? '#fca5a5' : (dso.kind === 'galaxy' ? '#fde68a' : '#bae6fd'), '500 9px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.72 * dsoVis);
           }
         });
         ctx.restore();
@@ -1377,7 +1377,7 @@
           if (isOnScreen(pGC, w, h, 36)) {
             ctx.beginPath(); ctx.arc(pGC.px, pGC.py, 3.6, 0, Math.PI * 2);
             ctx.fillStyle = isNv ? '#f87171' : '#e879f9'; ctx.fill();
-            drawHaloLabel(ctx, 'GC', pGC.px, pGC.py - 10, isNv ? '#fca5a5' : '#f0abfc', '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.9);
+            drawHaloLabel(ctx, 'GC', pGC.px, pGC.py - 10, isNv ? '#fca5a5' : '#f0abfc', '600 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.9);
           }
         }
         if (gNgpIn && gNgpIn.z >= 0) {
@@ -1385,7 +1385,7 @@
           if (isOnScreen(pNGP, w, h, 36)) {
             ctx.beginPath(); ctx.arc(pNGP.px, pNGP.py, 3.2, 0, Math.PI * 2);
             ctx.fillStyle = isNv ? '#f87171' : '#c084fc'; ctx.fill();
-            drawHaloLabel(ctx, 'NGP', pNGP.px, pNGP.py - 10, isNv ? '#fca5a5' : '#d8b4fe', '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.88);
+            drawHaloLabel(ctx, 'NGP', pNGP.px, pNGP.py - 10, isNv ? '#fca5a5' : '#d8b4fe', '600 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.88);
           }
         }
       }
@@ -1510,7 +1510,7 @@
           if (haLabelVec.z >= 0) {
             const pHaLbl = project3D(haLabelVec, cx, cy, R);
             if (isOnScreen(pHaLbl, w, h, 40)) {
-              drawHaloLabel(ctx, `HA ${pad2(haParts.h)}h ${pad2(haParts.m)}m`, pHaLbl.px, pHaLbl.py, isNv ? '#fca5a5' : '#7dd3fc', '600 10px "IBM Plex Sans Thai", sans-serif', 0.90);
+              drawHaloLabel(ctx, `HA ${pad2(haParts.h)}h ${pad2(haParts.m)}m`, pHaLbl.px, pHaLbl.py, isNv ? '#fca5a5' : '#7dd3fc', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.90);
             }
           }
         }
@@ -1519,14 +1519,14 @@
           if (pzVec.z >= 0) {
             const mPZ = project3D(pzVec, cx, cy, R);
             const pzTag = isSouthIn ? `PZ(SCP) ${sidePZDeg.toFixed(1)}°` : `PZ ${sidePZDeg.toFixed(1)}°`;
-            if (isOnScreen(mPZ, w, h, 36)) drawHaloLabel(ctx, pzTag, mPZ.px, mPZ.py - 8, isNv ? '#fca5a5' : '#5eead4', '600 10px "IBM Plex Sans Thai", sans-serif', 0.92);
+            if (isOnScreen(mPZ, w, h, 36)) drawHaloLabel(ctx, pzTag, mPZ.px, mPZ.py - 8, isNv ? '#fca5a5' : '#5eead4', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.92);
           }
         }
         if (sidePXDeg > 8) {
           const pxVec = arcXP[Math.floor(arcXP.length / 2)];
           if (pxVec.z >= 0) {
             const mPX = project3D(pxVec, cx, cy, R);
-            if (isOnScreen(mPX, w, h, 36)) drawHaloLabel(ctx, `PX ${sidePXDeg.toFixed(1)}°`, mPX.px, mPX.py - 8, isNv ? '#fca5a5' : '#f0abfc', '600 10px "IBM Plex Sans Thai", sans-serif', 0.92);
+            if (isOnScreen(mPX, w, h, 36)) drawHaloLabel(ctx, `PX ${sidePXDeg.toFixed(1)}°`, mPX.px, mPX.py - 8, isNv ? '#fca5a5' : '#f0abfc', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.92);
           }
         }
         const sideZXDeg = 90 - state.altGeomDeg;
@@ -1534,7 +1534,7 @@
           const zxVec = arcZX[Math.floor(arcZX.length / 2)];
           if (zxVec.z >= 0) {
             const mZX = project3D(zxVec, cx, cy, R);
-            if (isOnScreen(mZX, w, h, 36)) drawHaloLabel(ctx, `ZX ${sideZXDeg.toFixed(1)}°`, mZX.px, mZX.py - 8, isNv ? '#fecaca' : '#fde047', '600 10px "IBM Plex Sans Thai", sans-serif', 0.92);
+            if (isOnScreen(mZX, w, h, 36)) drawHaloLabel(ctx, `ZX ${sideZXDeg.toFixed(1)}°`, mZX.px, mZX.py - 8, isNv ? '#fecaca' : '#fde047', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.92);
           }
         }
       }
@@ -1660,10 +1660,12 @@
               ctx.arc(ps.px, ps.py, rad, 0, Math.PI * 2);
               ctx.fill();
             } else {
-              const rad = clamp(1.12 - (mag - 4.0) * 0.22, 0.65, 1.12);
-              ctx.globalAlpha = clamp(faintVis * starVis * (0.56 - (mag - 4.0) * 0.16), 0.08, 0.56);
+              const rad = clamp(1.12 - (mag - 4.0) * 0.22, 0.55, 1.12);
+              ctx.globalAlpha = clamp(faintVis * starVis * (0.58 - (mag - 4.0) * 0.16), 0.10, 0.58);
               ctx.fillStyle = sCol;
-              ctx.fillRect(ps.px - rad, ps.py - rad, rad * 2, rad * 2);
+              ctx.beginPath();
+              ctx.arc(ps.px, ps.py, rad, 0, Math.PI * 2);
+              ctx.fill();
             }
           }
           ctx.restore();
@@ -1702,13 +1704,13 @@
             if (!entry.centVec || entry.centVec.z < 0.08) return;
             const pCent = project3D(entry.centVec, cx, cy, R);
             if (isOnScreen(pCent, w, h, 40)) {
-              drawHaloLabel(ctx, entry.label, pCent.px, pCent.py, isNv ? '#f87171' : '#7dd3fc', '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.62 * starVis);
+              drawHaloLabel(ctx, entry.label, pCent.px, pCent.py, isNv ? '#f87171' : '#7dd3fc', '600 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.62 * starVis);
             }
           });
         }
         if (showStarNamesIn) {
           labeledBright.forEach((lb) => {
-            drawHaloLabel(ctx, lb.name, lb.px, lb.py, isNv ? '#fca5a5' : '#e2e8f0', '500 9.5px "IBM Plex Sans Thai", sans-serif', 0.80 * starVis);
+            drawHaloLabel(ctx, lb.name, lb.px, lb.py, isNv ? '#fca5a5' : '#e2e8f0', '500 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.80 * starVis);
           });
         }
       }
@@ -1733,7 +1735,7 @@
           ctx.fillStyle = isNv ? '#ef4444' : '#fef08a';
           ctx.fill();
           if (showObjLabelsIn) {
-            drawHaloLabel(ctx, 'ดวงอาทิตย์', pSun.px, pSun.py - 14, isNv ? '#fca5a5' : '#fde68a', '600 10px "IBM Plex Sans Thai", sans-serif', 0.92);
+            drawHaloLabel(ctx, 'ดวงอาทิตย์', pSun.px, pSun.py - 14, isNv ? '#fca5a5' : '#fde68a', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.92);
           }
         }
       }
@@ -1745,7 +1747,7 @@
           ctx.fillStyle = isNv ? '#b91c1c' : '#e2e8f0';
           ctx.fill();
           if (showObjLabelsIn) {
-            drawHaloLabel(ctx, 'ดวงจันทร์', pMoon.px, pMoon.py - 13, isNv ? '#fca5a5' : '#e2e8f0', '600 10px "IBM Plex Sans Thai", sans-serif', 0.88);
+            drawHaloLabel(ctx, 'ดวงจันทร์', pMoon.px, pMoon.py - 13, isNv ? '#fca5a5' : '#e2e8f0', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.88);
           }
         }
       }
@@ -1761,7 +1763,7 @@
           ctx.fillStyle = isNv ? '#f87171' : pl.color;
           ctx.fill();
           if (showObjLabelsIn) {
-            drawHaloLabel(ctx, pl.shortName, pp.px, pp.py - 11, isNv ? '#fca5a5' : pl.color, '600 9.5px "IBM Plex Sans Thai", sans-serif', 0.86 * starVis);
+            drawHaloLabel(ctx, pl.shortName, pp.px, pp.py - 11, isNv ? '#fca5a5' : pl.color, '600 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.86 * starVis);
           }
         });
       }
@@ -1785,7 +1787,7 @@
           ctx.fill();
           ctx.restore();
           const altSign = state.altDeg >= 0 ? '+' : '';
-          drawHaloLabel(ctx, `${shortTgt} • Alt ${altSign}${state.altDeg.toFixed(1)}°`, pTarget.px, pTarget.py - 17, isNv ? '#fecaca' : '#fde047', '700 11px "IBM Plex Sans Thai", sans-serif', 0.96);
+          drawHaloLabel(ctx, `${shortTgt} • Alt ${altSign}${state.altDeg.toFixed(1)}°`, pTarget.px, pTarget.py - 17, isNv ? '#fecaca' : '#fde047', '700 11px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.96);
         } else {
           const cosAz = Math.cos(state.insideAz), sinAz = Math.sin(state.insideAz);
           const cosAlt = Math.cos(state.insideAlt), sinAlt = Math.sin(state.insideAlt);
@@ -1798,7 +1800,7 @@
           const tEdge = Math.min(Math.abs(vx) > 1e-4 ? padX / Math.abs(vx) : 1e6, Math.abs(vy) > 1e-4 ? padY / Math.abs(vy) : 1e6);
           const angDeg = Math.atan2(vy, vx) * RAD2DEG;
           const arrow = (angDeg > -45 && angDeg <= 45) ? '→' : (angDeg > 45 && angDeg <= 135) ? '↓' : (angDeg > -135 && angDeg <= -45) ? '↑' : '←';
-          drawHaloLabel(ctx, `${arrow} ${shortTgt}`, cx + vx * tEdge, cy + vy * tEdge, isNv ? '#fecaca' : '#fde047', '700 10.5px "IBM Plex Sans Thai", sans-serif', 0.90);
+          drawHaloLabel(ctx, `${arrow} ${shortTgt}`, cx + vx * tEdge, cy + vy * tEdge, isNv ? '#fecaca' : '#fde047', '700 10.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.90);
         }
       }
 
@@ -1923,24 +1925,24 @@
           ctx.lineWidth = m.bold ? 1.5 : 1.0;
           ctx.stroke();
         }
-        drawHaloLabel(ctx, m.text, p.px, p.py + 16, isNv ? '#fca5a5' : m.color, m.bold ? '700 12px "IBM Plex Sans Thai", sans-serif' : '600 10px "IBM Plex Sans Thai", sans-serif', 0.94);
+        drawHaloLabel(ctx, m.text, p.px, p.py + 16, isNv ? '#fca5a5' : m.color, m.bold ? '700 12px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif' : '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.94);
       });
       if (showPoleAxis || state.showSphTriangle) {
         const ncpIn = { x: Math.cos(latIn), y: 0, z: Math.sin(latIn) };
         if (ncpIn.z > 0.02) {
           const pn = project3D(ncpIn, cx, cy, R);
-          if (isOnScreen(pn, w, h, 36)) drawHaloLabel(ctx, 'NCP', pn.px, pn.py - 10, '#38bdf8', '700 10.5px "IBM Plex Sans Thai", sans-serif', 0.85);
+          if (isOnScreen(pn, w, h, 36)) drawHaloLabel(ctx, 'NCP', pn.px, pn.py - 10, '#38bdf8', '700 10.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.85);
         } else if (latIn < 0) {
           const scpInLbl = { x: -Math.cos(latIn), y: 0, z: -Math.sin(latIn) };
           if (scpInLbl.z > 0.02) {
             const ps = project3D(scpInLbl, cx, cy, R);
-            if (isOnScreen(ps, w, h, 36)) drawHaloLabel(ctx, 'SCP', ps.px, ps.py - 10, '#38bdf8', '700 10.5px "IBM Plex Sans Thai", sans-serif', 0.85);
+            if (isOnScreen(ps, w, h, 36)) drawHaloLabel(ctx, 'SCP', ps.px, ps.py - 10, '#38bdf8', '700 10.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.85);
           }
         }
       }
       if (showMeridianZenith || state.showSphTriangle) {
         const pz = project3D({ x: 0, y: 0, z: 1 }, cx, cy, R);
-        if (isOnScreen(pz, w, h, 36)) drawHaloLabel(ctx, 'Z', pz.px, pz.py + 14, '#e2e8f0', '700 11px "IBM Plex Sans Thai", sans-serif', 0.85);
+        if (isOnScreen(pz, w, h, 36)) drawHaloLabel(ctx, 'Z', pz.px, pz.py + 14, '#e2e8f0', '700 11px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.85);
       }
 
       ctx.restore();
@@ -2129,10 +2131,10 @@
         const pC = project3D(cPt, cx, cy, R);
         const pN = project3D(nPt, cx, cy, R);
         if ((!isDome || cPt.z >= 0) && isOnScreen(pC, w, h, 40)) {
-          drawHaloLabel(ctx, `ขอบดาวค้างฟ้า (${(decCirc * RAD2DEG >= 0 ? '+' : '') + (decCirc * RAD2DEG).toFixed(1)}°)`, pC.px, pC.py - 8, '#6ee7b7', '600 10px "IBM Plex Sans Thai", sans-serif', 0.9);
+          drawHaloLabel(ctx, `ขอบดาวค้างฟ้า (${(decCirc * RAD2DEG >= 0 ? '+' : '') + (decCirc * RAD2DEG).toFixed(1)}°)`, pC.px, pC.py - 8, '#6ee7b7', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.9);
         }
         if ((!isDome || nPt.z >= 0) && isOnScreen(pN, w, h, 40)) {
-          drawHaloLabel(ctx, `ขอบดาวไม่ขึ้น (${(decNever * RAD2DEG >= 0 ? '+' : '') + (decNever * RAD2DEG).toFixed(1)}°)`, pN.px, pN.py + 8, '#fda4af', '600 10px "IBM Plex Sans Thai", sans-serif', 0.85);
+          drawHaloLabel(ctx, `ขอบดาวไม่ขึ้น (${(decNever * RAD2DEG >= 0 ? '+' : '') + (decNever * RAD2DEG).toFixed(1)}°)`, pN.px, pN.py + 8, '#fda4af', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.85);
         }
       }
     }
@@ -2151,7 +2153,7 @@
         ctx.fillStyle = '#e879f9';
         ctx.fill();
         ctx.globalAlpha = 1.0;
-        drawHaloLabel(ctx, 'GC (ใจกลางดาราจักร)', pGC.px, pGC.py - 11, '#f0abfc', '600 10px "IBM Plex Sans Thai", sans-serif', (isInside || pGC.depth >= -0.05) ? 0.92 : 0.45);
+        drawHaloLabel(ctx, 'GC (ใจกลางดาราจักร)', pGC.px, pGC.py - 11, '#f0abfc', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', (isInside || pGC.depth >= -0.05) ? 0.92 : 0.45);
       }
 
       const pNGP = project3D(galCacheNGP, cx, cy, R);
@@ -2162,7 +2164,7 @@
         ctx.fillStyle = '#c084fc';
         ctx.fill();
         ctx.globalAlpha = 1.0;
-        drawHaloLabel(ctx, 'NGP', pNGP.px, pNGP.py - 11, '#d8b4fe', '700 10.5px "IBM Plex Sans Thai", sans-serif', (isInside || pNGP.depth >= -0.05) ? 0.92 : 0.45);
+        drawHaloLabel(ctx, 'NGP', pNGP.px, pNGP.py - 11, '#d8b4fe', '700 10.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', (isInside || pNGP.depth >= -0.05) ? 0.92 : 0.45);
       }
     }
 
@@ -2256,7 +2258,7 @@
         const pAltMid = project3D(altPts[Math.floor(altPts.length / 2)], cx, cy, R);
         if (isOnScreen(pAltMid, w, h, 36)) {
           const altSign = dispAlt >= 0 ? '+' : '';
-          drawHaloLabel(ctx, `Alt ${altSign}${dispAlt.toFixed(1)}°`, pAltMid.px, pAltMid.py, '#fde68a', '600 10px "IBM Plex Sans Thai", sans-serif', 0.9);
+          drawHaloLabel(ctx, `Alt ${altSign}${dispAlt.toFixed(1)}°`, pAltMid.px, pAltMid.py, '#fde68a', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.9);
         }
       }
 
@@ -2268,7 +2270,7 @@
         const pZdMid = project3D(labelVec, cx, cy, R);
         if (isOnScreen(pZdMid, w, h, 36)) {
           const zPrefix = state.useRefraction ? 'z' : 'z₀';
-          drawHaloLabel(ctx, `${zPrefix} ${zDeg.toFixed(1)}°`, pZdMid.px, pZdMid.py, '#c4b5fd', '600 10px "IBM Plex Sans Thai", sans-serif', 0.92);
+          drawHaloLabel(ctx, `${zPrefix} ${zDeg.toFixed(1)}°`, pZdMid.px, pZdMid.py, '#c4b5fd', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.92);
         }
       }
     }
@@ -2479,7 +2481,7 @@
         p.px,
         p.py + offsetY,
         m.color,
-        m.bold ? '700 12px "IBM Plex Sans Thai", sans-serif' : '600 10.5px "IBM Plex Sans Thai", sans-serif',
+        m.bold ? '700 12px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif' : '600 10.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif',
         isInside ? 0.96 : (p.depth >= -0.05 ? 0.96 : 0.45)
       );
     });
@@ -2572,7 +2574,7 @@
 
           if (state.show3DConstStarNames && st.name && mappedId !== activeBuiltinId && (above || isInside) && (isInside || proj.depth >= 0.0)) {
             if (!activeTargetLower || !activeTargetLower.includes(st.name.toLowerCase())) {
-              drawHaloLabel(ctx, st.name, proj.px, proj.py - (rad + 7), above ? '#e2e8f0' : '#94a3b8', '500 9.5px "IBM Plex Sans Thai", sans-serif', above ? 0.84 : 0.45);
+              drawHaloLabel(ctx, st.name, proj.px, proj.py - (rad + 7), above ? '#e2e8f0' : '#94a3b8', '500 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', above ? 0.84 : 0.45);
             }
           }
         });
@@ -2581,7 +2583,7 @@
           const pCent = project3D(entry.centVec, cx, cy, R);
           if (isOnScreen(pCent, w, h, 48) && (isInside || pCent.depth >= -0.05)) {
             const centAbove = entry.centVec.z >= -0.05;
-            drawHaloLabel(ctx, entry.label, pCent.px, pCent.py, centAbove ? '#93c5fd' : '#94a3b8', '700 10.5px "IBM Plex Sans Thai", sans-serif', centAbove ? 0.92 : 0.50);
+            drawHaloLabel(ctx, entry.label, pCent.px, pCent.py, centAbove ? '#93c5fd' : '#94a3b8', '700 10.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', centAbove ? 0.92 : 0.50);
           }
         }
       });
@@ -2605,7 +2607,7 @@
         ctx.fillStyle = above ? `rgba(224, 242, 254, ${alpha})` : `rgba(148, 163, 184, ${alpha})`;
         ctx.fill();
         if (above && (isInside || ps.depth >= 0.0)) {
-          drawHaloLabel(ctx, st.shortName, ps.px, ps.py - 10, '#bae6fd', '500 10px "IBM Plex Sans Thai", sans-serif', Math.min(0.85, alpha));
+          drawHaloLabel(ctx, st.shortName, ps.px, ps.py - 10, '#bae6fd', '500 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', Math.min(0.85, alpha));
         }
       });
     }
@@ -2631,7 +2633,7 @@
         ctx.stroke();
         ctx.globalAlpha = 1.0;
         if (above && (isInside || pp.depth >= -0.1)) {
-          drawHaloLabel(ctx, `${pl.sym} ${pl.shortName}`, pp.px, pp.py - 12, pl.color, '600 10.5px "IBM Plex Sans Thai", sans-serif', 0.92);
+          drawHaloLabel(ctx, `${pl.sym} ${pl.shortName}`, pp.px, pp.py - 12, pl.color, '600 10.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.92);
         }
       });
     }

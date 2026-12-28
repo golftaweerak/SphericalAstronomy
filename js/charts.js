@@ -235,11 +235,11 @@
         ctx.textBaseline = 'middle';
         if (isCardinal) {
           const cMap = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
-          ctx.font = `700 ${Math.max(11, Math.round(size * 0.022))}px "IBM Plex Sans Thai", sans-serif`;
+          ctx.font = `700 ${Math.max(11, Math.round(size * 0.022))}px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif`;
           ctx.fillStyle = isWhite ? '#09090b' : '#f4f4f5';
           ctx.fillText(cMap[deg], 0, 0);
         } else {
-          ctx.font = `500 ${Math.max(8, Math.round(size * 0.0145))}px "IBM Plex Mono", monospace`;
+          ctx.font = `500 ${Math.max(8, Math.round(size * 0.0145))}px "IBM Plex Mono", "Sarabun", "Kanit", monospace, sans-serif`;
           ctx.fillStyle = isWhite ? '#71717a' : '#64748b';
           ctx.fillText(String(deg), 0, 0);
         }
@@ -265,7 +265,7 @@
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = isWhite ? 'rgba(113, 113, 122, 0.6)' : 'rgba(148, 163, 184, 0.42)';
-        ctx.font = '500 8.5px "IBM Plex Mono", monospace';
+        ctx.font = '500 8.5px "IBM Plex Mono", "Sarabun", "Kanit", monospace, sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'bottom';
         ctx.fillText(`${alt}°`, cx + 4, cy - rRing - 2);
@@ -488,7 +488,7 @@
         ctx.lineWidth = isWhite ? 1.4 : 1.0;
         ctx.stroke();
         if (state.skyShowStarNames) {
-          drawCleanSkyText(`${pl.sym} ${pl.shortName}`, p.px + 5.5, p.py, isWhite ? '#9a3412' : pl.color, '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
+          drawCleanSkyText(`${pl.sym} ${pl.shortName}`, p.px + 5.5, p.py, isWhite ? '#9a3412' : pl.color, '600 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 'left');
         }
       });
 
@@ -503,7 +503,7 @@
         ctx.lineWidth = 1.15;
         ctx.stroke();
         if (state.skyShowStarNames) {
-          drawCleanSkyText(`Moon ${(state.moonIllumFrac * 100).toFixed(0)}%`, pm.px + 8.0, pm.py, isWhite ? '#3f3f46' : '#ddd6fe', '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
+          drawCleanSkyText(`Moon ${(state.moonIllumFrac * 100).toFixed(0)}%`, pm.px + 8.0, pm.py, isWhite ? '#3f3f46' : '#ddd6fe', '600 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 'left');
         }
       }
 
@@ -518,7 +518,7 @@
         ctx.lineWidth = 1.4;
         ctx.stroke();
         if (state.skyShowStarNames) {
-          drawCleanSkyText('Sun', ps.px + 8.0, ps.py, isWhite ? '#b45309' : '#fdba74', '600 9.5px "IBM Plex Sans Thai", sans-serif', 'left');
+          drawCleanSkyText('Sun', ps.px + 8.0, ps.py, isWhite ? '#b45309' : '#fdba74', '600 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 'left');
         }
       }
     }
@@ -534,7 +534,7 @@
           s.px + rDot + 4.0,
           s.py,
           isWhite ? '#0f172a' : 'rgba(241, 245, 249, 0.92)',
-          '600 9.5px "IBM Plex Sans Thai", sans-serif',
+          '600 9.5px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif',
           'left'
         );
       });
@@ -572,7 +572,7 @@
             sumX / count,
             (sumY / count) - 9,
             isWhite ? 'rgba(3, 105, 161, 0.78)' : 'rgba(125, 211, 252, 0.80)',
-            '600 9px "IBM Plex Sans Thai", sans-serif',
+            '600 9px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif',
             'center'
           );
         }
@@ -787,7 +787,7 @@
       ctx.fillStyle = a === 0
         ? (isNv ? '#ef4444' : (isLight ? '#047857' : '#34d399'))
         : (isNv ? '#dc2626' : (isLight ? '#475569' : '#94a3b8'));
-      ctx.font = '600 11px monospace';
+      ctx.font = '600 11px monospace, "Sarabun", "Kanit", sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillText(`${a > 0 ? '+' : ''}${a}°`, padL - 6, y);
@@ -811,7 +811,7 @@
       ctx.lineTo(x, padT + ph);
       ctx.stroke();
       ctx.fillStyle = isNv ? '#dc2626' : (isLight ? '#475569' : '#94a3b8');
-      ctx.font = '600 11px monospace';
+      ctx.font = '600 11px monospace, "Sarabun", "Kanit", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillText(`${pad2(hr === 24 ? 0 : hr)}:00`, x, padT + ph + 6);
@@ -936,7 +936,7 @@
       ctx.fillStyle = dVal === 0
         ? (isNv ? '#ef4444' : (isLight ? '#047857' : '#10b981'))
         : (isNv ? '#dc2626' : (isLight ? '#475569' : '#94a3b8'));
-      ctx.font = '600 11px monospace';
+      ctx.font = '600 11px monospace, "Sarabun", "Kanit", sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
       ctx.fillText(`${dVal >= 0 ? '+' : ''}${dVal}°`, padL - 6, y);
@@ -966,7 +966,7 @@
       ctx.stroke();
 
       ctx.fillStyle = isNv ? '#dc2626' : (isLight ? '#475569' : '#94a3b8');
-      ctx.font = '600 11px monospace';
+      ctx.font = '600 11px monospace, "Sarabun", "Kanit", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       ctx.fillText(`${eVal >= 0 ? '+' : ''}${eVal}m`, x, padT + ph + 5);

@@ -162,11 +162,11 @@ export function renderStaticMath(root = (typeof document !== 'undefined' ? docum
 
 export function getMathTokenFont(kind, basePx = 11, baseWeight = '600', baseFamily = 'Sarabun, sans-serif') {
   if (kind === 'var') {
-    return `italic 600 ${basePx}px "Times New Roman", "Cambria Math", serif`;
+    return `italic 600 ${basePx}px "Times New Roman", "Cambria Math", "Sarabun", "Kanit", serif`;
   }
   if (kind === 'sub') {
     const subPx = Math.max(7.5, Math.round(basePx * 0.72 * 10) / 10);
-    return `600 ${subPx}px "Times New Roman", "Cambria Math", serif`;
+    return `600 ${subPx}px "Times New Roman", "Cambria Math", "Sarabun", "Kanit", serif`;
   }
   return `${baseWeight} ${basePx}px ${baseFamily}`;
 }
@@ -258,12 +258,12 @@ function readBraced(str, startIdx) {
 
 const OFFLINE_GREEK_VARS = {
   theta: 'θ', alpha: 'α', beta: 'β', gamma: 'γ', lambda: 'λ',
-  sigma: 'σ', mu: 'μ', eta: 'η', rho: 'ρ', phi: 'φ', psi: 'ψ', omega: 'ω', delta: 'δ'
+  sigma: 'σ', mu: 'μ', eta: 'η', rho: 'ρ', phi: 'φ', psi: 'ψ', omega: 'ω', delta: 'δ', tau: 'τ'
 };
 const OFFLINE_TRIG_OPS = new Set(['sin', 'cos', 'tan', 'log', 'ln']);
 const OFFLINE_SYM_MAP = {
   Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', pi: 'π', circ: '°', cdot: '·', times: '×',
-  pm: '±', ge: '≥', le: '≤', approx: '≈', implies: '⇒', to: '→', sum: '∑',
+  pm: '±', ge: '≥', le: '≤', approx: '≈', implies: '⇒', to: '→', sum: '∑', prod: '∏',
   int: '∫', max: 'max', min: 'min', infty: '∞', quad: ' ', qquad: '  '
 };
 

@@ -30,7 +30,7 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) {
   --space-6: 24px;
   --space-8: 32px;
   --font: "IBM Plex Sans Thai", "Sarabun", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Sarabun", "Kanit", monospace, sans-serif;
   color-scheme: dark;
 }
 

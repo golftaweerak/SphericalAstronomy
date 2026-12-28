@@ -460,16 +460,17 @@ function initEngine() {
   rootGroup.add(shellMesh);
 
   // Subtle 3D latitude reference rings attached to earthSpinGroup
+  // (Keep static ±23.5° rings cool slate so they never compete with the bright moving ITCZ markerRing!)
   const ringsGroup = new THREE.Group();
-  ringsGroup.add(createLatRing(0, 1.007, 0xf8fafc, 0.42));
-  ringsGroup.add(createLatRing(23.5, 1.007, 0xfbbf24, 0.34));
-  ringsGroup.add(createLatRing(-23.5, 1.007, 0xfbbf24, 0.34));
-  ringsGroup.add(createLatRing(60, 1.007, 0x7dd3fc, 0.34));
-  ringsGroup.add(createLatRing(-60, 1.007, 0x7dd3fc, 0.34));
+  ringsGroup.add(createLatRing(0, 1.007, 0xf8fafc, 0.34));
+  ringsGroup.add(createLatRing(23.5, 1.007, 0x94a3b8, 0.24));
+  ringsGroup.add(createLatRing(-23.5, 1.007, 0x94a3b8, 0.24));
+  ringsGroup.add(createLatRing(60, 1.007, 0x7dd3fc, 0.26));
+  ringsGroup.add(createLatRing(-60, 1.007, 0x7dd3fc, 0.26));
   earthSpinGroup.add(ringsGroup);
 
-  // Dynamic latitude marker ring (probeLat in 1A or ITCZ in 3A)
-  const markerRing = createLatRing(0, 1.012, 0xfde047, 0.92);
+  // Dynamic latitude marker ring (probeLat in 1A or ITCZ in 3A) placed ABOVE cloudMesh (1.016)
+  const markerRing = createLatRing(0, 1.022, 0xfde047, 0.96);
   markerRing.visible = false;
   earthSpinGroup.add(markerRing);
 
@@ -993,10 +994,10 @@ export function renderRealWorldGlobe(ctx, rect, params = {}) {
   eng.ringsGroup.visible = params.showLatRings !== false;
   eng.axisMesh.visible = Boolean(params.showSpinAxis);
 
-  // Highlighted latitude ring (probeLat in 1A, ITCZ in 3A)
+  // Highlighted latitude ring (probeLat in 1A, ITCZ in 3A) above cloudMesh (1.016)
   if (Number.isFinite(params.markerLatDeg)) {
     const mLat = clamp(params.markerLatDeg, -88, 88);
-    const rRing = 1.012;
+    const rRing = 1.022;
     const radY = mLat * DEG2RAD;
     const cR = Math.cos(radY) * rRing;
     const yR = Math.sin(radY) * rRing;

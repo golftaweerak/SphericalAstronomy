@@ -38,17 +38,18 @@ export function parseSimBridgeParams(search = '', schema = {}) {
 
   const rawMode = params.get('mode');
   const rawSub = params.get('sub') ? params.get('sub').toUpperCase() : null;
-  if (rawMode && /^(?:mode[1-4]|charts)$/.test(rawMode)) {
+  const validModes = Array.isArray(schema.validModes) ? new Set(schema.validModes) : null;
+  if (rawMode && (/^(?:mode[1-4]|charts)$/.test(rawMode) || validModes?.has(rawMode))) {
     patch.activeMode = rawMode;
   }
   let activeSub = null;
-  if (rawSub && /^[1-4][AB]$/.test(rawSub)) {
+  if (rawSub && (schema.subMap?.[rawSub] || /^[1-4][AB]$/.test(rawSub))) {
     activeSub = rawSub;
-    const inferredMode = `mode${rawSub[0]}`;
-    if (!patch.activeMode) patch.activeMode = inferredMode;
     const subEntry = schema.subMap?.[rawSub];
+    const inferredMode = subEntry?.mode || (/^[1-4][AB]$/.test(rawSub) ? `mode${rawSub[0]}` : null);
+    if (!patch.activeMode && inferredMode) patch.activeMode = inferredMode;
     if (subEntry?.subKey) patch[subEntry.subKey] = rawSub;
-    else patch[`mode${rawSub[0]}SubView`] = rawSub;
+    else if (/^[1-4][AB]$/.test(rawSub)) patch[`mode${rawSub[0]}SubView`] = rawSub;
   } else if (patch.activeMode && /^mode[1-4]$/.test(patch.activeMode)) {
     activeSub = `${patch.activeMode[4]}A`;
   } else {
@@ -114,6 +115,8 @@ export function parseSimBridgeParams(search = '', schema = {}) {
     } else if (f.type === 'bool') {
       if (raw === '1' || raw === 'true') patch[f.stateKey] = true;
       else if (raw === '0' || raw === 'false') patch[f.stateKey] = false;
+    } else if (f.type === 'string') {
+      patch[f.stateKey] = String(raw).slice(0, f.maxLen ?? 240);
     }
   }
 

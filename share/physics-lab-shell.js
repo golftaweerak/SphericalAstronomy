@@ -12,7 +12,7 @@
  *   - Split 50:50 guard, Display popover + Escape, Guide dialog, Mini-Chart collapse, SW registration
  */
 
-import { getDefaultPhysicsLayers, releasePhysicsWebGL } from './realworld/physics-lab-core.js?v=10';
+import { getDefaultPhysicsLayers, releasePhysicsWebGL, isPhysicsWebGLUnavailable } from './realworld/physics-lab-core.js?v=10';
 import { isWebGLContextLost, onWebGLContextChange } from './realworld/diorama-core.js?v=10';
 import { exportDiagramPng } from './realworld/tikz-diagram-core.js?v=10';
 import { G_DEFAULT, G_STORAGE_KEY, clampNum } from './realworld/physics-solvers.js?v=10';
@@ -26,6 +26,67 @@ import {
   initBridgeMessenger
 } from './sim-bridge.js?v=10';
 import { applyExternalThemeSync } from './aurora-sidebar.js?v=10';
+
+export const WEBGL_FALLBACK_MESSAGE_TH = 'โหมด 2 มิติอัตโนมัติ (อุปกรณ์ไม่รองรับ WebGL)';
+
+/**
+ * Syncs [data-view-mode] buttons and status banner when WebGL2 is unavailable or lost.
+ * Forces viewMode='diagram', highlights Diagram, and disables '3d' & 'compare'.
+ */
+export function syncWebGLFallbackUi({
+  state,
+  fellBack = false,
+  syncViewModeUi,
+  onAutoSwitch,
+  noticeHost = null,
+  doc = typeof document !== 'undefined' ? document : null
+} = {}) {
+  const unavailable = Boolean(fellBack || isPhysicsWebGLUnavailable());
+  if (!unavailable) return false;
+
+  const changedMode = Boolean(state && state.viewMode !== 'diagram');
+  if (state && state.viewMode !== 'diagram') {
+    state.viewMode = 'diagram';
+  }
+
+  if (doc) {
+    doc.querySelectorAll('[data-view-mode]').forEach((btn) => {
+      const mode = btn.getAttribute('data-view-mode');
+      if (mode === '3d' || mode === 'compare') {
+        btn.disabled = true;
+        btn.setAttribute('aria-disabled', 'true');
+        btn.classList.remove('is-active');
+        btn.setAttribute('aria-pressed', 'false');
+      } else if (mode === 'diagram') {
+        btn.disabled = false;
+        btn.removeAttribute('aria-disabled');
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
+      }
+    });
+
+    const host = noticeHost || doc.querySelector('.pl-stage-panel') || doc.body;
+    if (host) {
+      let notice = doc.getElementById('plWebglFallbackNotice');
+      if (!notice) {
+        notice = doc.createElement('div');
+        notice.id = 'plWebglFallbackNotice';
+        notice.className = 'pl-webgl-fallback-notice';
+        notice.setAttribute('role', 'status');
+        notice.setAttribute('aria-live', 'polite');
+        host.appendChild(notice);
+      }
+      notice.textContent = WEBGL_FALLBACK_MESSAGE_TH;
+      notice.hidden = false;
+    }
+  }
+
+  if (changedMode) {
+    syncViewModeUi?.();
+    onAutoSwitch?.();
+  }
+  return true;
+}
 
 /**
  * Shared modular controller adopted by both work-and-energy & momentum-collisions.
@@ -61,6 +122,7 @@ export function attachSharedLabControls({
   const copyQuizBtn = document.getElementById(ids.copyQuizBtn || 'btnCopyQuizLink');
   const embedOpenBtn = ids.embedOpenBtn ? document.getElementById(ids.embedOpenBtn) : null;
   const touchOrbitBtn = ids.touchOrbitBtn ? document.getElementById(ids.touchOrbitBtn) : null;
+  const fullscreenBtn = document.getElementById(ids.fullscreenBtn || 'ggFullscreenBtn');
 
   if (embedOpenBtn) {
     embedOpenBtn.setAttribute('href', stripEmbedParam(window.location.href));
@@ -82,13 +144,20 @@ export function attachSharedLabControls({
   };
   bindMessenger();
 
-  const offCtxChange = onWebGLContextChange(() => {
+  const handleWebGLFallback = (fellBack = false) => syncWebGLFallbackUi({
+    state,
+    fellBack,
+    syncViewModeUi
+  });
+
+  const offCtxChange = onWebGLContextChange((ev) => {
+    if (ev === 'lost') handleWebGLFallback(true);
     drawCurrent?.();
   });
 
   exportPngBtn?.addEventListener('click', () => {
     const sv = getActiveSubView?.(state) || '1A';
-    const prefix = labSlug === 'momentum-collisions' ? 'momentum' : 'work-energy';
+    const prefix = labSlug === 'momentum-collisions' ? 'momentum' : (labSlug === 'work-and-energy' ? 'work-energy' : (labSlug || 'physics'));
     exportDiagramPng(renderDiagram2D, state, `${prefix}-diagram-${sv}.png`, {
       width: 800, height: 450, scale: 2, printWhite: true, hideHeader: true
     });
@@ -181,6 +250,46 @@ export function attachSharedLabControls({
     }
   });
 
+  // Fullscreen toggle (button + keyboard shortcut F; hidden in embed mode)
+  const syncFullscreenUi = () => {
+    if (!fullscreenBtn) return;
+    const active = Boolean(document.fullscreenElement);
+    fullscreenBtn.setAttribute('aria-pressed', String(active));
+    fullscreenBtn.classList.toggle('is-active', active);
+    fullscreenBtn.setAttribute('aria-label', active ? 'ออกจากเต็มจอ' : 'ขยายเต็มจอ');
+    fullscreenBtn.title = active ? 'ออกจากเต็มจอ (F)' : 'ขยายเต็มจอ (F)';
+  };
+  const toggleFullscreen = async () => {
+    if (isEmbed || !document.fullscreenEnabled) return;
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { /* ignore user/browser rejection */ }
+  };
+  const bindOwnFullscreen = Boolean(fullscreenBtn && !fullscreenBtn.dataset.ggFsBound);
+  if (fullscreenBtn) {
+    if (isEmbed || !document.fullscreenEnabled) {
+      fullscreenBtn.hidden = true;
+    } else if (bindOwnFullscreen) {
+      fullscreenBtn.dataset.ggFsBound = '1';
+      fullscreenBtn.addEventListener('click', toggleFullscreen);
+      syncFullscreenUi();
+    }
+  }
+  const onFullscreenChange = () => {
+    syncFullscreenUi();
+    invalidateMetrics?.();
+    drawCurrent?.();
+  };
+  const onFullscreenKey = (e) => {
+    if (isEmbed || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.key.toLowerCase() !== 'f') return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+    toggleFullscreen();
+  };
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  if (bindOwnFullscreen) document.addEventListener('keydown', onFullscreenKey);
+
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
@@ -189,9 +298,12 @@ export function attachSharedLabControls({
     isCoarsePointer,
     isTouchOrbitAllowed: () => touchOrbitActive,
     applyTouchPolicyToCanvas,
+    handleWebGLFallback,
     notifyReady: (sub) => messenger?.notifyReady?.(sub),
     notifyResize: (h) => messenger?.notifyResize?.(h),
     dispose: () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      document.removeEventListener('keydown', onFullscreenKey);
       offCtxChange?.();
       messenger?.dispose?.();
     }
@@ -352,8 +464,15 @@ export function createPhysicsLabShell({
   };
 
   const syncViewModeUi = () => {
+    const webglDown = isPhysicsWebGLUnavailable();
     document.querySelectorAll('[data-view-mode]').forEach((btn) => {
-      const active = btn.getAttribute('data-view-mode') === state.viewMode;
+      const mode = btn.getAttribute('data-view-mode');
+      const isDisabled = webglDown && (mode === '3d' || mode === 'compare');
+      if (isDisabled) {
+        btn.disabled = true;
+        btn.setAttribute('aria-disabled', 'true');
+      }
+      const active = !isDisabled && mode === state.viewMode;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
@@ -413,8 +532,9 @@ export function createPhysicsLabShell({
       webglLost: isWebGLContextLost()
     });
     last3dPaneRect = res?.last3dPaneRect || null;
-    if (res?.fellBackToDiagram && isEmbed) {
-      syncTouchScrollPolicy();
+    if (res?.fellBackToDiagram || isPhysicsWebGLUnavailable()) {
+      syncWebGLFallbackUi({ state, fellBack: Boolean(res?.fellBackToDiagram), syncViewModeUi });
+      if (isEmbed) syncTouchScrollPolicy();
     }
     hooks.renderMiniChart?.(state, { isDark });
   };
@@ -453,6 +573,7 @@ export function createPhysicsLabShell({
   // Wire viewMode / FBD / g toggle
   document.querySelectorAll('[data-view-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
       const next = btn.getAttribute('data-view-mode') || '3d';
       state.viewMode = next;
       if (next === 'compare') {
@@ -702,5 +823,301 @@ export function createPhysicsLabShell({
     syncTouchScrollPolicy,
     messenger,
     getLast3dPaneRect: () => last3dPaneRect
+  };
+}
+
+export function canUnlockMissionSolve({ attempts = 0, hintViewed = false } = {}) {
+  return Number(attempts) >= 1 || Boolean(hintViewed);
+}
+
+/**
+ * Shared Golden UX v30 Parity Helper for Physics Labs:
+ * - Progressive Disclosure (#chkShowAllParams + .pl-advanced-details badges & auto-expand)
+ * - Offline clamped Glossary Tooltip Popover (hover, focus, click-pin, Escape)
+ * - Mobile Portrait Half-Screen Bottom Sheet swipe-down-to-close + Charts Sheet trigger
+ */
+export function initPhysicsGoldenUx({
+  storageKey = 'pl_show_all_params_v1',
+  glossaryTerms = {},
+  sidebarId = 'controlSidebar',
+  popoverId,
+  showAllId = 'chkShowAllParams',
+  chartsSheetBtnId,
+  onBeforeOpenSheet
+} = {}) {
+  const sidebar = document.getElementById(sidebarId);
+  const showAllEl = document.getElementById(showAllId);
+  const popoverEl = popoverId ? document.getElementById(popoverId) : null;
+  const popTitleEl = popoverEl?.querySelector('.pl-term-popover-title') || null;
+  const popBodyEl = popoverEl?.querySelector('.pl-term-popover-body') || null;
+  const popCloseBtn = popoverEl?.querySelector('.pl-term-popover-close') || null;
+  const chartsSheetBtn = chartsSheetBtnId ? document.getElementById(chartsSheetBtnId) : null;
+
+  let showAll = false;
+  try {
+    showAll = localStorage.getItem(storageKey) === '1';
+  } catch { /* ignore */ }
+
+  const applyShowAll = (val) => {
+    showAll = Boolean(val);
+    if (showAllEl) showAllEl.checked = showAll;
+    document.querySelectorAll('.pl-advanced-details').forEach((det) => {
+      if (showAll) det.open = true;
+      else if (det.dataset.autoExpanded !== '1') det.open = false;
+    });
+  };
+  applyShowAll(showAll);
+
+  showAllEl?.addEventListener('change', () => {
+    const next = Boolean(showAllEl.checked);
+    try { localStorage.setItem(storageKey, next ? '1' : '0'); } catch { /* ignore */ }
+    if (!next) {
+      document.querySelectorAll('.pl-advanced-details').forEach((det) => {
+        delete det.dataset.autoExpanded;
+      });
+    }
+    applyShowAll(next);
+  });
+
+  const syncAdvancedBadges = (countsByGroup = {}) => {
+    document.querySelectorAll('.pl-advanced-details[data-adv-group]').forEach((det) => {
+      const key = det.getAttribute('data-adv-group');
+      const count = Number(countsByGroup[key] || 0);
+      const badge = det.querySelector('.pl-adv-badge');
+      if (!badge) return;
+      if (count > 0) {
+        badge.textContent = `• ปรับแล้ว ${count}`;
+        badge.hidden = false;
+      } else {
+        badge.textContent = '';
+        badge.hidden = true;
+      }
+    });
+  };
+
+  const expandAdvancedFor = (groupKey) => {
+    if (!groupKey) return;
+    const det = document.querySelector(`.pl-advanced-details[data-adv-group="${groupKey}"]`);
+    if (det) {
+      det.dataset.autoExpanded = '1';
+      det.open = true;
+    }
+  };
+
+  // Offline Clamped Term Popover (hover + focus + click-pin + Escape capture)
+  let pinnedTerm = null;
+  let activeTrigger = null;
+
+  if (popoverEl && popTitleEl) {
+    if (!popTitleEl.id) popTitleEl.id = `${popoverId}Title`;
+    popoverEl.setAttribute('aria-labelledby', popTitleEl.id);
+  }
+
+  const syncAriaExpanded = (triggerEl) => {
+    document.querySelectorAll('[data-term]').forEach((el) => {
+      el.setAttribute('aria-expanded', String(Boolean(triggerEl && el === triggerEl && popoverEl && !popoverEl.hidden)));
+      if (popoverId) el.setAttribute('aria-controls', popoverId);
+    });
+  };
+
+  const setPinnedStyle = (triggerEl) => {
+    document.querySelectorAll('[data-term].is-pinned').forEach((el) => el.classList.remove('is-pinned'));
+    if (triggerEl && pinnedTerm) triggerEl.classList.add('is-pinned');
+    syncAriaExpanded(triggerEl);
+  };
+
+  const closePopover = ({ restoreFocus = false } = {}) => {
+    const prev = activeTrigger;
+    pinnedTerm = null;
+    activeTrigger = null;
+    setPinnedStyle(null);
+    if (popoverEl) popoverEl.hidden = true;
+    syncAriaExpanded(null);
+    if (restoreFocus && prev?.focus) prev.focus();
+  };
+
+  const positionPopover = (triggerEl) => {
+    if (!popoverEl || !triggerEl) return;
+    const rect = triggerEl.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const popW = Math.min(320, vw - 20);
+    const popH = popoverEl.offsetHeight || 120;
+    let left = rect.left;
+    if (left + popW > vw - 10) left = vw - popW - 10;
+    if (left < 10) left = 10;
+    let top = rect.bottom + 8;
+    if (top + popH > vh - 10) top = Math.max(10, rect.top - popH - 8);
+    popoverEl.style.left = `${Math.round(left)}px`;
+    popoverEl.style.top = `${Math.round(top)}px`;
+  };
+
+  const showPopoverFor = (triggerEl, { pin = false } = {}) => {
+    if (!popoverEl || !triggerEl) return;
+    const key = triggerEl.getAttribute('data-term');
+    const entry = key ? glossaryTerms[key] : null;
+    if (!entry) return;
+    if (popTitleEl) popTitleEl.textContent = entry.title || key;
+    if (popBodyEl) popBodyEl.textContent = entry.body || '';
+    activeTrigger = triggerEl;
+    if (pin) pinnedTerm = key;
+    popoverEl.hidden = false;
+    positionPopover(triggerEl);
+    setPinnedStyle(triggerEl);
+  };
+
+  if (popoverEl) {
+    popCloseBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closePopover();
+    });
+    document.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse' || pinnedTerm) return;
+      const trig = e.target.closest?.('[data-term]');
+      if (trig) showPopoverFor(trig, { pin: false });
+    });
+    document.addEventListener('pointerout', (e) => {
+      if (e.pointerType !== 'mouse' || pinnedTerm) return;
+      const trig = e.target.closest?.('[data-term]');
+      if (trig && !popoverEl.contains(e.relatedTarget)) {
+        popoverEl.hidden = true;
+        activeTrigger = null;
+      }
+    });
+    document.addEventListener('focusin', (e) => {
+      if (pinnedTerm) return;
+      const trig = e.target.closest?.('[data-term]');
+      if (trig) showPopoverFor(trig, { pin: false });
+    });
+    document.addEventListener('focusout', (e) => {
+      if (pinnedTerm) return;
+      const trig = e.target.closest?.('[data-term]');
+      if (trig && !popoverEl.contains(e.relatedTarget)) {
+        popoverEl.hidden = true;
+        activeTrigger = null;
+      }
+    });
+    document.addEventListener('click', (e) => {
+      const trig = e.target.closest?.('[data-term]');
+      if (trig) {
+        e.preventDefault();
+        e.stopPropagation();
+        const key = trig.getAttribute('data-term');
+        if (pinnedTerm === key && activeTrigger === trig && !popoverEl.hidden) {
+          closePopover();
+        } else {
+          showPopoverFor(trig, { pin: true });
+        }
+        return;
+      }
+      if (!popoverEl.hidden && !popoverEl.contains(e.target)) {
+        closePopover();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !popoverEl.hidden) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closePopover({ restoreFocus: true });
+      }
+    }, true);
+
+    sidebar?.querySelector('.gg-aurora-surface')?.addEventListener('scroll', () => {
+      if (!popoverEl.hidden) closePopover();
+    }, { passive: true });
+    sidebar?.querySelector('.gg-sidebar-body')?.addEventListener('scroll', () => {
+      if (!popoverEl.hidden) closePopover();
+    }, { passive: true });
+  }
+
+  // Toggle .is-scroll-end fade cue on overflowing mobile tab bar
+  const navTabs = document.querySelector('nav.main-tabs.gg-main-tabs');
+  if (navTabs) {
+    const syncNavFade = () => {
+      const atEnd = navTabs.scrollWidth <= navTabs.clientWidth + 4
+        || (navTabs.scrollLeft + navTabs.clientWidth) >= (navTabs.scrollWidth - 4);
+      navTabs.classList.toggle('is-scroll-end', atEnd);
+    };
+    navTabs.addEventListener('scroll', syncNavFade, { passive: true });
+    window.addEventListener('resize', syncNavFade, { passive: true });
+    syncNavFade();
+  }
+
+  // Mobile Portrait Bottom Sheet open helper + swipe-down-to-close on header
+  const openBottomSheet = () => {
+    onBeforeOpenSheet?.();
+    if (!sidebar) return;
+    if (!sidebar.classList.contains('is-open')) {
+      const toggleBtn = document.getElementById('ggSidebarToggleBtn');
+      if (toggleBtn) toggleBtn.click();
+      else sidebar.classList.add('is-open');
+    }
+  };
+
+  chartsSheetBtn?.addEventListener('click', () => openBottomSheet());
+
+  const headerEl = sidebar?.querySelector('.gg-sidebar-header');
+  if (sidebar && headerEl) {
+    let dragging = false;
+    let startY = 0;
+    let startTs = 0;
+    let lastDy = 0;
+    const isPortraitSheet = () => window.innerWidth <= 1099 && window.innerHeight >= 541;
+    headerEl.addEventListener('pointerdown', (e) => {
+      if (!isPortraitSheet() || !sidebar.classList.contains('is-open')) return;
+      if (e.target.closest?.('button, a, input, select')) return;
+      dragging = true;
+      startY = e.clientY;
+      startTs = performance.now();
+      lastDy = 0;
+      sidebar.classList.add('is-dragging');
+      headerEl.setPointerCapture?.(e.pointerId);
+    });
+    headerEl.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dy = Math.max(0, e.clientY - startY);
+      lastDy = dy;
+      sidebar.style.setProperty('--pl-sheet-drag-y', `${dy}px`);
+    });
+    const finishSwipe = () => {
+      if (!dragging) return;
+      dragging = false;
+      sidebar.classList.remove('is-dragging');
+      const dt = Math.max(1, performance.now() - startTs);
+      const velocity = lastDy / dt;
+      sidebar.style.removeProperty('--pl-sheet-drag-y');
+      if (lastDy > 64 || (lastDy > 28 && velocity > 0.45)) {
+        const closeBtn = document.getElementById('ggSidebarCloseBtn');
+        if (closeBtn) closeBtn.click();
+        else sidebar.classList.remove('is-open');
+      }
+    };
+    headerEl.addEventListener('pointerup', finishSwipe);
+    headerEl.addEventListener('pointercancel', finishSwipe);
+  }
+
+  // Re-center 3D stage canvas cleanly when portrait mobile Bottom Sheet opens/closes
+  if (sidebar && typeof MutationObserver === 'function') {
+    let lastOpen = sidebar.classList.contains('is-open');
+    const obs = new MutationObserver(() => {
+      const nowOpen = sidebar.classList.contains('is-open');
+      if (nowOpen === lastOpen) return;
+      lastOpen = nowOpen;
+      if (!nowOpen) closePopover();
+      if (window.innerWidth <= 1099 && window.innerHeight >= 541) {
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          window.dispatchEvent(new Event('resize'));
+        }));
+      }
+    });
+    obs.observe(sidebar, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  return {
+    syncAdvancedBadges,
+    expandAdvancedFor,
+    openBottomSheet,
+    closePopover,
+    isShowAllEnabled: () => showAll
   };
 }

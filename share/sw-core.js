@@ -21,7 +21,21 @@
     'realworld/diorama-core.js',
     'realworld/physics-lab-core.js',
     'realworld/tikz-diagram-core.js',
-    'realworld/physics-solvers.js'
+    'realworld/physics-solvers.js',
+    'fonts/kanit-500-thai.woff2',
+    'fonts/kanit-500-latin.woff2',
+    'fonts/kanit-600-thai.woff2',
+    'fonts/kanit-600-latin.woff2',
+    'fonts/kanit-700-thai.woff2',
+    'fonts/kanit-700-latin.woff2',
+    'fonts/sarabun-400-thai.woff2',
+    'fonts/sarabun-400-latin.woff2',
+    'fonts/sarabun-500-thai.woff2',
+    'fonts/sarabun-500-latin.woff2',
+    'fonts/sarabun-600-thai.woff2',
+    'fonts/sarabun-600-latin.woff2',
+    'fonts/sarabun-700-thai.woff2',
+    'fonts/sarabun-700-latin.woff2'
   ];
 
   function isCacheable(res) {
