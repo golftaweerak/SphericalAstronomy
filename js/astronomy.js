@@ -100,29 +100,29 @@
     return dirs[Math.round(mod360(az) / 22.5) % 16];
   }
 
-  // Sæmundsson (1986) / Meeus Eq. 16.4: Geometric altitude -> Apparent refraction (deg), with smooth low-horizon taper
+  // Sæmundsson (1986) / Meeus Eq. 16.4: Geometric altitude -> Apparent refraction (deg), cutoff below -1°
   function computeRefractionDeg(altGeomDeg) {
-    if (altGeomDeg < -2.0 || altGeomDeg >= 89.9) return 0;
-    const hEff = Math.max(altGeomDeg, -0.8);
+    if (altGeomDeg < -1.0 || altGeomDeg >= 89.9) return 0;
+    const hEff = Math.max(altGeomDeg, -0.7);
     const angleDeg = hEff + 10.3 / (hEff + 5.11);
     const rArcmin = 1.02 / Math.tan(angleDeg * DEG2RAD);
     const baseDeg = Math.max(0, rArcmin / 60);
-    if (altGeomDeg < -0.8) {
-      const t = (altGeomDeg - (-2.0)) / (-0.8 - (-2.0));
+    if (altGeomDeg < -0.7) {
+      const t = (altGeomDeg - (-1.0)) / (-0.7 - (-1.0));
       return baseDeg * clamp(t, 0, 1);
     }
     return baseDeg;
   }
 
-  // Bennett (1982) / Meeus Eq. 16.3: Apparent altitude -> Refraction (deg) for Horiz -> Eq inverse
+  // Bennett (1982) / Meeus Eq. 16.3: Apparent altitude -> Refraction (deg) for Horiz -> Eq inverse, cutoff below -1°
   function computeApparentRefractionDeg(altAppDeg) {
-    if (altAppDeg < -1.5 || altAppDeg >= 89.9) return 0;
+    if (altAppDeg < -1.0 || altAppDeg >= 89.9) return 0;
     const hEff = Math.max(altAppDeg, -0.3);
     const angleDeg = hEff + 7.31 / (hEff + 4.4);
     const rArcmin = 1.0 / Math.tan(angleDeg * DEG2RAD);
     const baseDeg = Math.max(0, rArcmin / 60);
     if (altAppDeg < -0.3) {
-      const t = (altAppDeg - (-1.5)) / (-0.3 - (-1.5));
+      const t = (altAppDeg - (-1.0)) / (-0.3 - (-1.0));
       return baseDeg * clamp(t, 0, 1);
     }
     return baseDeg;

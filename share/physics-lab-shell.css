@@ -563,7 +563,10 @@ html[data-color-mode="dark"] .pl-mission-checks li.is-pass {
 .pl-mission-hud[hidden],
 .pl-popover[hidden],
 .pl-quick-wrap[hidden],
-.pl-charts-param-switch[hidden] {
+.pl-charts-param-switch[hidden],
+.pl-charts-param-wrap[hidden],
+body:not(.is-charts-mode) .pl-charts-param-switch,
+body:not(.is-charts-mode) .pl-charts-param-wrap {
   display: none !important;
 }
 

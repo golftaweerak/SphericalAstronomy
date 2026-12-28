@@ -1370,9 +1370,13 @@
             tex: `\\begin{aligned} Y &= -\\cos\\delta\\sin H = ${yAz.toFixed(5)} \\\\ X &= \\sin\\delta\\cos\\varphi - \\cos\\delta\\sin\\varphi\\cos H = ${xAz.toFixed(5)} \\\\ \\mathrm{Az} &= \\operatorname{atan2}(Y, X) \\bmod 360^\\circ = ${state.azDeg.toFixed(3)}^\\circ \\; (\\text{${compassLabel(state.azDeg)}}) \\end{aligned}`
           },
           {
-            t: 'ขั้นที่ 4: แก้การหักเหแสงบรรยากาศ (ΔR) และมวลอากาศ (Airmass X)',
-            m: `ΔR = +${refArcmin.toFixed(2)}' (+${state.refractionDeg.toFixed(4)}°)  →  Alt_ปรากฏ = ${altAppSigned}°  •  Airmass X = ${airmassTxt}`,
-            tex: `\\Delta R = +${refArcmin.toFixed(2)}'\\;(+${state.refractionDeg.toFixed(4)}^\\circ) \\implies \\mathrm{Alt}_{\\text{ปรากฏ}} = ${altAppSigned}^\\circ, \\quad X_{\\text{airmass}} = ${airmassTex}`
+            t: 'ขั้นที่ 4: แก้การหักเหแสงบรรยากาศ (ΔR) และมวลอากาศ (Airmass X, Kasten–Young 1989)',
+            m: state.altGeomDeg < -1.0
+              ? `ต่ำกว่าขอบฟ้า (< −1°): ΔR = 0  →  Alt_ปรากฏ = ${altAppSigned}°  •  Airmass X = ${airmassTxt}`
+              : `ΔR = +${refArcmin.toFixed(2)}' (+${state.refractionDeg.toFixed(4)}°)  →  Alt_ปรากฏ = ${altAppSigned}°  •  Airmass X = ${airmassTxt} (X ≈ sec z เมื่อ z ≲ 70°)`,
+            tex: state.altGeomDeg < -1.0
+              ? `\\mathrm{Alt}_0 < -1^\\circ \\implies \\Delta R = 0, \\quad \\mathrm{Alt}_{\\text{ปรากฏ}} = ${altAppSigned}^\\circ, \\quad X_{\\text{airmass}} = ${airmassTex}`
+              : `\\Delta R = +${refArcmin.toFixed(2)}'\\;(+${state.refractionDeg.toFixed(4)}^\\circ) \\implies \\mathrm{Alt}_{\\text{ปรากฏ}} = ${altAppSigned}^\\circ, \\quad X_{\\text{airmass}} = ${airmassTex}`
           }
         ];
         const nodes = ensureStepBlockNodes();
@@ -4226,6 +4230,18 @@
   if (window.SphericalTooltip && typeof window.SphericalTooltip.initTooltips === 'function') {
     window.SphericalTooltip.initTooltips();
   }
+  // Mirror quick preset buttons placed at the top of #sphereLayersPopover
+  document.querySelectorAll('[data-proxy-preset]').forEach((proxyBtn) => {
+    proxyBtn.addEventListener('click', () => {
+      const targetId = proxyBtn.getAttribute('data-proxy-preset');
+      const targetBtn = targetId ? document.getElementById(targetId) : null;
+      if (targetBtn) targetBtn.click();
+      document.querySelectorAll('[data-proxy-preset]').forEach((b) => {
+        b.classList.toggle('active', b === proxyBtn);
+      });
+    });
+  });
+
   if (MathRender && typeof MathRender.renderStaticMath === 'function') {
     MathRender.renderStaticMath(document);
   }

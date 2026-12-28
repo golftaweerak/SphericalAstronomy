@@ -8,8 +8,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=57">
-  <link rel="stylesheet" href="./styles/main.css?v=57">
+  <link rel="stylesheet" href="./styles/tokens.css?v=58">
+  <link rel="stylesheet" href="./styles/main.css?v=58">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -170,7 +170,7 @@
             <div class="sph-sidebar-tabs" role="tablist" aria-label="หมวดหมู่การตั้งค่า">
               <button type="button" class="sph-sb-tab active" role="tab" id="sphSbTabObs" aria-selected="true" data-sph-sb-tab="obs">พิกัด &amp; เวลา</button>
               <button type="button" class="sph-sb-tab" role="tab" id="sphSbTabObj" aria-selected="false" data-sph-sb-tab="obj">วัตถุท้องฟ้า</button>
-              <button type="button" class="sph-sb-tab" role="tab" id="sphSbTabAdv" aria-selected="false" data-sph-sb-tab="adv">ขั้นสูง</button>
+              <button type="button" class="sph-sb-tab" role="tab" id="sphSbTabAdv" aria-selected="false" data-sph-sb-tab="adv">บรรยากาศ &amp; แกนโลก</button>
             </div>
             <div class="stack sph-sb-stack" data-active-sb-tab="obs">
           <!-- Card 1: Target Object & Coordinate Direction (Equatorial <-> Horizontal) -->
@@ -491,7 +491,7 @@
             <div class="card-header">
               <h2 class="card-title">
                 <span class="dot-indicator" style="background: var(--accent-amber);"></span>
-                ตัวเลือกการคำนวณขั้นสูง
+                ตัวเลือกบรรยากาศ &amp; แกนโลก
               </h2>
             </div>
 
@@ -686,8 +686,15 @@
                     <span class="layers-popover-title">ตั้งค่าการแสดงผลทรงกลม 3 มิติ</span>
                     <button type="button" class="btn btn-icon-sm" popovertarget="sphereLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างตั้งค่าการแสดงผล">✕</button>
                   </div>
-                  <div class="sph-layers-const-row">
-                    <button type="button" class="btn btn-xs" popovertarget="sphereConstPopover">ตั้งค่ากลุ่มดาว 3 มิติ…</button>
+                  <div class="sph-layers-const-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+                    <div class="layers-popover-title" style="font-size:0.74rem;opacity:0.9;">พรีเซ็ตมุมมองด่วน</div>
+                    <div class="sph-preset-list" role="group" aria-label="พรีเซ็ตมุมมองด่วนในเมนูแสดงผล">
+                      <button type="button" class="seg-btn" data-proxy-preset="viewPresetCleanBtn">มุมมองพื้นฐาน</button>
+                      <button type="button" class="seg-btn" data-proxy-preset="viewPresetTriBtn">สามเหลี่ยม P-Z-X</button>
+                      <button type="button" class="seg-btn" data-proxy-preset="viewPresetSolarBtn">ระบบสุริยะ</button>
+                      <button type="button" class="seg-btn" data-proxy-preset="viewPresetAllBtn">ดาวทั้งหมด</button>
+                    </div>
+                    <button type="button" class="btn btn-xs" popovertarget="sphereConstPopover" style="align-self:flex-start;">ตั้งค่ากลุ่มดาว 3 มิติ…</button>
                   </div>
                   <div class="layers-popover-grid">
                     <label class="chk-label">
@@ -1061,9 +1068,9 @@
                       <td class="num" id="valParaDeg">0.00°</td>
                     </tr>
                     <tr >
-                      <td>มวลอากาศสัมพัทธ์ (Relative Airmass)</td>
-                      <td><span class="math-inline" data-latex="X \approx \sec z">X ≈ sec(z)</span></td>
-                      <td class="num" id="valAirmassNote">—</td>
+                      <td>มวลอากาศสัมพัทธ์ (Kasten–Young 1989)</td>
+                      <td><span class="math-inline" data-latex="X = \frac{1}{\cos z + 0.50572(96.08^\circ - z)^{-1.6364}}">X (Kasten–Young)</span></td>
+                      <td class="num" id="valAirmassNote">X ≈ sec z เมื่อ z ≲ 70°</td>
                       <td class="num" id="valAirmass">1.000</td>
                     </tr>
                     <tr id="rowPrecession" >
@@ -1772,16 +1779,16 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=57"></script>
-  <script defer src="./js/catalogs.js?v=57"></script>
-  <script defer src="./js/stars-mag6.js?v=57"></script>
-  <script defer src="./js/astronomy.js?v=57"></script>
-  <script defer src="./js/sphere3d.js?v=57"></script>
-  <script defer src="./js/charts.js?v=57"></script>
-  <script defer src="./js/lessons-quiz.js?v=57"></script>
-  <script defer src="./js/glossary.js?v=57"></script>
+  <script defer src="./js/math-render.js?v=58"></script>
+  <script defer src="./js/catalogs.js?v=58"></script>
+  <script defer src="./js/stars-mag6.js?v=58"></script>
+  <script defer src="./js/astronomy.js?v=58"></script>
+  <script defer src="./js/sphere3d.js?v=58"></script>
+  <script defer src="./js/charts.js?v=58"></script>
+  <script defer src="./js/lessons-quiz.js?v=58"></script>
+  <script defer src="./js/glossary.js?v=58"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=57"></script>
+  <script defer src="./js/app.js?v=58"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
