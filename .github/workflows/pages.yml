@@ -17,10 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  test-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -31,7 +28,7 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run Astronomy Math & Coordinate Tests
+      - name: Run Spherical Astronomy Tests
         run: node --test tests/astronomy.test.mjs
 
       - name: Setup Pages
@@ -42,6 +39,13 @@ jobs:
         with:
           path: "."
 
+  deploy:
+    needs: test-and-build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
