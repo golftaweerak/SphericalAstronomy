@@ -8,8 +8,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=61">
-  <link rel="stylesheet" href="./styles/main.css?v=61">
+  <link rel="stylesheet" href="./styles/tokens.css?v=62">
+  <link rel="stylesheet" href="./styles/main.css?v=62">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -1210,6 +1210,10 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                   แผนที่ดาว 2 มิติ<span class="title-sub-hide-sm"> (Interactive Sky Chart • แบบ Heavens-Above)</span>
                 </h2>
                 <div class="allsky-head-actions">
+                  <div class="seg-switch ph-submode-switch" role="group" aria-label="เลือกโหมดแผนที่ดาว 2 มิติ">
+                    <button type="button" class="seg-btn active" id="skySubModeAllBtn" aria-pressed="true">แผนที่ฟ้าทั้งหมด</button>
+                    <button type="button" class="seg-btn" id="skySubModePolarisBtn" aria-pressed="false">ล่าดาวเหนือ &amp; สเกล 10°</button>
+                  </div>
                   <div class="seg-switch" role="group" aria-label="โหมดสีท้องฟ้าแผนที่ดาว">
                     <button type="button" class="seg-btn active" id="skyModeDarkBtn">พื้นมืด • ดาวสว่าง</button>
                     <button type="button" class="seg-btn" id="skyModeWhiteBtn">พื้นขาว • ดาวดำ</button>
@@ -1298,7 +1302,7 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                 </div>
               </div>
 
-              <div class="allsky-wrap">
+              <div class="allsky-wrap" id="allSkyMainWrap">
                 <div class="stage-shell allsky-stage-shell" id="allSkyStageShell">
 
                   <div class="allsky-stage" id="allSkyStage">
@@ -1325,6 +1329,42 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                       </button>
                     </div>
                   </div>
+                </div>
+              </div>
+
+              <div id="polarisHuntShell" class="polaris-hunt-shell" hidden>
+                <div id="polarisHuntControls" class="polaris-hunt-controls" role="region" aria-label="ตัวควบคุมฝึกหาดาวเหนือและสเกล 10 องศา">
+                  <div class="ph-sliders-row">
+                    <label class="ph-slider-group" for="phLatSlider">
+                      <span class="ph-slider-label">ละติจูดผู้สังเกต (φ)</span>
+                      <input type="range" id="phLatSlider" min="5" max="60" step="0.5" value="15" aria-label="ปรับละติจูดผู้สังเกต">
+                      <output id="phLatOut" for="phLatSlider" class="ph-slider-out">15.0°N</output>
+                    </label>
+                    <label class="ph-slider-group" for="phLstSlider">
+                      <span class="ph-slider-label">เวลาดาราคติท้องถิ่น (LST)</span>
+                      <input type="range" id="phLstSlider" min="0" max="24" step="0.1" value="7.0" aria-label="ปรับเวลาดาราคติท้องถิ่นในหน่วยชั่วโมง">
+                      <output id="phLstOut" for="phLstSlider" class="ph-slider-out">07.0 ชม.</output>
+                    </label>
+                  </div>
+                  <div class="ph-actions-row">
+                    <div class="ph-btn-group" role="group" aria-label="เปิดปิดเส้นช่วยหาดาวเหนือ">
+                      <button type="button" class="btn btn-compact ph-toggle-btn" id="phToggleConstBtn" aria-pressed="false">กลุ่มดาว</button>
+                      <button type="button" class="btn btn-compact ph-toggle-btn" id="phToggleHopBtn" aria-pressed="false">เส้นนำทาง 5×</button>
+                      <button type="button" class="btn btn-compact ph-toggle-btn" id="phToggleAltBtn" aria-pressed="false">เส้น Alt ≈ φ</button>
+                    </div>
+                    <div class="ph-btn-group" role="group" aria-label="เครื่องมือไม้บรรทัดสเกล 10 องศา">
+                      <button type="button" class="btn btn-compact ph-toggle-btn" id="phToggleRulerBtn" aria-pressed="false">ไม้บรรทัด 10°</button>
+                      <button type="button" class="btn btn-compact" id="phStackRulerBtn">+ ต่อช่วง 10°</button>
+                      <button type="button" class="btn btn-compact" id="phResetRulerBtn">รีเซ็ตไม้บรรทัด</button>
+                      <button type="button" class="btn btn-compact" id="phBackAllSkyBtn">← กลับแผนที่ฟ้า</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="polarisHuntStage" class="polaris-hunt-stage">
+                  <canvas id="polarisHuntCanvas" aria-label="แผนที่ท้องฟ้าทิศเหนือสำหรับฝึกหาดาวเหนือและวัดมุมด้วยสเกล 10 องศา"></canvas>
+                </div>
+                <div id="phStatusStrip" class="ph-status-strip" role="status" aria-live="polite">
+                  ใช้กลุ่มดาวหมีใหญ่ (จระเข้) ลากเส้นต่อ 5 เท่า หรือแบ่งครึ่งมุมดาวค้างคาวเพื่อหาดาวเหนือ • ลากไม้บรรทัด 10° เพื่อวัดมุมเงยจากทิศเหนือ (N)
                 </div>
               </div>
 
@@ -1779,19 +1819,21 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=61"></script>
-  <script defer src="./js/catalogs.js?v=61"></script>
-  <script defer src="./js/stars-mag6.js?v=61"></script>
-  <script defer src="./js/astronomy.js?v=61"></script>
-  <script defer src="./js/sphere3d.js?v=61"></script>
-  <script defer src="./js/charts.js?v=61"></script>
-  <script defer src="./js/lessons-quiz.js?v=61"></script>
-  <script defer src="./js/glossary.js?v=61"></script>
+  <script defer src="./js/math-render.js?v=62"></script>
+  <script defer src="./js/catalogs.js?v=62"></script>
+  <script defer src="./js/stars-mag6.js?v=62"></script>
+  <script defer src="./js/astronomy.js?v=62"></script>
+  <script defer src="./js/polaris-hunt.js?v=62"></script>
+  <script defer src="./js/sphere3d.js?v=62"></script>
+  <script defer src="./js/charts.js?v=62"></script>
+  <script defer src="./js/lessons-quiz.js?v=62"></script>
+  <script defer src="./js/glossary.js?v=62"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=61"></script>
+  <script defer src="./js/app.js?v=62"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
+    import { parseSimBridgeParams, initBridgeMessenger } from './share/sim-bridge.js?v=10';
     import {
       registerLabMissions,
       recordMissionComplete,
@@ -1800,6 +1842,18 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
       isMissionAssisted,
       bindSimInteractListeners
     } from './share/sim-gamification.js?v=10';
+
+    const bridgeMessenger = initBridgeMessenger({
+      labSlug: 'spherical-astronomy',
+      onTheme: ({ colorMode }) => {
+        if (colorMode === 'light' || colorMode === 'dark') {
+          document.documentElement.setAttribute('data-color-mode', colorMode);
+          document.documentElement.classList.toggle('dark', colorMode === 'dark');
+        }
+      }
+    });
+    window.GGieSimBridge = { parseSimBridgeParams, initBridgeMessenger, messenger: bridgeMessenger };
+    bridgeMessenger.notifyReady();
 
     window.GGieSimGamification = {
       recordMissionComplete,

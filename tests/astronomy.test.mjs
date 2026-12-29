@@ -490,7 +490,10 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
   const htmlEarly = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v61'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v62'"));
+  assert.ok(sw.includes('./js/polaris-hunt.js'), 'polaris-hunt.js must be precached in sw.js');
+  assert.ok(sw.includes('share/sim-bridge.js'), 'sim-bridge.js must be precached in sw.js');
+  assert.ok(sw.includes('share/realworld/physics-solvers.js'), 'physics-solvers.js must be precached in sw.js');
   assert.ok(sw.includes('glossary.js'));
   assert.ok(htmlEarly.includes('id="latWarpPoleBtn"') && htmlEarly.includes('id="latWarpBkkBtn"') && htmlEarly.includes('id="latWarpEqBtn"'));
   assert.ok(htmlEarly.includes('id="sphMobileClearTargetBtn"') && htmlEarly.includes('id="sphDetailsClearTargetBtn"'));
@@ -509,7 +512,8 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=61'));
+  assert.ok(html.includes('./js/sphere3d.js?v=62'));
+  assert.ok(html.includes('./js/polaris-hunt.js?v=62'));
   assert.ok(html.includes('id="allSkyExportPngBtn"'));
   assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('id="sphToggleHudBtn"'));
@@ -615,4 +619,55 @@ test('Golden UX (v56): Progressive Disclosure, Practice Solve Lock & Glossary Te
   for (const key of ['RA', 'Dec', 'HourAngle', 'LST', 'CelestialEquator', 'Circumpolar']) {
     assert.ok(glossary.GLOSSARY_TERMS[key] && glossary.GLOSSARY_TERMS[key].bodyTh, `Missing glossary term ${key}`);
   }
+});
+
+test('v62: PolarisHunt geometry, 10-deg scale calibration, polarishunt URL params & zero roundRect/emoji', () => {
+  const polarisHunt = require('../js/polaris-hunt.js');
+
+  for (const lstDeg of [105, 90]) {
+    const geom = polarisHunt.computeStarHoppingGeometry({
+      latDeg: 15,
+      lstDeg,
+      astro,
+      starsDb: catalogs.SKY_STARS
+    });
+    assert.ok(
+      geom.merakDubheSepDeg >= 5.0 && geom.merakDubheSepDeg <= 5.8,
+      `merakDubheSepDeg out of range: ${geom.merakDubheSepDeg}`
+    );
+    assert.ok(geom.fiveStepMissDeg < 3.0, `fiveStepMissDeg too large: ${geom.fiveStepMissDeg}`);
+    assert.ok(geom.closestApproachDeg < 2.0, `closestApproachDeg too large: ${geom.closestApproachDeg}`);
+    assert.equal(geom.horizonNorth.azDeg, 0);
+    assert.ok(
+      Math.abs(geom.polarisHoriz.altDeg - 15) < 1.0,
+      `Polaris alt should be within 1 deg of lat 15, got ${geom.polarisHoriz.altDeg}`
+    );
+  }
+
+  for (const latDeg of [10, 15, 25, 35, 50]) {
+    const opts = { width: 900, height: 540, latDeg };
+    const pxPerDeg = polarisHunt.computePxPerDeg(opts.width, opts.height, latDeg);
+    const p0 = polarisHunt.projectNorthernSky(0, 0, opts);
+    const p10 = polarisHunt.projectNorthernSky(0, 10, opts);
+    const expected = polarisHunt.scaleBarLengthPx(10, pxPerDeg);
+    assertNear(Math.abs(p10.y - p0.y), expected, 1e-6, `10-deg scale calibration lat=${latDeg}`);
+  }
+
+  const phParams = astro.parseSkyParams('?mode=polarishunt&lat=15&lst=6&ruler=1&embed=1');
+  assert.equal(phParams.activeTab, 'allsky');
+  assert.equal(phParams.allSkySubMode, 'polarishunt');
+  assert.equal(phParams.latDeg, 15);
+  assert.equal(phParams.polarisLstHours, 6);
+  assertNear(phParams.directLstDeg, 90, 1e-9);
+  assert.equal(phParams.polarisRuler, true);
+  assert.equal(phParams.isEmbed, true);
+
+  const legacyParams = astro.parseSkyParams('?tmode=lst&lst=180');
+  assert.equal(legacyParams.timeMode, 'lst');
+  assert.equal(legacyParams.directLstDeg, 180);
+  assert.equal(legacyParams.allSkySubMode, undefined);
+
+  const phSrc = fs.readFileSync(path.join(ROOT_DIR, 'js/polaris-hunt.js'), 'utf8');
+  assert.equal(phSrc.includes('roundRect'), false, 'polaris-hunt.js must not use ctx.roundRect');
+  assert.equal(/\p{Extended_Pictographic}/u.test(phSrc), false, 'polaris-hunt.js must not contain emojis');
 });

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spherical-astronomy-v61';
+const CACHE_NAME = 'spherical-astronomy-v62';
 const IS_LOCAL_DEV = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
 
 const PRECACHE_URLS = [
@@ -11,6 +11,7 @@ const PRECACHE_URLS = [
   './js/catalogs.js',
   './js/stars-mag6.js',
   './js/astronomy.js',
+  './js/polaris-hunt.js',
   './js/sphere3d.js',
   './js/charts.js',
   './js/lessons-quiz.js',
@@ -23,6 +24,7 @@ const PRECACHE_URLS = [
   './share/aurora-sidebar.js',
   './share/sims-catalog.js',
   './share/sim-gamification.js',
+  './share/sim-bridge.js',
   './share/vendor/three.module.min.js',
   './share/vendor/three.core.min.js',
   './share/vendor/d3-geo.min.js',
@@ -30,7 +32,8 @@ const PRECACHE_URLS = [
   './share/geo/world-110m.topo.json',
   './share/realworld/diorama-core.js',
   './share/realworld/cartography-engine.js',
-  './share/realworld/astro-bodies-3d.js'
+  './share/realworld/astro-bodies-3d.js',
+  './share/realworld/physics-solvers.js'
 ];
 
 function isCodeAsset(pathname) {

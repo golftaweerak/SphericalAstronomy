@@ -109,6 +109,15 @@
 
   const state = {
     activeTab: 'gui', // 'gui' | 'allsky' | 'analysis'
+    allSkySubMode: 'allsky', // 'allsky' | 'polarishunt'
+    polarisHunt: {
+      latDeg: 15,
+      lstHours: 7.0,
+      showConstellations: false,
+      showHopping: false,
+      showAltitude: false,
+      rulerActive: false
+    },
     skyColorMode: 'dark', // 'dark' | 'white'
     skyMagLimit: 6.0,
     skyShowConstLines: true,
@@ -1445,7 +1454,11 @@
     if (state.activeTab === 'gui') {
       drawCelestialSphere();
     } else if (state.activeTab === 'allsky') {
-      drawAllSkyChart();
+      if (state.allSkySubMode === 'polarishunt') {
+        renderPolarisHuntView();
+      } else {
+        drawAllSkyChart();
+      }
       const planetsPopOpen = Boolean(document.getElementById('allSkyPlanetsPopover')?.matches?.(':popover-open'));
       if (planetsPopOpen && (!state.isPlaying || (nowPerfRts - lastPlanetCardRenderTs) > 250)) {
         lastPlanetCardRenderTs = nowPerfRts;
@@ -4241,6 +4254,157 @@
       });
     });
   });
+
+  // Polaris Star-Hopping & 10-deg Scale Sub-mode inside #panelAllSky
+  const phEl = {
+    allSkyMainWrap: document.getElementById('allSkyMainWrap'),
+    polarisHuntShell: document.getElementById('polarisHuntShell'),
+    skySubModeAllBtn: document.getElementById('skySubModeAllBtn'),
+    skySubModePolarisBtn: document.getElementById('skySubModePolarisBtn'),
+    phLatSlider: document.getElementById('phLatSlider'),
+    phLatOut: document.getElementById('phLatOut'),
+    phLstSlider: document.getElementById('phLstSlider'),
+    phLstOut: document.getElementById('phLstOut'),
+    phToggleConstBtn: document.getElementById('phToggleConstBtn'),
+    phToggleHopBtn: document.getElementById('phToggleHopBtn'),
+    phToggleAltBtn: document.getElementById('phToggleAltBtn'),
+    phToggleRulerBtn: document.getElementById('phToggleRulerBtn'),
+    phStackRulerBtn: document.getElementById('phStackRulerBtn'),
+    phResetRulerBtn: document.getElementById('phResetRulerBtn'),
+    phBackAllSkyBtn: document.getElementById('phBackAllSkyBtn'),
+    polarisHuntCanvas: document.getElementById('polarisHuntCanvas'),
+    phStatusStrip: document.getElementById('phStatusStrip')
+  };
+
+  let polarisHuntCtrl = null;
+  function ensurePolarisHuntCtrl() {
+    if (polarisHuntCtrl || !phEl.polarisHuntCanvas || !window.PolarisHunt) return polarisHuntCtrl;
+    polarisHuntCtrl = window.PolarisHunt.createPolarisHuntController({
+      canvas: phEl.polarisHuntCanvas,
+      astro,
+      catalogs,
+      getState: () => state.polarisHunt,
+      onRulerChange: (r) => {
+        state.polarisHunt.rulerActive = Boolean(r.active);
+        if (phEl.phToggleRulerBtn) phEl.phToggleRulerBtn.setAttribute('aria-pressed', String(Boolean(r.active)));
+        if (phEl.phStatusStrip && r.active) {
+          phEl.phStatusStrip.textContent = `ไม้บรรทัดเปิดใช้งาน (${r.stacks}×10° = ${r.stacks * 10}°) • ลากตัวไม้บรรทัดเพื่อย้าย หรือดึงวงกลมปลายไม้เพื่อหมุนวัดมุม`;
+        }
+      }
+    });
+    return polarisHuntCtrl;
+  }
+
+  function syncPolarisHuntUI() {
+    const ph = state.polarisHunt;
+    if (phEl.phLatSlider) phEl.phLatSlider.value = String(ph.latDeg);
+    if (phEl.phLatOut) phEl.phLatOut.textContent = `${Number(ph.latDeg).toFixed(1)}°N`;
+    if (phEl.phLstSlider) phEl.phLstSlider.value = String(ph.lstHours);
+    if (phEl.phLstOut) phEl.phLstOut.textContent = `${Number(ph.lstHours).toFixed(1).padStart(4, '0')} ชม.`;
+    if (phEl.phToggleConstBtn) phEl.phToggleConstBtn.setAttribute('aria-pressed', String(ph.showConstellations));
+    if (phEl.phToggleHopBtn) phEl.phToggleHopBtn.setAttribute('aria-pressed', String(ph.showHopping));
+    if (phEl.phToggleAltBtn) phEl.phToggleAltBtn.setAttribute('aria-pressed', String(ph.showAltitude));
+    if (phEl.phToggleRulerBtn) phEl.phToggleRulerBtn.setAttribute('aria-pressed', String(ph.rulerActive));
+  }
+
+  function renderPolarisHuntView() {
+    if (state.allSkySubMode !== 'polarishunt') return;
+    const ctrl = ensurePolarisHuntCtrl();
+    if (ctrl) ctrl.render();
+  }
+
+  function setAllSkySubMode(subMode) {
+    const mode = subMode === 'polarishunt' ? 'polarishunt' : 'allsky';
+    state.allSkySubMode = mode;
+    const isPh = mode === 'polarishunt';
+    if (phEl.allSkyMainWrap) phEl.allSkyMainWrap.hidden = isPh;
+    if (phEl.polarisHuntShell) phEl.polarisHuntShell.hidden = !isPh;
+    if (phEl.skySubModeAllBtn) {
+      phEl.skySubModeAllBtn.classList.toggle('active', !isPh);
+      phEl.skySubModeAllBtn.setAttribute('aria-pressed', String(!isPh));
+    }
+    if (phEl.skySubModePolarisBtn) {
+      phEl.skySubModePolarisBtn.classList.toggle('active', isPh);
+      phEl.skySubModePolarisBtn.setAttribute('aria-pressed', String(isPh));
+    }
+    if (isPh) {
+      syncPolarisHuntUI();
+      requestAnimationFrame(() => renderPolarisHuntView());
+    } else if (state.activeTab === 'allsky') {
+      requestAnimationFrame(() => drawAllSkyChart());
+    }
+  }
+
+  phEl.skySubModeAllBtn?.addEventListener('click', () => setAllSkySubMode('allsky'));
+  phEl.skySubModePolarisBtn?.addEventListener('click', () => setAllSkySubMode('polarishunt'));
+  phEl.phBackAllSkyBtn?.addEventListener('click', () => setAllSkySubMode('allsky'));
+  phEl.phLatSlider?.addEventListener('input', () => {
+    state.polarisHunt.latDeg = clamp(Number(phEl.phLatSlider.value), 5, 60);
+    syncPolarisHuntUI();
+    renderPolarisHuntView();
+  });
+  phEl.phLstSlider?.addEventListener('input', () => {
+    state.polarisHunt.lstHours = clamp(Number(phEl.phLstSlider.value), 0, 24);
+    syncPolarisHuntUI();
+    renderPolarisHuntView();
+  });
+  phEl.phToggleConstBtn?.addEventListener('click', () => {
+    state.polarisHunt.showConstellations = !state.polarisHunt.showConstellations;
+    syncPolarisHuntUI();
+    renderPolarisHuntView();
+  });
+  phEl.phToggleHopBtn?.addEventListener('click', () => {
+    state.polarisHunt.showHopping = !state.polarisHunt.showHopping;
+    syncPolarisHuntUI();
+    renderPolarisHuntView();
+  });
+  phEl.phToggleAltBtn?.addEventListener('click', () => {
+    state.polarisHunt.showAltitude = !state.polarisHunt.showAltitude;
+    syncPolarisHuntUI();
+    renderPolarisHuntView();
+  });
+  phEl.phToggleRulerBtn?.addEventListener('click', () => {
+    const ctrl = ensurePolarisHuntCtrl();
+    const next = !state.polarisHunt.rulerActive;
+    state.polarisHunt.rulerActive = next;
+    if (ctrl) ctrl.setRulerActive(next);
+    syncPolarisHuntUI();
+  });
+  phEl.phStackRulerBtn?.addEventListener('click', () => {
+    const ctrl = ensurePolarisHuntCtrl();
+    state.polarisHunt.rulerActive = true;
+    if (ctrl) ctrl.stackRuler();
+    syncPolarisHuntUI();
+  });
+  phEl.phResetRulerBtn?.addEventListener('click', () => {
+    const ctrl = ensurePolarisHuntCtrl();
+    if (ctrl) ctrl.resetRuler();
+    syncPolarisHuntUI();
+  });
+
+  // Apply polarishunt deep-link params on startup
+  if (urlInit.isEmbed) {
+    document.documentElement.classList.add('gg-embed-mode');
+  }
+  if (urlInit.allSkySubMode === 'polarishunt') {
+    state.polarisHunt.latDeg = Number.isFinite(urlInit.latDeg) ? clamp(urlInit.latDeg, 5, 60) : 15;
+    state.polarisHunt.lstHours = Number.isFinite(urlInit.polarisLstHours) ? clamp(urlInit.polarisLstHours, 0, 24) : 7.0;
+    if (urlInit.polarisGuides === true) {
+      state.polarisHunt.showConstellations = true;
+      state.polarisHunt.showHopping = true;
+      state.polarisHunt.showAltitude = true;
+    }
+    if (urlInit.polarisRuler === true) {
+      state.polarisHunt.rulerActive = true;
+    }
+    setAllSkySubMode('polarishunt');
+    if (state.polarisHunt.rulerActive) {
+      const ctrl = ensurePolarisHuntCtrl();
+      if (ctrl) ctrl.setRulerActive(true);
+    }
+  } else {
+    syncPolarisHuntUI();
+  }
 
   if (MathRender && typeof MathRender.renderStaticMath === 'function') {
     MathRender.renderStaticMath(document);

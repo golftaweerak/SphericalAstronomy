@@ -538,6 +538,9 @@
     const mode = params.get('mode');
     if (mode === 'eq2horiz' || mode === 'horiz2eq') {
       res.convDir = mode;
+    } else if (mode === 'polarishunt') {
+      res.activeTab = 'allsky';
+      res.allSkySubMode = 'polarishunt';
     }
 
     const star = params.get('star');
@@ -560,6 +563,23 @@
     const tab = params.get('tab');
     if (tab === 'gui' || tab === 'allsky' || tab === 'analysis' || tab === 'lessons' || tab === 'practice' || tab === 'quiz') {
       res.activeTab = tab === 'quiz' ? 'practice' : tab;
+    } else if (tab === 'polarishunt') {
+      res.activeTab = 'allsky';
+      res.allSkySubMode = 'polarishunt';
+    }
+
+    const rulerParam = params.get('ruler');
+    if (rulerParam === '0' || rulerParam === '1') {
+      res.polarisRuler = rulerParam === '1';
+    }
+
+    const guidesParam = params.get('guides');
+    if (guidesParam === '0' || guidesParam === '1') {
+      res.polarisGuides = guidesParam === '1';
+    }
+
+    if (params.get('embed') === '1') {
+      res.isEmbed = true;
     }
 
     const preset = params.get('preset');
@@ -598,8 +618,16 @@
       res.timeMode = tmode;
     }
 
-    const lst = numParam('lst', 0, 360);
-    if (lst !== null) res.directLstDeg = mod360(lst);
+    if (res.allSkySubMode === 'polarishunt') {
+      const lstHr = numParam('lst', 0, 24);
+      if (lstHr !== null) {
+        res.polarisLstHours = lstHr;
+        res.directLstDeg = mod360(lstHr * 15);
+      }
+    } else {
+      const lst = numParam('lst', 0, 360);
+      if (lst !== null) res.directLstDeg = mod360(lst);
+    }
 
     return res;
   }

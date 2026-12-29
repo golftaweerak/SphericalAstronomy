@@ -6350,3 +6350,186 @@ html[data-color-mode="light"]:not(.dark) button#sphSbTabObs.sph-sb-tab.active {
 .mobile-quick-bar #mobilePlayBtn {
   display: none !important;
 }
+
+/* ==========================================================================
+   v62: Polaris Star-Hopping & 10° Scale Sub-mode inside #panelAllSky
+   ========================================================================== */
+.allsky-wrap[hidden],
+.polaris-hunt-shell[hidden] {
+  display: none !important;
+}
+
+.polaris-hunt-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 14px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+body.sph-immersive-tab .polaris-hunt-shell {
+  padding-top: 88px;
+  padding-bottom: 18px;
+  height: calc(100dvh - var(--gg-header-height, 56px));
+  min-height: 520px;
+  overflow-y: auto;
+}
+
+.polaris-hunt-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #e2e8f0;
+}
+
+.ph-sliders-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+}
+
+.ph-slider-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 260px;
+  min-width: 220px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.ph-slider-label {
+  white-space: nowrap;
+  color: #e2e8f0;
+}
+
+.ph-slider-group input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 110px;
+  accent-color: #38bdf8;
+}
+
+.ph-slider-out {
+  min-width: 64px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #7dd3fc;
+}
+
+.ph-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+.ph-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ph-toggle-btn[aria-pressed="true"] {
+  background: rgba(14, 165, 233, 0.24) !important;
+  border-color: #38bdf8 !important;
+  color: #e0f2fe !important;
+  font-weight: 700;
+}
+
+.polaris-hunt-stage {
+  position: relative;
+  flex: 1 1 400px;
+  min-height: 360px;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.30);
+  background: #020617;
+}
+
+#polarisHuntCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+#polarisHuntCanvas:active {
+  cursor: grabbing;
+}
+
+.ph-status-strip {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.76);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+/* Light Mode WCAG AA Contrast (>= 4.5:1) */
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .polaris-hunt-controls,
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .ph-status-strip {
+  background: rgba(248, 250, 252, 0.96);
+  border-color: rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .ph-slider-label {
+  color: #0f172a;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .ph-slider-out {
+  color: #0c4a6e;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .ph-slider-group input[type="range"] {
+  accent-color: #0369a1;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .ph-toggle-btn[aria-pressed="true"] {
+  background: #e0f2fe !important;
+  border-color: #0369a1 !important;
+  color: #0c4a6e !important;
+}
+
+html[data-color-mode="light"]:not([data-theme="night-vision"]) .polaris-hunt-stage {
+  background: #dbeafe;
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+/* Embed Mode */
+html.gg-embed-mode #phBackAllSkyBtn {
+  display: none !important;
+}
+
+html.gg-embed-mode body.sph-immersive-tab .polaris-hunt-shell {
+  padding-top: 10px;
+  height: 100dvh;
+}
+
+@media (max-width: 767px) {
+  body.sph-immersive-tab .polaris-hunt-shell {
+    padding-top: 112px;
+    padding-bottom: 84px;
+  }
+
+  .polaris-hunt-stage {
+    min-height: 300px;
+  }
+
+  .ph-slider-group {
+    min-width: 100%;
+  }
+}
