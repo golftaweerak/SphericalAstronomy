@@ -5,6 +5,17 @@
  */
 
 export const QUIZ_HUB_URL = 'https://golftaweerak.github.io/Physics-and-EarthScience-Quiz/';
+export const SIM_HUB_URL = 'https://golftaweerak.github.io/Physics-and-EarthScience-Quiz/simulations.html';
+
+export function resolveSimHubUrl({
+  isHubContext = false,
+  locationLike = (typeof window !== 'undefined' ? window.location : null)
+} = {}) {
+  if (isHubContext) return '../../index.html';
+  const pathname = locationLike?.pathname || '';
+  if (/\/GGieSimulations(?:\/|$)/i.test(pathname)) return '../../index.html';
+  return SIM_HUB_URL;
+}
 
 export const SIM_CATEGORIES = [
   {

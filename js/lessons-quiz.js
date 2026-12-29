@@ -369,6 +369,9 @@
   let activeCalcQuiz = null;
 
   function generateNewCalcQuiz() {
+    if (activeCalcQuiz?.missionId) {
+      globalThis.GGieSimGamification?.clearMissionAssisted('spherical-astronomy', activeCalcQuiz.missionId);
+    }
     const lvl = el.quizLevelSelect.value;
     el.calcQuizFeedback.classList.add('hidden');
     el.calcQuizInput.value = '';
@@ -386,6 +389,7 @@
         const dirTxt = dec > phi ? 'ทางทิศเหนือของจุดเหนือศีรษะ' : (dec < phi ? 'ทางทิศใต้ของจุดเหนือศีรษะ' : 'ตรงจุดเหนือศีรษะพอดี');
         const decSign = dec >= 0 ? '+' : '';
         activeCalcQuiz = {
+          missionId: 'basic-1',
           prompt: `ผู้สังเกตอยู่ที่ละติจูด φ = +${phi}°N สังเกตดาวฤกษ์ที่มีเดคลิเนชัน δ = ${decSign}${dec}° ขณะที่ดาวดวงนี้กำลังผ่านเส้นเมอริเดียนบน (Upper Transit) จะมีมุมเงยสูงสุด (Alt_max) กี่องศา?`,
           promptTex: `ผู้สังเกตอยู่ที่ละติจูด $\\varphi = +${phi}^\\circ\\mathrm{N}$ สังเกตดาวฤกษ์ที่มีเดคลิเนชัน $\\delta = ${decSign}${dec}^\\circ$ ขณะที่ดาวดวงนี้กำลังผ่านเส้นเมอริเดียนบน (Upper Transit) จะมีมุมเงยสูงสุด ($\\mathrm{Alt}_{\\max}$) กี่องศา?`,
           unit: '°',
@@ -405,6 +409,7 @@
         const raHr = raH + raM / 60;
         const haHr = ((lstHr - raHr) % 24 + 24) % 24;
         activeCalcQuiz = {
+          missionId: 'basic-2',
           prompt: `ณ เวลาหนึ่ง เวลาดาราคติท้องถิ่นของผู้สังเกตมีค่า LST = ${pad2(lstH)}h ${pad2(lstM)}m หากดาวเป้าหมายมีไรต์แอสเซนชัน α = ${pad2(raH)}h ${pad2(raM)}m มุมชั่วโมง (Hour Angle, H) ของดาวดวงนี้มีค่ากี่ชั่วโมงทศนิยม (ตอบในช่วง 0 ถึง 24 ชั่วโมง)?`,
           promptTex: `ณ เวลาหนึ่ง เวลาดาราคติท้องถิ่นของผู้สังเกตมีค่า $\\mathrm{LST} = ${pad2(lstH)}^{\\mathrm{h}}\\,${pad2(lstM)}^{\\mathrm{m}}$ หากดาวเป้าหมายมีไรต์แอสเซนชัน $\\alpha = ${pad2(raH)}^{\\mathrm{h}}\\,${pad2(raM)}^{\\mathrm{m}}$ มุมชั่วโมง ($H$) ของดาวดวงนี้มีค่ากี่ชั่วโมงทศนิยม (ตอบในช่วง $0$ ถึง $24$ ชั่วโมง)?`,
           unit: 'ชม.',
@@ -420,6 +425,7 @@
         const phi = randInt(12, 62);
         const decMinCirc = 90 - phi;
         activeCalcQuiz = {
+          missionId: 'basic-3',
           prompt: `ผู้สังเกตตั้งกล้องดูดาวอยู่ที่ละติจูด φ = +${phi}°N ดาวฤกษ์จะต้องมีค่าเดคลิเนชัน (δ) อย่างน้อยกี่องศาขึ้นไป จึงจะเป็น "ดาวค้างฟ้า (Circumpolar Star)" ที่ไม่ตกพ้นขอบฟ้าเลยตลอด 24 ชั่วโมง (ไม่คิดการหักเหแสง)?`,
           promptTex: `ผู้สังเกตตั้งกล้องดูดาวอยู่ที่ละติจูด $\\varphi = +${phi}^\\circ\\mathrm{N}$ ดาวฤกษ์จะต้องมีค่าเดคลิเนชัน ($\\delta$) อย่างน้อยกี่องศาขึ้นไป จึงจะเป็น "ดาวค้างฟ้า (Circumpolar Star)" ที่ไม่ตกพ้นขอบฟ้าเลยตลอด $24$ ชั่วโมง (ไม่คิดการหักเหแสง)?`,
           unit: '°',
@@ -442,6 +448,7 @@
         const decSign = dec >= 0 ? '+' : '';
         const sinVal = Math.sin(hv.altDeg * DEG2RAD).toFixed(5);
         activeCalcQuiz = {
+          missionId: 'advanced-1',
           prompt: `ผู้สังเกตที่ละติจูด φ = +${phi}°N สังเกตดาวฤกษ์ที่มีเดคลิเนชัน δ = ${decSign}${dec}° ขณะที่ดาวมีมุมชั่วโมง H = ${haH}h 00m (${Hdeg}°) จงคำนวณมุมเงยเรขาคณิต (Alt₀) ของดาวดวงนี้ในหน่วยองศา (ทศนิยม 2 ตำแหน่ง)`,
           promptTex: `ผู้สังเกตที่ละติจูด $\\varphi = +${phi}^\\circ\\mathrm{N}$ สังเกตดาวฤกษ์ที่มีเดคลิเนชัน $\\delta = ${decSign}${dec}^\\circ$ ขณะที่ดาวมีมุมชั่วโมง $H = ${haH}^{\\mathrm{h}}\\,00^{\\mathrm{m}}\\;(${Hdeg}^\\circ)$ จงคำนวณมุมเงยเรขาคณิต ($\\mathrm{Alt}_0$) ของดาวดวงนี้ในหน่วยองศา (ทศนิยม 2 ตำแหน่ง)`,
           unit: '°',
@@ -459,6 +466,7 @@
         const azRise = Math.acos(clamp(cosAzRise, -1, 1)) * RAD2DEG;
         const decSign = dec >= 0 ? '+' : '';
         activeCalcQuiz = {
+          missionId: 'advanced-2',
           prompt: `ณ เมืองแห่งหนึ่งที่ละติจูด φ = +${phi}°N ดาวฤกษ์ดวงหนึ่งมีเดคลิเนชัน δ = ${decSign}${dec}° จงหามุมทิศขณะดาวขึ้นที่ขอบฟ้าเรขาคณิต (Az_rise, Alt₀ = 0°) ในหน่วยองศา (ทศนิยม 2 ตำแหน่ง)`,
           promptTex: `ณ เมืองแห่งหนึ่งที่ละติจูด $\\varphi = +${phi}^\\circ\\mathrm{N}$ ดาวฤกษ์ดวงหนึ่งมีเดคลิเนชัน $\\delta = ${decSign}${dec}^\\circ$ จงหามุมทิศขณะดาวขึ้นที่ขอบฟ้าเรขาคณิต ($\\mathrm{Az}_{\\text{rise}},\\; \\mathrm{Alt}_0 = 0^\\circ$) ในหน่วยองศา (ทศนิยม 2 ตำแหน่ง)`,
           unit: '°',
@@ -489,6 +497,7 @@
         const deltaAlpha = Math.abs(s1.raDeg - s2.raDeg).toFixed(2);
         const cosTheta = Math.cos(sep.sepDeg * DEG2RAD).toFixed(5);
         activeCalcQuiz = {
+          missionId: 'advanced-3',
           prompt: `กำหนดพิกัด J2000 ของดาว ${s1Name} (α₁ = ${s1.raDeg.toFixed(2)}°, δ₁ = ${d1Sign}${s1.decDeg.toFixed(2)}°) และดาว ${s2Name} (α₂ = ${s2.raDeg.toFixed(2)}°, δ₂ = ${d2Sign}${s2.decDeg.toFixed(2)}°) จงหาระยะห่างเชิงมุมบนวงกลมใหญ่ (θ) ระหว่างดาวทั้งสองดวงในหน่วยองศา`,
           promptTex: `กำหนดพิกัด J2000 ของดาว ${s1Name} ($\\alpha_1 = ${s1.raDeg.toFixed(2)}^\\circ,\\; \\delta_1 = ${d1Sign}${s1.decDeg.toFixed(2)}^\\circ$) และดาว ${s2Name} ($\\alpha_2 = ${s2.raDeg.toFixed(2)}^\\circ,\\; \\delta_2 = ${d2Sign}${s2.decDeg.toFixed(2)}^\\circ$) จงหาระยะห่างเชิงมุมบนวงกลมใหญ่ ($\\theta$) ระหว่างดาวทั้งสองดวงในหน่วยองศา`,
           unit: '°',
@@ -530,12 +539,23 @@
     if (diff <= activeCalcQuiz.tol) {
       el.calcQuizFeedback.classList.add('correct');
       el.calcQuizFeedback.textContent = `ถูกต้อง! คำตอบแม่นยำคือ ${activeCalcQuiz.answer.toFixed(2)} ${activeCalcQuiz.unit} (คลาดเคลื่อน ${diff.toFixed(2)} ${activeCalcQuiz.unit})`;
+      if (activeCalcQuiz.missionId) {
+        const gam = globalThis.GGieSimGamification;
+        gam?.recordMissionComplete('spherical-astronomy', activeCalcQuiz.missionId, {
+          solvedBySelf: !gam.isMissionAssisted('spherical-astronomy', activeCalcQuiz.missionId)
+        });
+      }
     } else {
       el.calcQuizFeedback.classList.add('wrong');
       el.calcQuizFeedback.textContent = `ยังไม่ตรง คำตอบที่ถูกต้องคือ ${activeCalcQuiz.answer.toFixed(2)} ${activeCalcQuiz.unit} — กดเปิดดูวิธีแทนค่าสมการด้านล่างหรือกดจำลองบนทรงกลม 3 มิติได้เลย`;
     }
   }
 
+  el.calcQuizSolutionDetails?.addEventListener('toggle', () => {
+    if (el.calcQuizSolutionDetails.open && activeCalcQuiz?.missionId) {
+      globalThis.GGieSimGamification?.markMissionAssisted('spherical-astronomy', activeCalcQuiz.missionId);
+    }
+  });
   el.newCalcQuizBtn.addEventListener('click', generateNewCalcQuiz);
   el.quizLevelSelect.addEventListener('change', generateNewCalcQuiz);
   el.checkCalcQuizBtn.addEventListener('click', checkCalcQuiz);
@@ -605,9 +625,13 @@
   let activeBlindScenario = null;
 
   function generateNewBlindChart() {
-    const pick = BLIND_SCENARIOS[Math.floor(Math.random() * BLIND_SCENARIOS.length)];
+    if (activeBlindScenario?.missionId) {
+      globalThis.GGieSimGamification?.clearMissionAssisted('spherical-astronomy', activeBlindScenario.missionId);
+    }
+    const pickIdx = Math.floor(Math.random() * BLIND_SCENARIOS.length);
+    const pick = BLIND_SCENARIOS[pickIdx];
     const lstRand = Math.floor(Math.random() * 24) * 15;
-    activeBlindScenario = { ...pick, lstDeg: lstRand };
+    activeBlindScenario = { ...pick, missionId: `blind-${pickIdx}`, lstDeg: lstRand };
     state.blindRevealed = false;
     el.blindChartFeedback.classList.add('hidden');
 
@@ -829,6 +853,9 @@
 
   el.revealBlindLabelsBtn.addEventListener('click', () => {
     state.blindRevealed = !state.blindRevealed;
+    if (state.blindRevealed && activeBlindScenario?.missionId) {
+      globalThis.GGieSimGamification?.markMissionAssisted('spherical-astronomy', activeBlindScenario.missionId);
+    }
     drawBlindSkyChart();
   });
 
@@ -852,6 +879,12 @@
     if (ok1 && ok2) {
       el.blindChartFeedback.classList.add('correct');
       el.blindChartFeedback.textContent = `ถูกต้องครบทั้ง 2 ข้อ! เฉลย: ${activeBlindScenario.desc}`;
+      if (activeBlindScenario.missionId) {
+        const gam = globalThis.GGieSimGamification;
+        gam?.recordMissionComplete('spherical-astronomy', activeBlindScenario.missionId, {
+          solvedBySelf: !gam.isMissionAssisted('spherical-astronomy', activeBlindScenario.missionId)
+        });
+      }
     } else {
       el.blindChartFeedback.classList.add('wrong');
       el.blindChartFeedback.textContent = `ข้อที่ 1 ${ok1 ? 'ถูก' : 'ผิด'} • ข้อที่ 2 ${ok2 ? 'ถูก' : 'ผิด'} — เฉลย: ${activeBlindScenario.desc}`;

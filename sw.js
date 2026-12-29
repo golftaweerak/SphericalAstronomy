@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spherical-astronomy-v59';
+const CACHE_NAME = 'spherical-astronomy-v60';
 const IS_LOCAL_DEV = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
 
 const PRECACHE_URLS = [
@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   './share/aurora-shell.css',
   './share/aurora-sidebar.js',
   './share/sims-catalog.js',
+  './share/sim-gamification.js',
   './share/vendor/three.module.min.js',
   './share/vendor/three.core.min.js',
   './share/vendor/d3-geo.min.js',

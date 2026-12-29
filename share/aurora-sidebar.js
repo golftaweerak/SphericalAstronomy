@@ -3,7 +3,7 @@
  * Zero-Build ES Module — Synced with Physics-and-EarthScience-Quiz
  */
 
-import { QUIZ_HUB_URL, SIM_CATEGORIES, SIM_CATALOG, findSimByKey, getCategoryById } from './sims-catalog.js?v=10';
+import { QUIZ_HUB_URL, SIM_HUB_URL, resolveSimHubUrl, SIM_CATEGORIES, SIM_CATALOG, findSimByKey, getCategoryById } from './sims-catalog.js?v=10';
 
 const THEME_KEYS = ['selectedTheme', 'quiz_theme', 'gg_theme'];
 const COLOR_MODE_KEYS = ['theme', 'gg_color_mode', 'color-theme'];
@@ -309,24 +309,30 @@ export function initAuroraSidebar({
     }
   }
 
-  // Prevent standalone brand link from pointing to Hub or showing misleading tooltip
+  // Update standalone brand return link to Quiz simulations hub (skip when embedded)
   const isHubContext = isHubMode();
-  if (!isHubContext) {
-    const brandLink = document.querySelector('.gg-brand-title[href]');
-    if (brandLink) {
-      const rawHref = brandLink.getAttribute('href') || '';
-      if (/GGieSimulations/i.test(rawHref) || rawHref === '../../index.html' || rawHref === '../index.html' || rawHref === '../') {
-        brandLink.setAttribute('href', './');
+  if (!isHubContext && !isEmbed) {
+    const hubReturnUrl = resolveSimHubUrl({ isHubContext: false }) || SIM_HUB_URL;
+    const brandLinks = document.querySelectorAll('.gg-brand-title[href], .gg-brand-link[href]');
+    brandLinks.forEach((brandLink) => {
+      const rawHref = (brandLink.getAttribute('href') || '').trim();
+      if (
+        !rawHref ||
+        rawHref === './' ||
+        rawHref === '../../index.html' ||
+        rawHref === '../index.html' ||
+        rawHref === '../' ||
+        /GGieSimulations/i.test(rawHref)
+      ) {
+        brandLink.setAttribute('href', hubReturnUrl);
       }
-      const rawTitle = brandLink.getAttribute('title') || '';
-      if (/กลับหน้ารวมห้องทดลอง/.test(rawTitle)) {
-        brandLink.removeAttribute('title');
+      if (brandLink.hasAttribute('title')) {
+        brandLink.setAttribute('title', 'กลับหน้ารวมห้องปฏิบัติการ');
       }
-      const rawTip = brandLink.getAttribute('data-tooltip') || '';
-      if (/กลับหน้ารวมห้องทดลอง/.test(rawTip)) {
-        brandLink.removeAttribute('data-tooltip');
+      if (brandLink.hasAttribute('data-tooltip')) {
+        brandLink.setAttribute('data-tooltip', 'กลับหน้ารวมห้องปฏิบัติการ');
       }
-    }
+    });
   }
 
   return { setOpen, toggle, isOpen };
@@ -340,7 +346,14 @@ function isHubMode() {
 }
 
 function renderLabSwitcher(container, currentLab, sidebar) {
+  if (document.documentElement.classList.contains('gg-embed-mode')) {
+    container.innerHTML = '';
+    container.hidden = true;
+    return;
+  }
+
   const isHubContext = isHubMode();
+  const hubReturnUrl = resolveSimHubUrl({ isHubContext });
   const sidebarBody = sidebar?.querySelector('.gg-sidebar-body');
   const activeSim = findSimByKey(currentLab);
   const activeCategoryId = activeSim?.category || 'astronomy';
@@ -405,12 +418,17 @@ function renderLabSwitcher(container, currentLab, sidebar) {
     <nav aria-label="สลับห้องทดลองเสมือน">
       ${treeHtml}
 
+      <a class="gg-quiz-shortcut gg-hub-shortcut" href="${hubReturnUrl}">
+        ${HUB_GRID_ICON_SVG}
+        <span>หน้ารวมห้องปฏิบัติการ</span>
+      </a>
+
       <a class="gg-quiz-shortcut" href="${QUIZ_HUB_URL}" target="_blank" rel="noopener noreferrer">
         <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
           <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
         </svg>
-        <span>คลังข้อสอบฟิสิกส์ &amp; โลก-อวกาศ</span>
+        <span>คลังข้อสอบฟิสิกส์ &amp; วิทย์โลก</span>
         <svg class="gg-svg-icon gg-ext-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
       </a>
     </nav>

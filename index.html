@@ -8,8 +8,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=59">
-  <link rel="stylesheet" href="./styles/main.css?v=59">
+  <link rel="stylesheet" href="./styles/tokens.css?v=60">
+  <link rel="stylesheet" href="./styles/main.css?v=60">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -1779,19 +1779,36 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=59"></script>
-  <script defer src="./js/catalogs.js?v=59"></script>
-  <script defer src="./js/stars-mag6.js?v=59"></script>
-  <script defer src="./js/astronomy.js?v=59"></script>
-  <script defer src="./js/sphere3d.js?v=59"></script>
-  <script defer src="./js/charts.js?v=59"></script>
-  <script defer src="./js/lessons-quiz.js?v=59"></script>
-  <script defer src="./js/glossary.js?v=59"></script>
+  <script defer src="./js/math-render.js?v=60"></script>
+  <script defer src="./js/catalogs.js?v=60"></script>
+  <script defer src="./js/stars-mag6.js?v=60"></script>
+  <script defer src="./js/astronomy.js?v=60"></script>
+  <script defer src="./js/sphere3d.js?v=60"></script>
+  <script defer src="./js/charts.js?v=60"></script>
+  <script defer src="./js/lessons-quiz.js?v=60"></script>
+  <script defer src="./js/glossary.js?v=60"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=59"></script>
+  <script defer src="./js/app.js?v=60"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
+    import {
+      registerLabMissions,
+      recordMissionComplete,
+      markMissionAssisted,
+      clearMissionAssisted,
+      isMissionAssisted,
+      bindSimInteractListeners
+    } from './share/sim-gamification.js?v=10';
+
+    window.GGieSimGamification = {
+      recordMissionComplete,
+      markMissionAssisted,
+      clearMissionAssisted,
+      isMissionAssisted
+    };
+    registerLabMissions('spherical-astronomy', 10);
+    bindSimInteractListeners('spherical-astronomy');
     import { loadWorldGeoData, getGeoData, bakePhysicalEarthTextures } from './share/realworld/cartography-engine.js?v=10';
     import { renderCelestialCenterEarth3D, renderMilkyWaySky3D, disposeAstroBodies3D } from './share/realworld/astro-bodies-3d.js?v=10';
 

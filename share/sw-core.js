@@ -12,6 +12,7 @@
     'math-core.js',
     'tooltip.js',
     'sim-bridge.js',
+    'sim-gamification.js',
     'physics-charts-core.js',
     'physics-lab-shell.css',
     'physics-lab-shell.js',
