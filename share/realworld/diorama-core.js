@@ -85,6 +85,9 @@ function disposeTexCache() {
   }
 }
 
+export const DIORAMA_TONE_MAPPING = THREE.ACESFilmicToneMapping;
+export const DIORAMA_TONE_EXPOSURE = 1.04;
+
 export function getSharedWebGLRenderer() {
   if (typeof document === 'undefined' || typeof window === 'undefined') return null;
   if (sharedRenderer) {
@@ -103,8 +106,8 @@ export function getSharedWebGLRenderer() {
       powerPreference: 'high-performance'
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMapping = DIORAMA_TONE_MAPPING;
+    renderer.toneMappingExposure = DIORAMA_TONE_EXPOSURE;
 
     onLostHandler = (e) => {
       e.preventDefault();
@@ -177,6 +180,9 @@ export function setSharedRendererSize(w, h, dpr = 1) {
     sharedRendererH = th;
     sharedRendererDpr = tdpr;
   }
+  sharedRenderer.outputColorSpace = THREE.SRGBColorSpace;
+  sharedRenderer.toneMapping = DIORAMA_TONE_MAPPING;
+  sharedRenderer.toneMappingExposure = DIORAMA_TONE_EXPOSURE;
   return true;
 }
 

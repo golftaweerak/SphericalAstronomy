@@ -326,7 +326,6 @@ export function setSharedRendererSize(w, h, dpr) {
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, tw, th);
   renderer.setClearColor(0x000000, 0);
-  renderer.toneMapping = THREE.NoToneMapping;
   return renderer;
 }
 
@@ -350,7 +349,6 @@ function initEngine() {
 
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
@@ -1020,8 +1018,12 @@ export function renderRealWorldGlobe(ctx, rect, params = {}) {
 
   const w = Math.max(64, Math.round(rect.w));
   const h = Math.max(64, Math.round(rect.h));
+  const prevToneMapping = eng.renderer.toneMapping;
+  const prevExposure = eng.renderer.toneMappingExposure;
   setSharedRendererSize(w, h, dpr);
+  eng.renderer.toneMapping = THREE.NoToneMapping;
 
+  try {
   // Exact perspective camera matching desired radiusPx centered at (cx, cy) inside rect
   const fovDeg = 34;
   const fovRad = fovDeg * DEG2RAD;
@@ -1139,6 +1141,10 @@ export function renderRealWorldGlobe(ctx, rect, params = {}) {
   // Synchronous on-demand WebGL render (ZERO internal rAF!)
   eng.renderer.render(eng.scene, eng.camera);
   ctx.drawImage(eng.renderer.domElement, rect.x, rect.y, w, h);
+  } finally {
+    eng.renderer.toneMapping = prevToneMapping;
+    eng.renderer.toneMappingExposure = prevExposure;
+  }
 
   // Exact 3D->2D screen-space projector synced with active camera & transform matrix
   const tmpV = new THREE.Vector3();

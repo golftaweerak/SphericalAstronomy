@@ -142,7 +142,7 @@ function wrapDLonDeg(a, b) {
   return d;
 }
 
-function bakeLunarTextures(width = 1024, height = 512) {
+function bakeLunarTextures(width = 512, height = 256) {
   if (cachedLunarTextures) return cachedLunarTextures;
   if (typeof document === 'undefined') return null;
 
@@ -166,21 +166,39 @@ function bakeLunarTextures(width = 1024, height = 512) {
     procCraters.push([lat, lon, rad, rad > 4.2 ? 0.18 : 0.08]);
   }
 
-  // Pass 1: height + albedo
+  // Pass 1: height + albedo (pre-filter Maria & craters per latitude row)
   for (let py = 0; py < height; py += 1) {
     const v = py / (height - 1);
     const lat = 90 - v * 180;
     const latRad = lat * DEG2RAD;
     const cosLat = Math.max(0.08, Math.cos(latRad));
+    const sinLat = Math.sin(latRad);
+
+    const rowMaria = [];
+    for (let m = 0; m < LUNAR_MARIA.length; m += 1) {
+      const mr = LUNAR_MARIA[m];
+      if (Math.abs(lat - mr[0]) <= mr[2] * 1.45) rowMaria.push(mr);
+    }
+    const rowNamed = [];
+    for (let c = 0; c < LUNAR_CRATERS.length; c += 1) {
+      const cr = LUNAR_CRATERS[c];
+      if (Math.abs(lat - cr[0]) <= cr[2] * 1.5) rowNamed.push(cr);
+    }
+    const rowProc = [];
+    for (let i = 0; i < procCraters.length; i += 1) {
+      const pr = procCraters[i];
+      if (Math.abs(lat - pr[0]) <= pr[2] * 1.5) rowProc.push(pr);
+    }
 
     for (let px = 0; px < width; px += 1) {
       const u = px / (width - 1);
       const lon = u * 360 - 180;
+      const lonRad = lon * DEG2RAD;
 
       // Seamless periodic noise on unit sphere coords
-      const nx = Math.cos(latRad) * Math.cos(lon * DEG2RAD);
-      const ny = Math.sin(latRad);
-      const nz = Math.cos(latRad) * Math.sin(lon * DEG2RAD);
+      const nx = cosLat * Math.cos(lonRad);
+      const ny = sinLat;
+      const nz = cosLat * Math.sin(lonRad);
       const nMacro = fbm2D(nx * 2.8 + nz * 1.9 + 5.2, ny * 2.8 + nx * 0.7 + 3.1, 4);
       const nMicro = fbm2D(nx * 14.0 + 1.7, ny * 14.0 + nz * 11.3 + 4.6, 3);
 
@@ -188,32 +206,33 @@ function bakeLunarTextures(width = 1024, height = 512) {
       let darkMask = 0.0;
 
       // Named Maria basins with FBM-perturbed coastlines (smooth basaltic tones, zero dark dot artifacts)
-      for (let m = 0; m < LUNAR_MARIA.length; m += 1) {
-        const [mLat, mLon, rLat, rLon, depth, dark] = LUNAR_MARIA[m];
-        const dLat = (lat - mLat) / rLat;
-        const dLon = wrapDLonDeg(lon, mLon) / rLon;
+      for (let m = 0; m < rowMaria.length; m += 1) {
+        const mr = rowMaria[m];
+        const dLat = (lat - mr[0]) / mr[2];
+        const dLon = wrapDLonDeg(lon, mr[1]) / mr[3];
         const d = Math.hypot(dLat, dLon);
         if (d < 1.45) {
           const edge = d + (nMacro - 0.5) * 0.42 + (nMicro - 0.5) * 0.14;
           const wgt = 1.0 - smoothstep(0.50, 1.18, edge);
           if (wgt > 0.001) {
-            elev -= wgt * depth * 0.85;
-            darkMask = Math.max(darkMask, wgt * dark);
+            elev -= wgt * mr[4] * 0.85;
+            darkMask = Math.max(darkMask, wgt * mr[5]);
           }
         }
       }
 
       // Named craters strictly in HEIGHT/NORMAL bump map (ZERO spiderweb ray spokes, ZERO dark albedo circles!)
-      for (let c = 0; c < LUNAR_CRATERS.length; c += 1) {
-        const [cLat, cLon, cRad, , hasPeak] = LUNAR_CRATERS[c];
-        const dLat = lat - cLat;
-        const dLon = wrapDLonDeg(lon, cLon) * cosLat;
-        const d = Math.hypot(dLat, dLon);
-        const rn = d / cRad;
+      for (let c = 0; c < rowNamed.length; c += 1) {
+        const cr = rowNamed[c];
+        const dLat = lat - cr[0];
+        const dLon = wrapDLonDeg(lon, cr[1]) * cosLat;
+        const cRad = cr[2];
+        if (Math.abs(dLon) > cRad * 1.5) continue;
+        const rn = Math.hypot(dLat, dLon) / cRad;
         if (rn < 1.45) {
           if (rn < 0.78) {
             elev -= (1.0 - (rn / 0.78) ** 2) * 0.24;
-            if (hasPeak && rn < 0.22) elev += (1.0 - rn / 0.22) * 0.12;
+            if (cr[4] && rn < 0.22) elev += (1.0 - rn / 0.22) * 0.12;
           } else if (rn < 1.32) {
             elev += Math.exp(-Math.pow((rn - 0.92) / 0.22, 2)) * 0.20;
           }
@@ -221,14 +240,15 @@ function bakeLunarTextures(width = 1024, height = 512) {
       }
 
       // Multi-scale procedural craters (strictly heightfield relief only)
-      for (let i = 0; i < procCraters.length; i += 1) {
-        const [cLat, cLon, cRad, cRim] = procCraters[i];
-        const dLat = lat - cLat;
-        if (Math.abs(dLat) > cRad * 1.5) continue;
-        const dLon = wrapDLonDeg(lon, cLon) * cosLat;
+      for (let i = 0; i < rowProc.length; i += 1) {
+        const pr = rowProc[i];
+        const cRad = pr[2];
+        const dLon = wrapDLonDeg(lon, pr[1]) * cosLat;
         if (Math.abs(dLon) > cRad * 1.5) continue;
+        const dLat = lat - pr[0];
         const rn = Math.hypot(dLat, dLon) / cRad;
         if (rn < 1.35) {
+          const cRim = pr[3];
           if (rn < 0.80) elev -= (1.0 - (rn / 0.80) ** 2) * (0.09 + cRim * 0.30);
           else elev += Math.exp(-Math.pow((rn - 0.94) / 0.20, 2)) * (0.06 + cRim * 0.22);
         }

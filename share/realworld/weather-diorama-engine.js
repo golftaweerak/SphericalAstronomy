@@ -45,9 +45,9 @@ function createTranslucentSlab(colorHex, opacity = 0.28) {
 }
 
 function createWedgeMesh(colorHex, opacity = 0.34) {
-  // Rebuilt vertices in place from 4 profile points [x, y] extruded along z in [-zHalf, +zHalf]
+  // Rebuilt vertices in place from 4 profile points [x, y] extruded along z in [-zHalf, +zHalf] (closed 6-face prism)
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 3), 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(36 * 3), 3));
   const mat = new THREE.MeshBasicMaterial({
     color: colorHex,
     transparent: true,
@@ -70,9 +70,15 @@ function setQuadWedge(mesh, p0, p1, p2, p3, zHalf = 1.18) {
   // Top/Slope face (p3 -> p2)
   f(12, p3[0], p3[1], zHalf); f(13, p2[0], p2[1], zHalf); f(14, p2[0], p2[1], -zHalf);
   f(15, p3[0], p3[1], zHalf); f(16, p2[0], p2[1], -zHalf); f(17, p3[0], p3[1], -zHalf);
-  // Front/Slope cap (p1 -> p2)
+  // Right/Slope cap (p1 -> p2)
   f(18, p1[0], p1[1], zHalf); f(19, p1[0], p1[1], -zHalf); f(20, p2[0], p2[1], -zHalf);
   f(21, p1[0], p1[1], zHalf); f(22, p2[0], p2[1], -zHalf); f(23, p2[0], p2[1], zHalf);
+  // Left side cap (p0 -> p3)
+  f(24, p0[0], p0[1], zHalf); f(25, p3[0], p3[1], zHalf); f(26, p3[0], p3[1], -zHalf);
+  f(27, p0[0], p0[1], zHalf); f(28, p3[0], p3[1], -zHalf); f(29, p0[0], p0[1], -zHalf);
+  // Bottom face (p0 -> p1)
+  f(30, p0[0], p0[1], zHalf); f(31, p0[0], p0[1], -zHalf); f(32, p1[0], p1[1], -zHalf);
+  f(33, p0[0], p0[1], zHalf); f(34, p1[0], p1[1], -zHalf); f(35, p1[0], p1[1], zHalf);
   mesh.geometry.attributes.position.needsUpdate = true;
   mesh.geometry.computeVertexNormals();
 }
@@ -125,7 +131,7 @@ function initFrontScene() {
   mast.position.set(0.14, 0.17, 0);
   const cup = new THREE.Mesh(
     new THREE.BoxGeometry(0.09, 0.015, 0.015),
-    new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45, metalness: 0.2 })
   );
   cup.position.set(0.14, 0.33, 0);
   station.add(body, roof, mast, cup);
@@ -296,9 +302,9 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
 
     s.cbBank.group.visible = true;
     s.warmBank.group.visible = false;
-    s.cbBank.group.position.set(fx + 0.16, 0.34, 0);
+    s.cbBank.group.position.set(clamp(fx + 0.16, -2.05, 2.05), 0.34, 0);
     s.cbBank.group.scale.set(1.05, 1.05, 1.0);
-    rainCx = fx + 0.12;
+    rainCx = clamp(fx + 0.12, -2.25, 2.25);
     cloudAnchorY = 1.44;
   } else if (fType === 'warm') {
     const slopeRight = Math.min(2.95, fx + 2.55);
@@ -310,16 +316,18 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
     linePos.setXYZ(2, slopeRight, 0.92, zH + 0.02);
     s.frontLineMat.color.setHex(0xf87171);
 
-    const cA = updateFlowRibbon(s.ribA, [[fx + 0.35, 0.04, 0.25], [fx + 1.05, 0.02, 0.25], [fx + 1.65, 0.04, 0.25]], 0x60a5fa, 0.13);
-    const cB = updateFlowRibbon(s.ribB, [[fx - 0.95, 0.14, 0.25], [fx + 0.12, 0.56, 0.25], [Math.min(2.75, fx + 1.95), 1.12, 0.25]], 0xfb923c, 0.14);
+    const cA = updateFlowRibbon(s.ribA, [[fx + 0.35, 0.04, 0.25], [Math.min(2.6, fx + 1.05), 0.02, 0.25], [Math.min(2.85, fx + 1.65), 0.04, 0.25]], 0x60a5fa, 0.13);
+    const cB = updateFlowRibbon(s.ribB, [[Math.max(-2.75, fx - 0.95), 0.14, 0.25], [fx + 0.12, 0.56, 0.25], [Math.min(2.75, fx + 1.95), 1.12, 0.25]], 0xfb923c, 0.14);
     s.ribC.visible = false;
     if (cA) activeCurves.push({ curve: cA, col: 0x93c5fd });
     if (cB) activeCurves.push({ curve: cB, col: 0xfdba74 });
 
     s.cbBank.group.visible = false;
     s.warmBank.group.visible = true;
-    s.warmBank.group.position.set(fx - 0.25, 0.34, 0);
-    rainCx = fx + 0.65;
+    const warmStart = clamp(fx - 0.25, -2.65, 1.35);
+    s.warmBank.group.position.set(warmStart, 0.34, 0);
+    s.warmBank.group.scale.set(clamp((2.75 - warmStart) / 3.1, 0.40, 1.0), 1.0, 1.0);
+    rainCx = clamp(fx + 0.65, -2.25, 2.25);
     rainW = 1.65;
     cloudAnchorY = 1.38;
   } else if (fType === 'stationary') {
@@ -341,33 +349,37 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
 
     s.cbBank.group.visible = true;
     s.warmBank.group.visible = false;
-    s.cbBank.group.position.set(midX, 0.32, 0);
+    s.cbBank.group.position.set(clamp(midX, -2.05, 2.05), 0.32, 0);
     s.cbBank.group.scale.set(1.15, 0.96, 1.0);
-    rainCx = midX;
+    rainCx = clamp(midX, -2.25, 2.25);
     rainW = 1.4;
     cloudAnchorY = 1.32;
   } else {
-    // Occluded: cold overtakes cool, lifting warm pocket aloft
+    // Occluded: cold overtakes cool, lifting warm pocket aloft (closed prisms clamped inside diorama)
+    const occX = clamp(fx, -2.05, 2.05);
+    const tripleX = clamp(occX + 0.16, -2.35, 2.35);
+    const warmLeftX = clamp(tripleX - 1.10, -2.96, tripleX - 0.25);
+    const warmRightX = clamp(tripleX + 1.10, tripleX + 0.25, 2.96);
     s.coldWedge.visible = true; s.coolWedge.visible = true; s.warmWedge.visible = true;
-    setQuadWedge(s.coldWedge, [-2.98, baseY], [fx, baseY], [fx + 0.16, 0.44], [-2.98, topY], zH);
-    setQuadWedge(s.coolWedge, [fx, baseY], [2.98, baseY], [2.98, topY], [fx + 0.16, 0.44], zH);
-    setQuadWedge(s.warmWedge, [fx + 0.16, 0.44], [fx + 1.15, topY], [fx - 0.95, topY], [fx + 0.16, 0.44], zH);
-    linePos.setXYZ(0, fx, baseY + 0.02, zH + 0.02);
-    linePos.setXYZ(1, fx + 0.16, 0.44, zH + 0.02);
-    linePos.setXYZ(2, fx - 0.85, topY, zH + 0.02);
+    setQuadWedge(s.coldWedge, [-2.98, baseY], [occX, baseY], [tripleX, 0.44], [-2.98, topY], zH);
+    setQuadWedge(s.coolWedge, [occX, baseY], [2.98, baseY], [2.98, topY], [tripleX, 0.44], zH);
+    setQuadWedge(s.warmWedge, [tripleX, 0.44], [warmRightX, topY], [warmLeftX, topY], [tripleX, 0.44], zH);
+    linePos.setXYZ(0, occX, baseY + 0.02, zH + 0.02);
+    linePos.setXYZ(1, tripleX, 0.44, zH + 0.02);
+    linePos.setXYZ(2, warmLeftX, topY, zH + 0.02);
     s.frontLineMat.color.setHex(0xc084fc);
 
-    const cA = updateFlowRibbon(s.ribA, [[fx - 1.35, 0.10, 0.25], [fx - 0.55, 0.06, 0.25], [fx - 0.05, 0.14, 0.25]], 0x60a5fa, 0.13);
-    const cB = updateFlowRibbon(s.ribB, [[fx + 0.14, 0.48, 0.24], [fx + 0.10, 0.88, 0.24], [fx + 0.04, 1.30, 0.24]], 0xfb923c, 0.14);
+    const cA = updateFlowRibbon(s.ribA, [[Math.max(-2.82, occX - 1.35), 0.10, 0.25], [Math.max(-2.65, occX - 0.55), 0.06, 0.25], [occX - 0.05, 0.14, 0.25]], 0x60a5fa, 0.13);
+    const cB = updateFlowRibbon(s.ribB, [[tripleX - 0.02, 0.48, 0.24], [tripleX - 0.06, 0.88, 0.24], [clamp(tripleX - 0.12, -2.75, 2.75), 1.30, 0.24]], 0xfb923c, 0.14);
     s.ribC.visible = false;
     if (cA) activeCurves.push({ curve: cA, col: 0x93c5fd });
     if (cB) activeCurves.push({ curve: cB, col: 0xfdba74 });
 
     s.cbBank.group.visible = true;
     s.warmBank.group.visible = false;
-    s.cbBank.group.position.set(fx + 0.08, 0.40, 0);
+    s.cbBank.group.position.set(clamp(occX + 0.08, -2.05, 2.05), 0.40, 0);
     s.cbBank.group.scale.set(1.18, 1.04, 1.0);
-    rainCx = fx + 0.12;
+    rainCx = clamp(occX + 0.12, -2.25, 2.25);
     rainW = 1.4;
     cloudAnchorY = 1.44;
   }
@@ -403,7 +415,7 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
   const nDrops = Math.round(s.rainN * rInt);
   for (let i = 0; i < s.rainN; i += 1) {
     if (i >= nDrops) { rArr.fill(0, i * 6, i * 6 + 6); continue; }
-    const rx = rainCx + (((i * 0.6180339887) % 1) - 0.5) * rainW * 1.02;
+    const rx = clamp(rainCx + (((i * 0.6180339887) % 1) - 0.5) * rainW * 1.02, -2.88, 2.88);
     const rz = (((i * 0.7548776662) % 1) - 0.5) * 0.75;
     const p = ((i / s.rainN) + timeSec * 0.72) % 1;
     const ry = 0.42 - p * 0.68;
@@ -632,9 +644,10 @@ export function renderCycloneDiorama3D(ctx, rect, cy, cameraOpts = {}, timeSec =
   const eyeR = eyeOpen ? 0.28 + intensity * 0.08 : 0.05;
   const wallH = 0.65 + intensity * 0.82;
 
+  const hemiSign = (cy.hemisphere === 'SH' || (Number.isFinite(cy.latDeg) && cy.latDeg < 0)) ? -1 : 1;
   s.vortex.position.set(vx, baseTerrainY + 0.06, 0);
-  // Northern Hemisphere CCW rotation around +Y axis
-  s.spinGroup.rotation.y = timeSec * (0.45 + intensity * 0.55);
+  // +Y right-hand rotation = CCW in Northern Hemisphere, CW in Southern Hemisphere
+  s.spinGroup.rotation.y = hemiSign * timeSec * (0.45 + intensity * 0.55);
 
   // Arrange 64 layered sprites: 24 hollow Eyewall base/mid, 18 sunlit anvil crown, 22 outer spiral rainbands
   for (let i = 0; i < s.sprites.length; i += 1) {
@@ -655,11 +668,11 @@ export function renderCycloneDiorama3D(ctx, rect, cy, cameraOpts = {}, timeSec =
       sp.material.color.setHex(i % 2 === 0 ? 0xfffdf5 : 0xf1f5f9);
       sp.material.opacity = 0.64 + intensity * 0.18;
     } else {
-      // 3 outer spiral rainband arms sweeping outward CCW
+      // 3 outer spiral rainband arms sweeping outward with hemisphere chirality
       const k = i - 42;
       const arm = k % 3;
       const t = Math.floor(k / 3) / 7;
-      const ang = arm * ((Math.PI * 2) / 3) + t * 2.15;
+      const ang = arm * ((Math.PI * 2) / 3) + hemiSign * t * 2.15;
       const rad = eyeR + 0.56 + t * 0.85;
       sp.position.set(Math.cos(ang) * rad, 0.16 + (1 - t) * wallH * 0.42, Math.sin(ang) * rad);
       sp.scale.set(0.52 - t * 0.10, 0.24, 1);
@@ -668,7 +681,7 @@ export function renderCycloneDiorama3D(ctx, rect, cy, cameraOpts = {}, timeSec =
     }
   }
 
-  // 240 CCW spiraling inflow (bottom) & outflow (top) glowing GPU particles
+  // 240 spiraling inflow (lower: CCW in NH, CW in SH) & outflow (upper: CW in NH, CCW in SH) GPU particles
   const pArr = s.pGeo.attributes.position.array;
   const cArr = s.pGeo.attributes.color.array;
   const pCol = new THREE.Color();
@@ -677,7 +690,9 @@ export function renderCycloneDiorama3D(ctx, rect, cy, cameraOpts = {}, timeSec =
     const prog = ((i * 0.6180339887) + timeSec * (0.28 + intensity * 0.22)) % 1;
     const baseA = (i * 2.3999632) % (Math.PI * 2);
     const rad = isUpper ? lerp(eyeR + 0.12, 1.55, prog) : lerp(1.55, eyeR + 0.08, prog);
-    const ang = isUpper ? (baseA - prog * 1.4 - timeSec * 0.5) : (baseA + prog * 2.8 + timeSec * 0.9);
+    const ang = isUpper
+      ? baseA + hemiSign * (prog * 1.4 + timeSec * 0.5)
+      : baseA - hemiSign * (prog * 2.8 + timeSec * 0.9);
     const py = isUpper ? wallH * 0.88 + (1 - prog) * 0.08 : lerp(0.10, wallH * 0.68, Math.pow(prog, 2.2));
     pArr[i * 3] = Math.cos(ang) * rad;
     pArr[i * 3 + 1] = py;
@@ -688,7 +703,7 @@ export function renderCycloneDiorama3D(ctx, rect, cy, cameraOpts = {}, timeSec =
   s.pGeo.attributes.position.needsUpdate = true;
   s.pGeo.attributes.color.needsUpdate = true;
 
-  // Eye sinking dry-air ribbon + latent heat inflow ribbons
+  // Eye sinking dry-air ribbon + latent heat inflow ribbons aligned with hemiSign
   if (eyeOpen) {
     updateFlowRibbon(s.eyeSinkRib, [[0, wallH * 1.02, 0], [0.03, wallH * 0.52, 0.02], [0, 0.16, 0]], 0xfde047, 0.13, 18);
   } else {
@@ -697,10 +712,10 @@ export function renderCycloneDiorama3D(ctx, rect, cy, cameraOpts = {}, timeSec =
   if (!cy.onLand && cy.sstSufficient) {
     s.evapGlow.visible = true;
     s.evapGlow.material.opacity = clamp(0.28 + warmT * 0.28, 0.20, 0.55);
-    updateFlowRibbon(s.heatRibA, [[-eyeR - 0.72, 0.04, 0.44], [-eyeR - 0.30, 0.14, 0.38], [-eyeR - 0.12, wallH * 0.58, 0.18]], 0xf97316, 0.14, 20);
-    updateFlowRibbon(s.heatRibB, [[eyeR + 0.72, 0.04, -0.44], [eyeR + 0.30, 0.14, -0.38], [eyeR + 0.12, wallH * 0.58, -0.18]], 0xf97316, 0.14, 20);
-    updateFlowRibbon(s.heatRibC, [[0.18, 0.04, 0.76], [0.12, 0.16, 0.46], [0.06, wallH * 0.52, eyeR + 0.14]], 0xfbbf24, 0.12, 18);
-    updateFlowRibbon(s.heatRibD, [[-0.18, 0.04, -0.76], [-0.12, 0.16, -0.46], [-0.06, wallH * 0.52, -eyeR - 0.14]], 0xfbbf24, 0.12, 18);
+    updateFlowRibbon(s.heatRibA, [[-eyeR - 0.72, 0.04, 0.44 * hemiSign], [-eyeR - 0.30, 0.14, 0.38 * hemiSign], [-eyeR - 0.12, wallH * 0.58, 0.18 * hemiSign]], 0xf97316, 0.14, 20);
+    updateFlowRibbon(s.heatRibB, [[eyeR + 0.72, 0.04, -0.44 * hemiSign], [eyeR + 0.30, 0.14, -0.38 * hemiSign], [eyeR + 0.12, wallH * 0.58, -0.18 * hemiSign]], 0xf97316, 0.14, 20);
+    updateFlowRibbon(s.heatRibC, [[0.18 * hemiSign, 0.04, 0.76], [0.12 * hemiSign, 0.16, 0.46], [0.06 * hemiSign, wallH * 0.52, eyeR + 0.14]], 0xfbbf24, 0.12, 18);
+    updateFlowRibbon(s.heatRibD, [[-0.18 * hemiSign, 0.04, -0.76], [-0.12 * hemiSign, 0.16, -0.46], [-0.06 * hemiSign, wallH * 0.52, -eyeR - 0.14]], 0xfbbf24, 0.12, 18);
   } else {
     s.evapGlow.visible = false;
     s.heatRibA.visible = false;
@@ -708,7 +723,7 @@ export function renderCycloneDiorama3D(ctx, rect, cy, cameraOpts = {}, timeSec =
     s.heatRibC.visible = false;
     s.heatRibD.visible = false;
   }
-  updateFlowRibbon(s.outflowRib, [[eyeR + 0.16, wallH * 0.88, 0.20], [eyeR + 0.65, wallH * 0.94, 0.46], [eyeR + 1.25, wallH * 0.82, 0.24]], 0x93c5fd, 0.12, 20);
+  updateFlowRibbon(s.outflowRib, [[eyeR + 0.16, wallH * 0.88, -0.05 * hemiSign], [eyeR + 0.68, wallH * 0.94, 0.28 * hemiSign], [eyeR + 1.22, wallH * 0.82, 0.72 * hemiSign]], 0x93c5fd, 0.12, 20);
   updateCloudShadowPatch(s.cloudShadow, {
     cloudPos: [vx, baseTerrainY + wallH * 0.72, 0],
     sunDir: [-3.2, 7.2, 5.2],

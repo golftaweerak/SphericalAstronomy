@@ -13,8 +13,9 @@ import * as THREE from '../vendor/three.module.min.js';
 import {
   DEG2RAD, clamp, lerp, smoothstep, lerpColorHex,
   fbm2D, ridgeFbm2D,
-  getFoliagePuffTexture, getGlowDotTexture, getWaterRippleTexture,
+  getGlowDotTexture, getWaterRippleTexture,
   createFlowRibbon, updateFlowRibbon as coreUpdateFlowRibbon,
+  createInstancedForest,
   projectWorldPt, getSharedWebGLRenderer, setSharedRendererSize
 } from './diorama-core.js?v=10';
 
@@ -487,25 +488,20 @@ function initGulfSlrScene() {
   });
   scene.add(terrain.group);
 
-  // Soft organic mangrove foliage sprites hugging the shoreline (NO lollipop sphere/cylinder props!)
-  const fTex = getFoliagePuffTexture();
-  const mgCols = [0x22c55e, 0x15803d, 0x166534];
+  // PBR InstancedMesh mangrove forest hugging the shoreline (lit by scene lights)
+  const mangroveItems = [];
+  const mgCols = [0xa8dfb4, 0x86cf9e, 0xbee6c0];
   for (let i = 0; i < 34; i += 1) {
-    const mx = lerp(-0.35, 0.90, (i * 0.6180339887) % 1);
-    const mz = lerp(-1.02, 1.02, (i * 0.7548776662) % 1);
-    const my = gulfHeightFn(mx, mz);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: fTex,
-      color: mgCols[i % 3],
-      transparent: true,
-      opacity: 0.92,
-      depthWrite: false
-    }));
-    const sc = 0.30 + (i % 4) * 0.035;
-    sp.position.set(mx, my + sc * 0.34, mz);
-    sp.scale.set(sc * 1.25, sc * 0.88, 1);
-    scene.add(sp);
+    mangroveItems.push({
+      x: lerp(-0.35, 0.90, (i * 0.6180339887) % 1),
+      z: lerp(-1.02, 1.02, (i * 0.7548776662) % 1),
+      scale: 0.34 + (i % 4) * 0.045,
+      scaleYMult: 0.80 + (i % 3) * 0.08,
+      color: mgCols[i % 3]
+    });
   }
+  const mangroveForest = createInstancedForest(mangroveItems, { biome: 'broadleaf', heightFn: gulfHeightFn });
+  scene.add(mangroveForest.group);
 
   // Compact Thai coastal village cluster grounded flush on FBM terrain (zero Cone/Sphere/stick legs)
   const pierMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.90 });
@@ -646,8 +642,9 @@ export function renderGulfSlrDiorama3D(ctx, rect, slr, _sc, cameraOpts = {}, tim
   s.camera.updateProjectionMatrix();
   s.camera.updateMatrixWorld(true);
 
-  const slrFrac = clamp((slr.totalSlrMm ?? 0) / 1200, 0, 1.15);
-  const waterY = lerp(-0.18, 0.34, slrFrac);
+  const SLR_MAX_MM = 2200;
+  const slrFrac = clamp((slr.totalSlrMm ?? 0) / SLR_MAX_MM, 0, 1.08);
+  const waterY = lerp(-0.18, 0.40, slrFrac);
   s.rippleTex.offset.set(timeSec * 0.04, -timeSec * 0.02);
 
   s.waterTop.position.set(0, waterY, 0);
@@ -664,18 +661,35 @@ export function renderGulfSlrDiorama3D(ctx, rect, slr, _sc, cameraOpts = {}, tim
   s.waterVol.scale.set(1, volH, 1);
   s.waterVol.position.set(0, s.bedY + volH * 0.5, 0);
 
-  // Update white shoreline foam contour
+  // Update white shoreline foam contour (linear interpolation + clean submerged guard)
   const fp = s.foamLine.geometry.attributes.position;
+  let anyDry = false;
   for (let i = 0; i < 24; i += 1) {
     const z = lerp(s.zMin + 0.06, s.zMax - 0.06, i / 23);
-    let sx = -2.8;
-    for (let k = 0; k < 36; k += 1) {
-      const tx = lerp(-2.8, 2.8, k / 35);
-      if (gulfHeightFn(tx, z) >= waterY) { sx = tx; break; }
+    let sx = 2.85;
+    let prevX = -2.85;
+    let prevH = gulfHeightFn(prevX, z);
+    if (prevH >= waterY) {
+      sx = prevX;
+      anyDry = true;
+    } else {
+      for (let k = 1; k <= 48; k += 1) {
+        const tx = lerp(-2.85, 2.85, k / 48);
+        const hCur = gulfHeightFn(tx, z);
+        if (hCur >= waterY) {
+          const frac = (waterY - prevH) / Math.max(1e-5, hCur - prevH);
+          sx = lerp(prevX, tx, clamp(frac, 0, 1));
+          anyDry = true;
+          break;
+        }
+        prevX = tx;
+        prevH = hCur;
+      }
     }
     fp.setXYZ(i, sx, waterY + 0.024, z);
   }
   fp.needsUpdate = true;
+  s.foamLine.visible = anyDry;
 
   renderer.render(s.scene, s.camera);
   ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);

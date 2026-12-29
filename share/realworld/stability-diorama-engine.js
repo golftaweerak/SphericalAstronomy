@@ -22,6 +22,22 @@ import {
   createInstancedForest, estimateTerrainSlope
 } from './diorama-core.js?v=10';
 
+// Shared night-dimming helper for unlit SpriteMaterial clouds, fog, smoke & smog
+const _spriteColTmp = new THREE.Color();
+const _spriteNightCol = new THREE.Color(0x334b70);
+const _spriteTwiCol = new THREE.Color(0xfdba74);
+function applySpriteDaylight(mat, baseHex, atmo, nightFloor = 0.34) {
+  _spriteColTmp.setHex(baseHex);
+  _spriteColTmp.multiplyScalar(lerp(nightFloor, 1.0, atmo.dayFactor));
+  if (atmo.dayFactor < 0.7) {
+    _spriteColTmp.lerp(_spriteNightCol, (1 - atmo.dayFactor) * 0.28);
+  }
+  if (atmo.twilight > 0.05) {
+    _spriteColTmp.lerp(_spriteTwiCol, atmo.twilight * 0.24);
+  }
+  mat.color.copy(_spriteColTmp);
+}
+
 // =========================================================================
 // 1. LOCAL WIND 3D DIORAMAS (atmospheric-circulation 2A: coast & valley)
 // =========================================================================
@@ -233,8 +249,17 @@ function initValleyScene() {
   });
   scene.add(terrain.group);
 
-  // Subtle valley river ribbon running along central floor
-  const riverMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78, side: THREE.DoubleSide });
+  // Lit PBR valley river ribbon running along central floor
+  const riverMat = new THREE.MeshStandardMaterial({
+    color: 0x1e88c8,
+    roughness: 0.24,
+    metalness: 0.08,
+    bumpMap: getWaterRippleTexture(1.4, 4.5),
+    bumpScale: 0.015,
+    transparent: true,
+    opacity: 0.84,
+    side: THREE.DoubleSide
+  });
   const riverGeo = new THREE.PlaneGeometry(0.32, 2.66);
   riverGeo.rotateX(-Math.PI * 0.5);
   const river = new THREE.Mesh(riverGeo, riverMat);
@@ -648,7 +673,7 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
   s.cloudBank.group.visible = hasCloud;
   if (hasCloud) {
     const storm = (oro.rainRateMmHr ?? 0) > 10;
-    const baseYCloud = Math.max(lclWorldY + 0.44, peakWorldY * 0.68);
+    const baseYCloud = lclWorldY + 0.12;
     s.cloudBank.group.position.set(0, baseYCloud, 0);
     s.cloudBank.sprites.forEach((sp, i) => {
       const layer = i % 3;
@@ -659,7 +684,7 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
     });
   }
   updateCloudShadowPatch(s.cloudShadow, {
-    cloudPos: [-0.52, Math.max(lclWorldY + 0.56, peakWorldY * 0.8), 0],
+    cloudPos: [-0.52, lclWorldY + 0.34, 0],
     sunDir: atmo.sunDir,
     radiusX: 1.25,
     radiusZ: 0.98,
@@ -672,7 +697,7 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
   const showRain = hasCloud && rainRate > 0.2;
   s.rainMat.opacity = clamp(0.28 + rainRate * 0.022, 0.28, 0.72);
   s.rainTex.offset.y = (timeSec * (0.85 + Math.min(1.2, rainRate * 0.04))) % 1;
-  const cloudBottomY = Math.max(lclWorldY + 0.44, peakWorldY * 0.68);
+  const cloudBottomY = lclWorldY;
   for (let i = 0; i < s.rainCards.length; i += 1) {
     const card = s.rainCards[i];
     card.visible = showRain;
@@ -680,7 +705,7 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
       const cx = card.position.x;
       const cz = card.position.z;
       const gY = oroHeightFn(cx, cz, hScale);
-      const topY = Math.max(gY + 0.30, cloudBottomY + 0.14);
+      const topY = Math.max(gY + 0.18, lclWorldY + 0.12);
       const hSpan = Math.max(0.28, topY - gY);
       card.scale.set(1.05, hSpan, 1);
       card.position.y = gY + hSpan * 0.5;
@@ -787,7 +812,8 @@ export function renderLocalWindDiorama3D(ctx, rect, info, cameraOpts = {}, timeS
 
     const isDay = info.valleyTimeOfDay === 'day' || info.surfaceFlowDir > 0;
     const isNight = info.valleyTimeOfDay === 'night' || info.surfaceFlowDir < 0;
-    const localHour = Number.isFinite(info.localHour) ? info.localHour : (isDay ? 13.5 : (isNight ? 23.0 : 18.0));
+    const fallbackHour = isDay ? 14 : (isNight ? 2 : 18);
+    const localHour = info.localHour ?? info.coastHour ?? info.valleyHour ?? fallbackHour;
     const isDark = opts.isDark !== false;
     const atmo = applyTimeOfDayAtmosphere({ hemi: s.hemi, sun: s.sun, rim: s.rim }, localHour, isDark);
     if (opts.drawSky !== false) drawTimeOfDaySky2D(ctx, rect, localHour, isDark);
@@ -834,11 +860,21 @@ export function renderLocalWindDiorama3D(ctx, rect, info, cameraOpts = {}, timeS
     const cloudOp = clamp(info.ridgeCloudOpacity ?? (isDay ? 0.72 : 0), 0, 1);
     s.leftCloud.group.visible = cloudOp > 0.05;
     s.rightCloud.group.visible = cloudOp > 0.05;
-    for (const sp of [...s.leftCloud.sprites, ...s.rightCloud.sprites]) sp.material.opacity = cloudOp * 0.74;
+    s.leftCloud.sprites.forEach((sp, i) => {
+      sp.material.opacity = cloudOp * 0.74;
+      applySpriteDaylight(sp.material, i % 2 === 0 ? 0xcbd5e1 : 0xf8fafc, atmo, 0.34);
+    });
+    s.rightCloud.sprites.forEach((sp, i) => {
+      sp.material.opacity = cloudOp * 0.74;
+      applySpriteDaylight(sp.material, i % 2 === 0 ? 0xcbd5e1 : 0xf8fafc, atmo, 0.34);
+    });
 
     const fogOp = clamp(info.fogIntensity ?? (isNight ? 0.78 : 0), 0, 1);
     s.fogBank.group.visible = fogOp > 0.05;
-    for (const sp of s.fogBank.sprites) sp.material.opacity = fogOp * 0.44;
+    s.fogBank.sprites.forEach((sp, i) => {
+      sp.material.opacity = fogOp * 0.44;
+      applySpriteDaylight(sp.material, i % 2 === 0 ? 0xe0f2fe : 0xcbd5e1, atmo, 0.36);
+    });
     updateCloudShadowPatch(s.leftShadow, {
       cloudPos: [-2.05, 1.62, 0],
       sunDir: atmo.sunDir,
@@ -891,7 +927,8 @@ export function renderLocalWindDiorama3D(ctx, rect, info, cameraOpts = {}, timeS
 
   const isDay = info.surfaceFlowDir < 0;
   const isNight = info.surfaceFlowDir > 0;
-  const localHour = Number.isFinite(info.localHour) ? info.localHour : (isDay ? 14.0 : (isNight ? 23.0 : 18.0));
+  const fallbackHour = isDay ? 14 : (isNight ? 2 : 18);
+  const localHour = info.localHour ?? info.coastHour ?? info.valleyHour ?? fallbackHour;
   const isDark = opts.isDark !== false;
   const atmo = applyTimeOfDayAtmosphere({ hemi: s.hemi, sun: s.sun, rim: s.rim }, localHour, isDark);
   if (opts.drawSky !== false) drawTimeOfDaySky2D(ctx, rect, localHour, isDark);
@@ -906,7 +943,12 @@ export function renderLocalWindDiorama3D(ctx, rect, info, cameraOpts = {}, timeS
     const sc = 0.18 + t * 0.36;
     sp.scale.set(sc, sc * 0.86, 1);
     sp.material.opacity = (1 - t) * 0.46;
+    applySpriteDaylight(sp.material, 0xcbd5e1, atmo, 0.36);
   }
+  s.cloudBank.sprites.forEach((sp, i) => {
+    const layer = i % 3;
+    applySpriteDaylight(sp.material, layer === 0 ? 0x64748b : (layer === 1 ? 0xcbd5e1 : 0xf8fafc), atmo, 0.34);
+  });
 
   const curves = [];
   if (isDay) {
@@ -1218,25 +1260,49 @@ export function renderStabilityParcelDiorama3D(ctx, rect, stab, cameraOpts = {},
   s.lclLine.position.set(0, lclY, 0.25);
 
   const regime = stab.regime;
+  const forcedAlt = clamp(stab.forcedLiftKm ?? 1.2, 0.2, 5.0);
+  const canFreeConvect = stab.freeConvectionTriggered !== undefined
+    ? Boolean(stab.freeConvectionTriggered)
+    : (regime === 'absolute-unstable' || (regime === 'conditional' && stab.lfcKm !== null && forcedAlt >= stab.lfcKm));
   const isUnstable = regime === 'absolute-unstable' || (regime === 'conditional' && stab.capeJKg > 80);
+  const hasDeepConvection = regime === 'absolute-unstable' || (regime === 'conditional' && canFreeConvect && (stab.capeJKg ?? 0) > 80);
   const isStable = regime === 'absolute-stable';
 
-  // Arrange 48 cloud sprites by stability regime: Stratus sheet vs towering Cb anvil!
+  // Arrange 48 cloud sprites by stability regime: Stratus sheet vs shallow Cu (CIN-capped) vs towering Cb anvil!
   for (let i = 0; i < s.cloudBank.sprites.length; i += 1) {
     const sp = s.cloudBank.sprites[i];
     const u = ((i * 0.6180339887) % 1) - 0.5;
     const v = ((i * 0.7548776662) % 1) - 0.5;
     if (isStable) {
+      sp.visible = true;
       sp.position.set(u * 3.1, lclY + 0.08 + (i % 3) * 0.05, v * 1.1);
       sp.scale.set(0.76, 0.16, 1);
       sp.material.color.setHex(i % 2 === 0 ? 0x94a3b8 : 0xcbd5e1);
       sp.material.opacity = 0.52;
     } else if (regime === 'neutral') {
+      sp.visible = true;
       sp.position.set(u * 1.8, lclY + 0.14 + (i % 3) * 0.12, v * 0.9);
       sp.scale.set(0.58, 0.28, 1);
       sp.material.color.setHex(i % 2 === 0 ? 0xcbd5e1 : 0xe2e8f0);
       sp.material.opacity = 0.58;
+    } else if (regime === 'conditional' && !hasDeepConvection) {
+      // Capped fair-weather Cumulus (blocked by CIN — NO towering Cb anvil!)
+      sp.visible = i < 24;
+      if (sp.visible) {
+        const ang = i * 2.3999632297;
+        const rad = Math.sqrt((i + 0.5) / 24);
+        const hFrac = i < 8 ? 0 : (i - 8) / 15;
+        sp.position.set(
+          Math.cos(ang) * rad * (0.85 - hFrac * 0.28),
+          lclY + 0.10 + hFrac * 0.30,
+          Math.sin(ang) * rad * 0.52
+        );
+        sp.scale.set(0.62 - hFrac * 0.12, 0.32 - hFrac * 0.06, 1);
+        sp.material.color.setHex(i < 8 ? 0x94a3b8 : 0xf1f5f9);
+        sp.material.opacity = i < 8 ? 0.66 : 0.74;
+      }
     } else {
+      sp.visible = true;
       // Towering cumulus / anvil Cb using polar radial packing for a cohesive volumetric core
       const hFrac = i / 47;
       const isAnvil = hFrac > 0.66;
@@ -1257,10 +1323,6 @@ export function renderStabilityParcelDiorama3D(ctx, rect, stab, cameraOpts = {},
   }
 
   // Animated parcel & updraft arrow (respect full 0..5 km forcedLiftKm and LFC gating in conditional instability)
-  const forcedAlt = clamp(stab.forcedLiftKm ?? 1.2, 0.2, 5.0);
-  const canFreeConvect = stab.freeConvectionTriggered !== undefined
-    ? Boolean(stab.freeConvectionTriggered)
-    : (regime === 'absolute-unstable' || (regime === 'conditional' && stab.lfcKm !== null && forcedAlt >= stab.lfcKm));
   const targetAlt = isStable
     ? forcedAlt
     : (regime === 'conditional' && !canFreeConvect
@@ -1294,7 +1356,7 @@ export function renderStabilityParcelDiorama3D(ctx, rect, stab, cameraOpts = {},
     anchors: {
       lcl: project3D(-1.85, lclY, 0.25),
       parcel: project3D(0, pY, 0.55),
-      cloud: project3D(0, isStable ? lclY + 0.34 : 1.72, 0.2)
+      cloud: project3D(0, isStable ? lclY + 0.34 : (hasDeepConvection ? 1.72 : lclY + 0.48), 0.2)
     }
   };
 }
@@ -1335,15 +1397,22 @@ function initInversionScene() {
   // Grounded urban city block cluster in the flat basin floor (architectural volumes, zero sticks/cones)
   const city = new THREE.Group();
   const bSpecs = [
-    [-0.72, -0.10, 0.30, 0.36, 0.26, 0x94a3b8],
-    [-0.36,  0.14, 0.24, 0.56, 0.24, 0xcbd5e1],
-    [ 0.00, -0.06, 0.28, 0.68, 0.26, 0xe2e8f0],
-    [ 0.36,  0.12, 0.26, 0.46, 0.24, 0x94a3b8],
-    [ 0.72, -0.12, 0.28, 0.34, 0.24, 0x64748b],
-    [-0.18, -0.44, 0.34, 0.38, 0.22, 0x64748b],
-    [ 0.24, -0.42, 0.30, 0.42, 0.22, 0xcbd5e1]
+    [-0.72, -0.10, 0.30, 0.16, 0.26, 0x94a3b8],
+    [-0.36,  0.14, 0.24, 0.24, 0.24, 0xcbd5e1],
+    [ 0.00, -0.06, 0.28, 0.28, 0.26, 0xe2e8f0],
+    [ 0.36,  0.12, 0.26, 0.20, 0.24, 0x94a3b8],
+    [ 0.72, -0.12, 0.28, 0.15, 0.24, 0x64748b],
+    [-0.18, -0.44, 0.34, 0.17, 0.22, 0x64748b],
+    [ 0.24, -0.42, 0.30, 0.19, 0.22, 0xcbd5e1]
   ];
-  const winMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.45 });
+  const winMat = new THREE.MeshStandardMaterial({
+    color: 0xfde68a,
+    emissive: 0xfde68a,
+    emissiveIntensity: 0.45,
+    roughness: 0.4,
+    transparent: true,
+    opacity: 0.55
+  });
   for (const [bx, bz, bw, bh, bd, col] of bSpecs) {
     const by = basinHeightFn(bx, bz);
     const mesh = new THREE.Mesh(
@@ -1404,7 +1473,7 @@ function initInversionScene() {
   const ventB = createFlowRibbon(0x34d399, 0.018, 0.80);
   scene.add(ventA, ventB);
 
-  invState3D = { scene, camera, hemi, sun, rim, lidPlane, lidMat, lidBorder, pmGeo, pmMat, pmN, smogBank, ventA, ventB };
+  invState3D = { scene, camera, hemi, sun, rim, winMat, lidPlane, lidMat, lidBorder, pmGeo, pmMat, pmN, smogBank, ventA, ventB };
   return invState3D;
 }
 
@@ -1434,19 +1503,24 @@ export function renderInversionBasinDiorama3D(ctx, rect, inv, cameraOpts = {}, t
   s.camera.updateMatrixWorld(true);
 
   const isTrapped = inv.inversionActive;
-  const lidY = lerp(-0.08, 1.38, clamp((inv.mixingHeightM - 150) / 1450, 0, 1));
+  const lidY = lerp(-0.16, 1.38, clamp((inv.mixingHeightM - 150) / 1450, 0, 1));
   s.lidPlane.position.set(0, lidY, 0);
   s.lidBorder.position.set(0, lidY, 0);
   s.lidPlane.visible = isTrapped || inv.mixingHeightM < 1200;
   s.lidBorder.visible = s.lidPlane.visible;
   s.lidMat.opacity = isTrapped ? 0.28 : 0.10;
   const invHour = Number.isFinite(inv.hourOfDay) ? inv.hourOfDay : 7.0;
-  applyTimeOfDayAtmosphere({ hemi: s.hemi, sun: s.sun, rim: s.rim }, invHour, opts.isDark !== false);
+  const atmo = applyTimeOfDayAtmosphere({ hemi: s.hemi, sun: s.sun, rim: s.rim }, invHour, opts.isDark !== false);
   if (opts.drawSky !== false) drawTimeOfDaySky2D(ctx, rect, invHour, opts.isDark !== false);
+  if (s.winMat) {
+    s.winMat.emissiveIntensity = lerp(0.85, 0.06, atmo.dayFactor);
+    s.winMat.opacity = lerp(0.74, 0.20, atmo.dayFactor);
+  }
 
   const hazeFrac = clamp(inv.pm25UgM3 / 150, 0.10, 1.0);
   const pmColor = inv.pm25UgM3 > 75 ? 0xef4444 : (inv.pm25UgM3 > 37.5 ? 0xf97316 : 0x34d399);
-  s.pmMat.color.setHex(pmColor);
+  applySpriteDaylight(s.pmMat, pmColor, atmo, 0.52);
+  s.pmMat.opacity = lerp(0.56, 0.84, atmo.dayFactor);
   const nShow = Math.round(s.pmN * hazeFrac);
   const arr = s.pmGeo.attributes.position.array;
   for (let i = 0; i < s.pmN; i += 1) {
@@ -1465,7 +1539,7 @@ export function renderInversionBasinDiorama3D(ctx, rect, inv, cameraOpts = {}, t
 
   s.smogBank.group.visible = hazeFrac > 0.22;
   for (const sp of s.smogBank.sprites) {
-    sp.material.color.setHex(inv.pm25UgM3 > 75 ? 0x9a3412 : 0xd97706);
+    applySpriteDaylight(sp.material, inv.pm25UgM3 > 75 ? 0x9a3412 : 0xd97706, atmo, 0.38);
     sp.material.opacity = clamp((hazeFrac - 0.16) * (isTrapped ? 0.42 : 0.18), 0.02, 0.38);
   }
 
@@ -1949,11 +2023,11 @@ export function renderTornadoDiorama3D(ctx, rect, tornado, cameraOpts = {}, time
     updateFlowRibbon(s.highShearRib, [[shearLen, 0.96, 0.56], [0.2, 0.98, 0.62], [-shearLen * 0.85, 1.02, 0.52]], 0xfbbf24, 0.12);
   }
 
-  // Rising helical mesocyclone tube
+  // Rising helical mesocyclone tube (CCW viewed from +Y overhead in Northern Hemisphere)
   const mesoPts = [];
   for (let i = 0; i <= 22; i += 1) {
     const t = i / 22;
-    const ang = t * Math.PI * 3.8 - timeSec * 1.4;
+    const ang = -t * Math.PI * 3.8 - timeSec * 1.4;
     const mr = lerp(0.55, 0.92, t);
     mesoPts.push([Math.cos(ang) * mr, lerp(0.28, 1.32, t), Math.sin(ang) * mr * 0.68]);
   }
@@ -1993,13 +2067,13 @@ export function renderTornadoDiorama3D(ctx, rect, tornado, cameraOpts = {}, time
       sp.material.opacity = lerp(0.62, 0.42, t * 0.6) * (0.72 + efNorm * 0.28);
     }
 
-    // 1,100 high-speed helical vortex particles
+    // 1,100 high-speed helical vortex particles (CCW viewed from +Y overhead)
     const vArr = s.voxGeo.attributes.position.array;
     for (let i = 0; i < s.voxN; i += 1) {
       const t = ((i * 0.6180339887) + timeSec * (0.28 + efNorm * 0.22)) % 1;
       const c = centerAt(t);
       const spinSpeed = lerp(9.0, 2.8, t) * (0.75 + efNorm * 0.55);
-      const ang = i * 2.39996 + timeSec * spinSpeed + t * 14.0;
+      const ang = i * 2.39996 - timeSec * spinSpeed - t * 14.0;
       const rOff = c.r * (0.85 + ((i * 0.37) % 1) * 0.65);
       vArr[i * 3] = c.x + Math.cos(ang) * rOff;
       vArr[i * 3 + 1] = c.y;
@@ -2007,12 +2081,12 @@ export function renderTornadoDiorama3D(ctx, rect, tornado, cameraOpts = {}, time
     }
     s.voxGeo.attributes.position.needsUpdate = true;
 
-    // Ground debris cloud puffs & swirling debris particles anchored at touchdown
+    // Ground debris cloud puffs & swirling debris particles anchored at touchdown (CCW)
     const base = centerAt(0);
     const debSpread = lerp(0.42, 1.15, efNorm);
     for (let i = 0; i < s.debrisCloud.sprites.length; i += 1) {
       const sp = s.debrisCloud.sprites[i];
-      const ang = i * 2.39996 + timeSec * 1.8;
+      const ang = i * 2.39996 - timeSec * 1.8;
       const rad = Math.sqrt((i + 1) / s.debrisCloud.sprites.length);
       sp.position.set(base.x + Math.cos(ang) * rad * debSpread, base.y + 0.08 + (i % 3) * 0.07, base.z + Math.sin(ang) * rad * debSpread * 0.72);
       sp.scale.set(lerp(0.36, 0.74, efNorm), lerp(0.20, 0.36, efNorm), 1);
@@ -2020,7 +2094,7 @@ export function renderTornadoDiorama3D(ctx, rect, tornado, cameraOpts = {}, time
     }
     const dArr = s.debGeo.attributes.position.array;
     for (let i = 0; i < s.debN; i += 1) {
-      const ang = i * 2.39996 + timeSec * 5.2;
+      const ang = i * 2.39996 - timeSec * 5.2;
       const rad = Math.sqrt((i + 1) / s.debN) * debSpread * 1.18;
       dArr[i * 3] = base.x + Math.cos(ang) * rad;
       dArr[i * 3 + 1] = base.y + 0.04 + ((i * 0.7548776662) % 1) * lerp(0.24, 0.68, efNorm);
@@ -2527,7 +2601,7 @@ export function renderCloudAtlasDiorama3D(ctx, rect, cloudState = {}, cameraOpts
   // Dynamic sky lighting (cool dawn tint during radiation fog)
   const hour = fogType === 'radiation' ? 5.8 : 13.5;
   drawTimeOfDaySky2D(ctx, rect, hour, isDark);
-  applyTimeOfDayAtmosphere(s, hour, isDark);
+  const atmo = applyTimeOfDayAtmosphere(s, hour, isDark);
 
   const yawRad = (cameraOpts.caYawDeg ?? cameraOpts.yawDeg ?? -10) * DEG2RAD;
   const pitchRad = clamp(cameraOpts.caPitchDeg ?? cameraOpts.pitchDeg ?? 13, 3, 62) * DEG2RAD;
@@ -2560,10 +2634,36 @@ export function renderCloudAtlasDiorama3D(ctx, rect, cloudState = {}, cameraOpts
   s.selGlow.position.set(selC.x, selC.y, selC.z - 0.18);
   s.selGlow.scale.set(selected === 'Cb' ? 2.4 : 1.65, selected === 'Cb' ? 2.6 : 1.15, 1);
 
-  // Project soft ground shadows beneath Cu, Ns, Cb
-  updateCloudShadowPatch(s.shCu, s.cloudCenters.Cu.x, s.cloudCenters.Cu.z, 0.95, 0.65, isDark ? 0.30 : 0.24, cloudAtlasHeightFn);
-  updateCloudShadowPatch(s.shNs, s.cloudCenters.Ns.x, s.cloudCenters.Ns.z, 1.25, 0.80, isDark ? 0.38 : 0.30, cloudAtlasHeightFn);
-  updateCloudShadowPatch(s.shCb, s.cloudCenters.Cb.x, s.cloudCenters.Cb.z, 1.45, 0.92, isDark ? 0.46 : 0.36, cloudAtlasHeightFn);
+  // Project soft ground shadows beneath Cu, Ns, Cb (options object matching diorama-core.js)
+  const fogFade = fogType !== 'none' ? 0.48 : 1.0;
+  const shMul = atmo.shadowFactor * fogFade;
+  updateCloudShadowPatch(s.shCu, {
+    cloudPos: [s.cloudCenters.Cu.x, s.cloudCenters.Cu.y, s.cloudCenters.Cu.z],
+    sunDir: atmo.sunDir,
+    radiusX: 0.95,
+    radiusZ: 0.65,
+    opacity: (isDark ? 0.30 : 0.24) * shMul,
+    heightFn: cloudAtlasHeightFn,
+    waterY: -0.34
+  });
+  updateCloudShadowPatch(s.shNs, {
+    cloudPos: [s.cloudCenters.Ns.x, s.cloudCenters.Ns.y, s.cloudCenters.Ns.z],
+    sunDir: atmo.sunDir,
+    radiusX: 1.25,
+    radiusZ: 0.80,
+    opacity: (isDark ? 0.38 : 0.30) * shMul,
+    heightFn: cloudAtlasHeightFn,
+    waterY: -0.34
+  });
+  updateCloudShadowPatch(s.shCb, {
+    cloudPos: [s.cloudCenters.Cb.x, s.cloudCenters.Cb.y, s.cloudCenters.Cb.z],
+    sunDir: atmo.sunDir,
+    radiusX: 1.45,
+    radiusZ: 0.92,
+    opacity: (isDark ? 0.46 : 0.36) * shMul,
+    heightFn: cloudAtlasHeightFn,
+    waterY: -0.34
+  });
 
   // Periodic soft lightning flash inside Cb
   const flashWave = Math.sin(timeSec * 3.1) > 0.92 || Math.sin(timeSec * 7.3) > 0.97;
@@ -2611,7 +2711,7 @@ export function renderCloudAtlasDiorama3D(ctx, rect, cloudState = {}, cameraOpts
       }
       sp.position.set(fx, fy, fz);
       sp.scale.set(0.92 + (i % 3) * 0.16, 0.30, 1);
-      sp.material.color.setHex(fogType === 'radiation' ? 0xdbeafe : 0xe2e8f0);
+      applySpriteDaylight(sp.material, fogType === 'radiation' ? 0xdbeafe : 0xe2e8f0, atmo, 0.42);
       sp.material.opacity = isDark ? 0.42 : 0.54;
     });
   }

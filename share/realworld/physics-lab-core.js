@@ -130,7 +130,6 @@ export function configurePhysicsRenderer(renderer) {
 export function getPhysicsStudioEnvMap(renderer) {
   if (studioEnvMap) return studioEnvMap;
   const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(0x131d33);
@@ -154,7 +153,7 @@ export function getPhysicsStudioEnvMap(renderer) {
   addPanel(12, 6, 0x38bdf8, 1.00, [0, 3.2, -8.5], [0, 0, 0]);
   addPanel(20, 20, 0x1e293b, 0.72, [0, -6, 0], [-Math.PI / 2, 0, 0]);
 
-  studioEnvRT = pmrem.fromScene(envScene, 0.032);
+  studioEnvRT = pmrem.fromScene(envScene, 0, 0.1, 100, { size: 128 });
   studioEnvMap = studioEnvRT.texture;
   envScene.traverse((obj) => {
     if (obj.geometry) obj.geometry.dispose();
