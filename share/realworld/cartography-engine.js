@@ -794,6 +794,220 @@ export function bakePhysicalEarthTextures(width = 2048, height = 1024) {
   return { albedoCanvas, landMaskCanvas, nightLightsCanvas, width, height };
 }
 
+/**
+ * Two-stage friendly async Earth texture baker (non-blocking idle chunks <= sliceBudgetMs).
+ * Never uses requestAnimationFrame so IdleRAF(300ms) remains 0.
+ */
+export function bakePhysicalEarthTexturesAsync(width = 1024, height = 512, { sliceBudgetMs = 10 } = {}) {
+  if (typeof document === 'undefined' || !geoState.ready || !geoState.worldLand) {
+    return Promise.resolve(null);
+  }
+  const scheduleSlice = (fn) => {
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(fn, { timeout: 50 });
+    } else {
+      setTimeout(fn, 0);
+    }
+  };
+
+  return new Promise((resolve) => {
+    const albedoCanvas = document.createElement('canvas');
+    albedoCanvas.width = width;
+    albedoCanvas.height = height;
+    const actx = albedoCanvas.getContext('2d');
+
+    const landMaskCanvas = document.createElement('canvas');
+    landMaskCanvas.width = width;
+    landMaskCanvas.height = height;
+    const mctx = landMaskCanvas.getContext('2d');
+
+    const nightLightsCanvas = document.createElement('canvas');
+    nightLightsCanvas.width = width;
+    nightLightsCanvas.height = height;
+    const nctx = nightLightsCanvas.getContext('2d');
+
+    const proj = d3Geo.geoEquirectangular()
+      .scale(width / (2 * Math.PI))
+      .translate([width * 0.5, height * 0.5]);
+    const aPath = d3Geo.geoPath(proj, actx);
+    const mPath = d3Geo.geoPath(proj, mctx);
+    const nPath = d3Geo.geoPath(proj, nctx);
+
+    // 1) Land mask
+    mctx.fillStyle = '#000000';
+    mctx.fillRect(0, 0, width, height);
+    mctx.fillStyle = '#ffffff';
+    mctx.beginPath();
+    mPath(geoState.worldLand);
+    mctx.fill();
+
+    // 2) Ocean bathymetry base + shelf halo
+    const oceanG = actx.createLinearGradient(0, 0, 0, height);
+    oceanG.addColorStop(0.0, '#134778');
+    oceanG.addColorStop(0.18, '#0e3c6b');
+    oceanG.addColorStop(0.50, '#0a3868');
+    oceanG.addColorStop(0.82, '#0e3c6b');
+    oceanG.addColorStop(1.0, '#134778');
+    actx.fillStyle = oceanG;
+    actx.fillRect(0, 0, width, height);
+
+    actx.strokeStyle = 'rgba(22, 146, 200, 0.48)';
+    actx.lineWidth = Math.max(6, width * 0.015);
+    actx.lineJoin = 'round';
+    actx.beginPath();
+    aPath(geoState.worldLand);
+    actx.stroke();
+
+    actx.strokeStyle = 'rgba(54, 194, 226, 0.44)';
+    actx.lineWidth = Math.max(3, width * 0.0055);
+    actx.beginPath();
+    aPath(geoState.worldLand);
+    actx.stroke();
+
+    const mData = mctx.getImageData(0, 0, width, height).data;
+    const aImg = actx.getImageData(0, 0, width, height);
+    const aData = aImg.data;
+    let py = 0;
+
+    const processRows = () => {
+      const start = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+      while (py < height) {
+        const lat = 90 - (py / height) * 180;
+        const absLat = Math.abs(lat);
+        for (let px = 0; px < width; px += 1) {
+          const idx = (py * width + px) * 4;
+          const isLand = mData[idx] > 120;
+          const lon = (px / width) * 360 - 180;
+          const n1 = valueNoise2((lon + 180) * 0.09, (lat + 90) * 0.09);
+          const n2 = valueNoise2((lon + 180) * 0.24, (lat + 90) * 0.24);
+          const grain = (n1 * 0.65 + n2 * 0.35) - 0.5;
+
+          if (!isLand) {
+            const iceT = absLat > 78 ? Math.min(1, (absLat - 78) / 8) : 0;
+            aData[idx] = Math.max(0, Math.min(255, aData[idx] + grain * 10 + iceT * 185));
+            aData[idx + 1] = Math.max(0, Math.min(255, aData[idx + 1] + grain * 18 + iceT * 175));
+            aData[idx + 2] = Math.max(0, Math.min(255, aData[idx + 2] + grain * 24 + iceT * 155));
+            aData[idx + 3] = 255;
+            continue;
+          }
+
+          let r = 34; let g = 114; let b = 56;
+          if (absLat < 16) {
+            r = 28 + grain * 24; g = 122 + grain * 34; b = 52 + grain * 16;
+          } else if (absLat < 38) {
+            const t = (absLat - 16) / 22;
+            r = (28 + t * 58) + grain * 30; g = (122 + t * 14) + grain * 28; b = (52 + t * 18) + grain * 16;
+          } else if (absLat < 64) {
+            const t = (absLat - 38) / 26;
+            r = (76 + t * 18) + grain * 26; g = (118 - t * 14) + grain * 24; b = (64 + t * 14) + grain * 16;
+          } else {
+            const t = Math.min(1, (absLat - 64) / 14);
+            r = 132 + t * 108 + grain * 18; g = 142 + t * 102 + grain * 16; b = 138 + t * 112 + grain * 16;
+          }
+
+          let desertW = 0;
+          for (const [dLat, dLon, rLon, rLat, str] of DESERT_ZONES) {
+            const dx = (lon - dLon) / rLon;
+            const dy = (lat - dLat) / rLat;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 1.35) {
+              const wgt = Math.max(0, 1 - d2 / 1.35) * str;
+              if (wgt > desertW) desertW = wgt;
+            }
+          }
+          if (desertW > 0) {
+            const ds = Math.min(1, desertW * (0.85 + n1 * 0.35));
+            r = r + (212 + grain * 22 - r) * ds;
+            g = g + (178 + grain * 20 - g) * ds;
+            b = b + (124 + grain * 18 - b) * ds;
+          }
+
+          let mtnW = 0;
+          for (const [hLat, hLon, rLon, rLat, str] of HIGHLAND_ZONES) {
+            const dx = (lon - hLon) / rLon;
+            const dy = (lat - hLat) / rLat;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 1.25) {
+              const wgt = Math.max(0, 1 - d2 / 1.25) * str;
+              if (wgt > mtnW) mtnW = wgt;
+            }
+          }
+          if (mtnW > 0) {
+            const snowLine = hIsPolar(lat, lon) ? 0.25 : 0.62;
+            const rockT = Math.min(1, mtnW * 1.15);
+            r = r + (132 + grain * 28 - r) * rockT;
+            g = g + (120 + grain * 24 - g) * rockT;
+            b = b + (108 + grain * 20 - b) * rockT;
+            if (mtnW > snowLine) {
+              const sT = Math.min(1, (mtnW - snowLine) / (1 - snowLine + 0.05));
+              r = r + (232 - r) * sT;
+              g = g + (238 - g) * sT;
+              b = b + (246 - b) * sT;
+            }
+          }
+
+          if (lat < -65) {
+            const iceT = Math.min(1, (-65 - lat) / 8);
+            r = r + (226 - r) * iceT;
+            g = g + (234 - g) * iceT;
+            b = b + (244 - b) * iceT;
+          }
+
+          aData[idx] = Math.max(0, Math.min(255, r));
+          aData[idx + 1] = Math.max(0, Math.min(255, g));
+          aData[idx + 2] = Math.max(0, Math.min(255, b));
+          aData[idx + 3] = 255;
+        }
+        py += 1;
+        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        if (now - start >= sliceBudgetMs && py < height) {
+          scheduleSlice(processRows);
+          return;
+        }
+      }
+
+      actx.putImageData(aImg, 0, 0);
+
+      actx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      actx.lineWidth = Math.max(0.5, width / 1600);
+      actx.beginPath();
+      aPath(geoState.worldCountries);
+      actx.stroke();
+
+      actx.strokeStyle = 'rgba(186, 230, 253, 0.34)';
+      actx.lineWidth = Math.max(0.7, width / 1200);
+      actx.beginPath();
+      aPath(geoState.worldLand);
+      actx.stroke();
+
+      nctx.fillStyle = '#000000';
+      nctx.fillRect(0, 0, width, height);
+      nctx.save();
+      nctx.beginPath();
+      nPath(geoState.worldLand);
+      nctx.clip();
+      for (const [lat, lon, intensity, radDeg] of CITY_LIGHT_CLUSTERS) {
+        const cx = ((lon + 180) / 360) * width;
+        const cy = ((90 - lat) / 180) * height;
+        const radPx = Math.max(2.5, (radDeg / 360) * width * 1.45);
+        const g = nctx.createRadialGradient(cx, cy, 0.5, cx, cy, radPx);
+        g.addColorStop(0, `rgba(255, 224, 150, ${Math.min(1, intensity * 0.95).toFixed(2)})`);
+        g.addColorStop(0.35, `rgba(255, 178, 72, ${(intensity * 0.52).toFixed(2)})`);
+        g.addColorStop(1, 'rgba(255, 140, 32, 0)');
+        nctx.fillStyle = g;
+        nctx.beginPath();
+        nctx.arc(cx, cy, radPx, 0, Math.PI * 2);
+        nctx.fill();
+      }
+      nctx.restore();
+
+      resolve({ albedoCanvas, landMaskCanvas, nightLightsCanvas, width, height });
+    };
+
+    scheduleSlice(processRows);
+  });
+}
+
 function hIsPolar(lat, lon) {
   return lat > 58 && lon > -62 && lon < -18;
 }

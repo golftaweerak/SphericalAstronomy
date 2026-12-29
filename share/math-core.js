@@ -258,13 +258,13 @@ function readBraced(str, startIdx) {
 
 const OFFLINE_GREEK_VARS = {
   theta: 'θ', alpha: 'α', beta: 'β', gamma: 'γ', lambda: 'λ',
-  sigma: 'σ', mu: 'μ', eta: 'η', rho: 'ρ', phi: 'φ', psi: 'ψ', omega: 'ω', delta: 'δ', tau: 'τ'
+  sigma: 'σ', mu: 'μ', eta: 'η', rho: 'ρ', phi: 'φ', varphi: 'φ', psi: 'ψ', omega: 'ω', delta: 'δ', tau: 'τ', kappa: 'κ', varepsilon: 'ε'
 };
 const OFFLINE_TRIG_OPS = new Set(['sin', 'cos', 'tan', 'log', 'ln']);
 const OFFLINE_SYM_MAP = {
-  Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', pi: 'π', circ: '°', cdot: '·', times: '×',
-  pm: '±', ge: '≥', le: '≤', approx: '≈', implies: '⇒', to: '→', sum: '∑', prod: '∏',
-  int: '∫', max: 'max', min: 'min', infty: '∞', quad: ' ', qquad: '  '
+  Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', Gamma: 'Γ', pi: 'π', circ: '°', cdot: '·', times: '×',
+  pm: '±', ge: '≥', le: '≤', approx: '≈', implies: '⇒', to: '→', rightleftarrows: '⇄', sum: '∑', prod: '∏',
+  int: '∫', nabla: '∇', partial: '∂', perp: '⊥', propto: '∝', max: 'max', min: 'min', infty: '∞', quad: ' ', qquad: '  '
 };
 
 function parseOfflineTexNodes(src, p) {
@@ -334,6 +334,17 @@ function parseOfflineTexNodes(src, p) {
       if (v) {
         i = v.end;
         out += `<span class="${p}-vec">${parseOfflineTexNodes(v.content, p)}</span>`;
+        continue;
+      }
+    }
+
+    if (s.startsWith('\\overline', i)) {
+      i += 9;
+      while (s[i] === ' ') i += 1;
+      const ov = readBraced(s, i);
+      if (ov) {
+        i = ov.end;
+        out += `<span class="${p}-overline">${parseOfflineTexNodes(ov.content, p)}</span>`;
         continue;
       }
     }

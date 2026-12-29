@@ -561,15 +561,19 @@ html.gg-embed-mode #ggFullscreenBtn {
   border-color: var(--aurora-accent);
 }
 
-.gg-brand-title {
+.gg-brand-title,
+.gg-brand-title.gg-brand-link,
+html[data-color-mode="light"] .gg-brand-title,
+html[data-color-mode="light"] .gg-brand-title.gg-brand-link {
   font-family: var(--gg-font-heading);
   font-size: clamp(0.96rem, 1.3vw, 1.06rem);
   font-weight: 600;
   letter-spacing: -0.01em;
-  background: linear-gradient(135deg, var(--gg-text-main) 20%, var(--aurora-accent) 100%);
+  background: linear-gradient(135deg, var(--gg-text-main) 10%, var(--aurora-accent) 88%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  -webkit-text-fill-color: transparent;
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
@@ -591,6 +595,7 @@ html.gg-embed-mode #ggFullscreenBtn {
     0 4px 12px -2px color-mix(in srgb, var(--aurora-accent) 24%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.72);
   color: var(--aurora-accent-text, var(--aurora-accent));
+  -webkit-text-fill-color: currentColor;
   flex-shrink: 0;
 }
 
@@ -609,11 +614,14 @@ html[data-color-mode="dark"] .gg-brand-link .gg-brand-svg {
 }
 
 html.dark .gg-brand-title,
-html[data-color-mode="dark"] .gg-brand-title {
+html[data-color-mode="dark"] .gg-brand-title,
+html.dark .gg-brand-title.gg-brand-link,
+html[data-color-mode="dark"] .gg-brand-title.gg-brand-link {
   background: linear-gradient(135deg, #f8fafc 30%, var(--aurora-accent) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  -webkit-text-fill-color: transparent;
 }
 
 .gg-main-tabs,

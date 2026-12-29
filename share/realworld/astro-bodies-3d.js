@@ -100,6 +100,214 @@ const GLSL_NOISE_3D = /* glsl */ `
 // 1. PROCEDURAL HIGH-RES LUNAR ALBEDO + SOBEL NORMAL MAP BAKER (1024x512)
 // =========================================================================
 let cachedLunarTextures = null;
+let lunarUpgradeStarted = false;
+let lunarUpgradeCancelled = false;
+let onAstroHiResReadyCb = null;
+
+export function setAstroHiResCallback(cb) {
+  onAstroHiResReadyCb = typeof cb === 'function' ? cb : null;
+}
+
+function scheduleIdleSlice(fn) {
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(fn, { timeout: 50 });
+  } else {
+    setTimeout(fn, 0);
+  }
+}
+
+function scheduleLunarHiResUpgrade(width = 1024, height = 512, sliceBudgetMs = 10) {
+  if (lunarUpgradeStarted || typeof document === 'undefined') return;
+  lunarUpgradeStarted = true;
+  lunarUpgradeCancelled = false;
+
+  const heightBuf = new Float32Array(width * height);
+  const albedoCanvas = document.createElement('canvas');
+  albedoCanvas.width = width;
+  albedoCanvas.height = height;
+  const aCtx = albedoCanvas.getContext('2d');
+  const aImg = aCtx.createImageData(width, height);
+  const aData = aImg.data;
+
+  const procCraters = [];
+  for (let i = 0; i < 170; i += 1) {
+    const r1 = hash2(i * 1.73 + 2.1, i * 3.19 + 4.7);
+    const r2 = hash2(i * 2.91 + 8.3, i * 1.17 + 1.4);
+    const r3 = hash2(i * 4.37 + 5.9, i * 2.13 + 7.2);
+    const lat = Math.asin(clamp(r1 * 2 - 1, -0.98, 0.98)) / DEG2RAD;
+    const lon = r2 * 360 - 180;
+    const rad = 1.1 + Math.pow(r3, 2.2) * 5.8;
+    procCraters.push([lat, lon, rad, rad > 4.2 ? 0.18 : 0.08]);
+  }
+
+  let py = 0;
+  let phase = 'albedo';
+  let normalCanvas = null;
+  let nCtx = null;
+  let nImg = null;
+  let nData = null;
+
+  const hAt = (x, y) => {
+    const wx = ((x % width) + width) % width;
+    const wy = clamp(y, 0, height - 1);
+    return heightBuf[wy * width + wx];
+  };
+
+  const step = () => {
+    if (lunarUpgradeCancelled) return;
+    const start = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    if (phase === 'albedo') {
+      while (py < height) {
+        const v = py / (height - 1);
+        const lat = 90 - v * 180;
+        const latRad = lat * DEG2RAD;
+        const cosLat = Math.max(0.08, Math.cos(latRad));
+        const sinLat = Math.sin(latRad);
+        const rowMaria = [];
+        for (let m = 0; m < LUNAR_MARIA.length; m += 1) {
+          const mr = LUNAR_MARIA[m];
+          if (Math.abs(lat - mr[0]) <= mr[2] * 1.45) rowMaria.push(mr);
+        }
+        const rowNamed = [];
+        for (let c = 0; c < LUNAR_CRATERS.length; c += 1) {
+          const cr = LUNAR_CRATERS[c];
+          if (Math.abs(lat - cr[0]) <= cr[2] * 1.5) rowNamed.push(cr);
+        }
+        const rowProc = [];
+        for (let i = 0; i < procCraters.length; i += 1) {
+          const pr = procCraters[i];
+          if (Math.abs(lat - pr[0]) <= pr[2] * 1.5) rowProc.push(pr);
+        }
+        for (let px = 0; px < width; px += 1) {
+          const u = px / (width - 1);
+          const lon = u * 360 - 180;
+          const lonRad = lon * DEG2RAD;
+          const nx = cosLat * Math.cos(lonRad);
+          const ny = sinLat;
+          const nz = cosLat * Math.sin(lonRad);
+          const nMacro = fbm2D(nx * 2.8 + nz * 1.9 + 5.2, ny * 2.8 + nx * 0.7 + 3.1, 4);
+          const nMicro = fbm2D(nx * 14.0 + 1.7, ny * 14.0 + nz * 11.3 + 4.6, 3);
+          let elev = 0.56 + (nMacro - 0.5) * 0.24 + (nMicro - 0.5) * 0.10;
+          let darkMask = 0.0;
+          for (let m = 0; m < rowMaria.length; m += 1) {
+            const mr = rowMaria[m];
+            const d = Math.hypot((lat - mr[0]) / mr[2], wrapDLonDeg(lon, mr[1]) / mr[3]);
+            if (d < 1.45) {
+              const wgt = 1.0 - smoothstep(0.50, 1.18, d + (nMacro - 0.5) * 0.42 + (nMicro - 0.5) * 0.14);
+              if (wgt > 0.001) { elev -= wgt * mr[4] * 0.85; darkMask = Math.max(darkMask, wgt * mr[5]); }
+            }
+          }
+          for (let c = 0; c < rowNamed.length; c += 1) {
+            const cr = rowNamed[c];
+            const dLon = wrapDLonDeg(lon, cr[1]) * cosLat;
+            const cRad = cr[2];
+            if (Math.abs(dLon) > cRad * 1.5) continue;
+            const rn = Math.hypot(lat - cr[0], dLon) / cRad;
+            if (rn < 1.45) {
+              if (rn < 0.78) { elev -= (1.0 - (rn / 0.78) ** 2) * 0.24; if (cr[4] && rn < 0.22) elev += (1.0 - rn / 0.22) * 0.12; }
+              else if (rn < 1.32) elev += Math.exp(-Math.pow((rn - 0.92) / 0.22, 2)) * 0.20;
+            }
+          }
+          for (let i = 0; i < rowProc.length; i += 1) {
+            const pr = rowProc[i];
+            const cRad = pr[2];
+            const dLon = wrapDLonDeg(lon, pr[1]) * cosLat;
+            if (Math.abs(dLon) > cRad * 1.5) continue;
+            const rn = Math.hypot(lat - pr[0], dLon) / cRad;
+            if (rn < 1.35) {
+              const cRim = pr[3];
+              if (rn < 0.80) elev -= (1.0 - (rn / 0.80) ** 2) * (0.09 + cRim * 0.30);
+              else elev += Math.exp(-Math.pow((rn - 0.94) / 0.20, 2)) * (0.06 + cRim * 0.22);
+            }
+          }
+          elev = clamp(elev, 0.0, 1.0);
+          heightBuf[py * width + px] = elev;
+          const dm = clamp(darkMask * 1.35, 0, 1);
+          const regR = lerp(lerp(184, 212, nMacro) / 255, lerp(82, 104, nMacro) / 255, dm);
+          const regG = lerp(lerp(190, 216, nMacro) / 255, lerp(88, 111, nMacro) / 255, dm);
+          const regB = lerp(lerp(200, 223, nMacro) / 255, lerp(100, 124, nMacro) / 255, dm);
+          const microMod = (nMicro - 0.5) * 0.06 + (elev - 0.52) * 0.03;
+          const idx = (py * width + px) * 4;
+          aData[idx] = Math.round(clamp(regR + microMod, 0.24, 0.89) * 255);
+          aData[idx + 1] = Math.round(clamp(regG + microMod, 0.26, 0.90) * 255);
+          aData[idx + 2] = Math.round(clamp(regB + microMod, 0.30, 0.92) * 255);
+          aData[idx + 3] = 255;
+        }
+        py += 1;
+        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        if (now - start >= sliceBudgetMs && py < height) {
+          scheduleIdleSlice(step);
+          return;
+        }
+      }
+      aCtx.putImageData(aImg, 0, 0);
+      normalCanvas = document.createElement('canvas');
+      normalCanvas.width = width;
+      normalCanvas.height = height;
+      nCtx = normalCanvas.getContext('2d');
+      nImg = nCtx.createImageData(width, height);
+      nData = nImg.data;
+      py = 0;
+      phase = 'normal';
+    }
+
+    if (phase === 'normal') {
+      const strength = 5.4;
+      while (py < height) {
+        for (let px = 0; px < width; px += 1) {
+          const gx = (hAt(px + 1, py - 1) + 2 * hAt(px + 1, py) + hAt(px + 1, py + 1))
+                   - (hAt(px - 1, py - 1) + 2 * hAt(px - 1, py) + hAt(px - 1, py + 1));
+          const gy = (hAt(px - 1, py + 1) + 2 * hAt(px, py + 1) + hAt(px + 1, py + 1))
+                   - (hAt(px - 1, py - 1) + 2 * hAt(px, py - 1) + hAt(px + 1, py - 1));
+          const nx = -gx * strength;
+          const ny = gy * strength;
+          const nz = 1.0;
+          const invL = 1.0 / (Math.hypot(nx, ny, nz) || 1);
+          const idx = (py * width + px) * 4;
+          nData[idx] = Math.round((nx * invL * 0.5 + 0.5) * 255);
+          nData[idx + 1] = Math.round((ny * invL * 0.5 + 0.5) * 255);
+          nData[idx + 2] = Math.round((nz * invL * 0.5 + 0.5) * 255);
+          nData[idx + 3] = 255;
+        }
+        py += 1;
+        const now = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+        if (now - start >= sliceBudgetMs && py < height) {
+          scheduleIdleSlice(step);
+          return;
+        }
+      }
+      nCtx.putImageData(nImg, 0, 0);
+
+      if (lunarUpgradeCancelled) return;
+      const oldTex = cachedLunarTextures;
+      const albedoTex = new THREE.CanvasTexture(albedoCanvas);
+      albedoTex.colorSpace = THREE.SRGBColorSpace;
+      albedoTex.wrapS = THREE.RepeatWrapping;
+      albedoTex.anisotropy = 4;
+      albedoTex.needsUpdate = true;
+
+      const normalTex = new THREE.CanvasTexture(normalCanvas);
+      normalTex.wrapS = THREE.RepeatWrapping;
+      normalTex.anisotropy = 4;
+      normalTex.needsUpdate = true;
+
+      cachedLunarTextures = { albedoTex, normalTex };
+      if (loState?.moonMat?.uniforms) {
+        loState.moonMat.uniforms.uAlbedo.value = albedoTex;
+        loState.moonMat.uniforms.uNormalMap.value = normalTex;
+      }
+      if (cuState?.moonMat?.uniforms) {
+        cuState.moonMat.uniforms.uAlbedo.value = albedoTex;
+        cuState.moonMat.uniforms.uNormalMap.value = normalTex;
+      }
+      oldTex?.albedoTex?.dispose?.();
+      oldTex?.normalTex?.dispose?.();
+      onAstroHiResReadyCb?.();
+    }
+  };
+
+  setTimeout(() => scheduleIdleSlice(step), 40);
+}
 
 // Named lunar basaltic Maria basins [latDeg, lonDeg, rLatDeg, rLonDeg, depth, darkness]
 // lonDeg = 0 is the Near-Side sub-Earth central meridian; mapped to Three.js u=(lon+180)/360
@@ -858,7 +1066,8 @@ function initLunarOrbitScene() {
   tidalMesh.visible = false;
   rootGroup.add(tidalMesh);
 
-  const moonTex = bakeLunarTextures(1024, 512);
+  const moonTex = bakeLunarTextures(256, 128);
+  scheduleLunarHiResUpgrade(1024, 512, 10);
   const moonMat = new THREE.ShaderMaterial({
     vertexShader: MOON_VERT,
     fragmentShader: MOON_FRAG,
@@ -935,8 +1144,11 @@ export function renderLunarOrbit3D(ctx, rect, params = {}) {
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.setClearColor(0x000000, 0);
 
-  // Bind baked Natural Earth textures once available
-  if (params.earthTextures?.albedoCanvas && !s.texBound) {
+  // Bind / hot-swap baked Natural Earth textures (disposes old Stage-1 CanvasTextures cleanly)
+  if (params.earthTextures?.albedoCanvas && s.boundEarthAlbedo !== params.earthTextures.albedoCanvas) {
+    const prevAlb = s.earthMat.uniforms.uAlbedo.value;
+    const prevMask = s.earthMat.uniforms.uLandMask.value;
+    const prevLights = s.earthMat.uniforms.uNightLights.value;
     const tAlb = new THREE.CanvasTexture(params.earthTextures.albedoCanvas);
     tAlb.colorSpace = THREE.SRGBColorSpace;
     tAlb.anisotropy = 4;
@@ -945,6 +1157,10 @@ export function renderLunarOrbit3D(ctx, rect, params = {}) {
     s.earthMat.uniforms.uAlbedo.value = tAlb;
     s.earthMat.uniforms.uLandMask.value = tMask;
     s.earthMat.uniforms.uNightLights.value = tLights;
+    if (prevAlb && prevAlb !== s.fallbackTex) prevAlb.dispose?.();
+    if (prevMask && prevMask !== s.fallbackMask) prevMask.dispose?.();
+    if (prevLights && prevLights !== s.fallbackLights) prevLights.dispose?.();
+    s.boundEarthAlbedo = params.earthTextures.albedoCanvas;
     s.texBound = true;
   }
 
@@ -1097,7 +1313,8 @@ function initCloseUpScene() {
   camera.position.set(0, 0, 5);
   camera.lookAt(0, 0, 0);
 
-  const tex = bakeLunarTextures(1024, 512);
+  const tex = bakeLunarTextures(256, 128);
+  scheduleLunarHiResUpgrade(1024, 512, 10);
   const moonMat = new THREE.ShaderMaterial({
     vertexShader: MOON_VERT,
     fragmentShader: MOON_FRAG,
@@ -2460,6 +2677,8 @@ export function renderMilkyWaySky3D(ctx, w, h, opts = {}) {
 // CLEAN DISPOSAL
 // =========================================================================
 export function disposeAstroBodies3D() {
+  lunarUpgradeCancelled = true;
+  lunarUpgradeStarted = false;
   for (const st of [loState, cuState, starState3D, binState3D, ceState, mwState]) {
     if (!st?.scene) continue;
     st.scene.traverse((obj) => {

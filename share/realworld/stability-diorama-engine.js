@@ -113,8 +113,8 @@ function initCoastScene() {
   // PBR InstancedMesh vegetation: 8 beachfront coconut palms + 26 coastal hillside broadleaf trees
   const palmItems = [];
   for (let i = 0; i < 16 && palmItems.length < 8; i += 1) {
-    const px = lerp(-1.18, -0.78, (i * 0.6180339887) % 1);
-    const pz = lerp(-1.04, 1.04, (i * 0.7548776662) % 1);
+    const px = lerp(-1.24, -0.82, (i * 0.6180339887) % 1);
+    const pz = lerp(-0.80, 0.80, (i * 0.7548776662) % 1);
     if (Math.hypot(px - fireX, pz - fireZ) < 0.48) continue;
     palmItems.push({
       x: px,
@@ -128,8 +128,8 @@ function initCoastScene() {
 
   const broadleafItems = [];
   for (let i = 0; i < 52 && broadleafItems.length < 26; i += 1) {
-    const bx = lerp(-2.85, -1.12, (i * 0.6180339887) % 1);
-    const bz = lerp(-1.08, 1.08, (i * 0.7548776662) % 1);
+    const bx = lerp(-2.62, -1.16, (i * 0.6180339887) % 1);
+    const bz = lerp(-0.80, 0.80, (i * 0.7548776662) % 1);
     if (estimateTerrainSlope(coastHeightFn, bx, bz) >= 0.44) continue;
     broadleafItems.push({
       x: bx,
@@ -271,7 +271,7 @@ function initValleyScene() {
   for (let i = 0; i < 120 && valBroadItems.length < 28; i += 1) {
     const side = i % 2 === 0 ? -1 : 1;
     const vx = side * lerp(0.36, 1.45, ((i * 0.6180339887) % 1));
-    const vz = lerp(-1.16, 1.16, ((i * 0.7548776662) % 1));
+    const vz = lerp(-0.88, 0.88, ((i * 0.7548776662) % 1));
     const vy = valleyHeightFn(vx, vz);
     if (vy >= 0.44 || estimateTerrainSlope(valleyHeightFn, vx, vz) >= 0.68) continue;
     valBroadItems.push({
@@ -288,8 +288,8 @@ function initValleyScene() {
   const valConiferItems = [];
   for (let i = 0; i < 200 && valConiferItems.length < 28; i += 1) {
     const side = i % 2 === 0 ? -1 : 1;
-    const vx = side * lerp(0.75, 2.75, ((i * 0.5772156649) % 1));
-    const vz = lerp(-1.18, 1.18, ((i * 0.7548776662 + 0.13) % 1));
+    const vx = side * lerp(0.75, 2.38, ((i * 0.5772156649) % 1));
+    const vz = lerp(-0.82, 0.82, ((i * 0.7548776662 + 0.13) % 1));
     const vy = valleyHeightFn(vx, vz);
     if (vy < 0.08 || vy > 0.72 || estimateTerrainSlope(valleyHeightFn, vx, vz) >= 1.15) continue;
     valConiferItems.push({
@@ -439,8 +439,8 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
     const wwBroadItems = [];
     for (let i = 0; i < 24; i += 1) {
       wwBroadItems.push({
-        x: lerp(-1.44, -0.40, (i * 0.6180339887) % 1),
-        z: lerp(-1.14, 1.14, (i * 0.7548776662) % 1),
+        x: lerp(-1.44, -0.44, (i * 0.6180339887) % 1),
+        z: lerp(-0.88, 0.88, (i * 0.7548776662) % 1),
         scale: 0.38 + (i % 4) * 0.042,
         scaleYMult: 0.92 + (i % 3) * 0.07,
         color: [0xdcefd4, 0xc6e2c2, 0xe4eed0][i % 3]
@@ -455,8 +455,8 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
     const wwConiferItems = [];
     for (let i = 0; i < 14; i += 1) {
       wwConiferItems.push({
-        x: lerp(-0.85, -0.08, (i * 0.5772156649) % 1),
-        z: lerp(-1.12, 1.12, (i * 0.7548776662 + 0.19) % 1),
+        x: lerp(-0.85, -0.10, (i * 0.5772156649) % 1),
+        z: lerp(-0.88, 0.88, (i * 0.7548776662 + 0.19) % 1),
         scale: 0.38 + (i % 3) * 0.048,
         scaleYMult: 0.95 + (i % 2) * 0.10,
         color: [0xcce4d0, 0xbad8c4][i % 2]
@@ -471,8 +471,8 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
     const leeScrubItems = [];
     for (let i = 0; i < 16; i += 1) {
       leeScrubItems.push({
-        x: lerp(1.18, 3.00, (i * 0.6180339887) % 1),
-        z: lerp(-1.10, 1.10, (i * 0.7548776662) % 1),
+        x: lerp(1.18, 2.78, (i * 0.6180339887) % 1),
+        z: lerp(-0.88, 0.88, (i * 0.7548776662) % 1),
         scale: 0.42 + (i % 4) * 0.052,
         color: 0xa88248
       });

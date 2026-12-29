@@ -14,11 +14,169 @@ import {
   DEG2RAD, clamp, lerp, smoothstep, lerpColorHex,
   fbm2D, ridgeFbm2D,
   getCloudPuffTexture, getGlowDotTexture, getRainVeilTexture, getWaterRippleTexture,
-  createSlenderVector, setSlenderVector, createFlowRibbon, updateFlowRibbon,
   buildHeightmapDiorama, projectWorldPt,
   getSharedWebGLRenderer, setSharedRendererSize,
-  createCloudShadowPatch, updateCloudShadowPatch
+  createCloudShadowPatch, updateCloudShadowPatch,
+  createInstancedForest, estimateTerrainSlope,
+  DIORAMA_TONE_MAPPING, DIORAMA_TONE_EXPOSURE
 } from './diorama-core.js?v=10';
+
+// Deterministic inset coastal tree layouts (margin >= 0.35 from all cutaway edges)
+const EKMAN_COAST_TREES = Array.from({ length: 18 }, (_, i) => {
+  const u = (i * 0.6180339887) % 1;
+  const v = (i * 0.7548776662) % 1;
+  return {
+    x: 1.56 + u * 0.40,
+    z: -0.96 + v * 1.92,
+    scale: 0.42 + ((i * 0.381966) % 1) * 0.20
+  };
+});
+
+const ENSO_WEST_TREES = Array.from({ length: 18 }, (_, i) => {
+  const u = (i * 0.6180339887) % 1;
+  const v = (i * 0.7548776662) % 1;
+  return {
+    x: -3.06 + u * 0.42,
+    z: -0.78 + v * 1.56,
+    scale: 0.42 + ((i * 0.381966) % 1) * 0.20
+  };
+});
+
+export function getOceanTreeAuditSpecs() {
+  return [
+    { name: '4C ekman-coast', bounds: { x0: -2.35, x1: 2.35, z0: -1.35, z1: 1.35 }, items: EKMAN_COAST_TREES },
+    { name: '4B enso-west', bounds: { x0: -3.45, x1: 3.45, z0: -1.17, z1: 1.17 }, items: ENSO_WEST_TREES }
+  ];
+}
+
+export const SLIM_VECTOR_SPEC_OCEAN = Object.freeze({
+  shaftRadius: 0.013,
+  headRadius: 0.038,
+  headLength: 0.14
+});
+
+const _ocUp = new THREE.Vector3(0, 1, 0);
+const _ocDir = new THREE.Vector3();
+const _ocQuat = new THREE.Quaternion();
+let _ocShaftGeo = null;
+let _ocHeadGeo = null;
+
+function buildOceanPrismGeo(rBot, rTop, height, sides = 8) {
+  const pos = [];
+  for (let i = 0; i < sides; i += 1) {
+    const a0 = (i / sides) * Math.PI * 2;
+    const a1 = ((i + 1) / sides) * Math.PI * 2;
+    const c0 = Math.cos(a0); const s0 = Math.sin(a0);
+    const c1 = Math.cos(a1); const s1 = Math.sin(a1);
+    if (rTop > 1e-5) {
+      pos.push(
+        c0 * rBot, 0, s0 * rBot, c1 * rBot, 0, s1 * rBot, c1 * rTop, height, s1 * rTop,
+        c0 * rBot, 0, s0 * rBot, c1 * rTop, height, s1 * rTop, c0 * rTop, height, s0 * rTop
+      );
+    } else {
+      pos.push(c0 * rBot, 0, s0 * rBot, c1 * rBot, 0, s1 * rBot, 0, height, 0);
+      pos.push(0, 0, 0, c1 * rBot, 0, s1 * rBot, c0 * rBot, 0, s0 * rBot);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function createSlimOceanVector(colorHex, scaleMult = 1.0) {
+  if (!_ocShaftGeo) _ocShaftGeo = buildOceanPrismGeo(SLIM_VECTOR_SPEC_OCEAN.shaftRadius, SLIM_VECTOR_SPEC_OCEAN.shaftRadius, 1.0, 8);
+  if (!_ocHeadGeo) _ocHeadGeo = buildOceanPrismGeo(SLIM_VECTOR_SPEC_OCEAN.headRadius, 0, SLIM_VECTOR_SPEC_OCEAN.headLength, 8);
+  const group = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({
+    color: colorHex, emissive: colorHex, emissiveIntensity: 0.36,
+    roughness: 0.28, metalness: 0.12, transparent: false, depthWrite: true
+  });
+  const shaft = new THREE.Mesh(_ocShaftGeo, mat);
+  const head = new THREE.Mesh(_ocHeadGeo, mat);
+  group.add(shaft, head);
+  group.userData = { shaft, head, mat, scaleMult };
+  return group;
+}
+
+function setSlimOceanVector(vecObj, ax, ay, az, bx, by, bz, colorHex = null) {
+  _ocDir.set(bx - ax, by - ay, bz - az);
+  const len = _ocDir.length();
+  if (len < 0.04) { vecObj.visible = false; return; }
+  vecObj.visible = true;
+  const { shaft, head, mat, scaleMult } = vecObj.userData;
+  const rm = clamp(scaleMult, 0.72, 1.15);
+  const headScale = Math.min(rm, (len * 0.36) / SLIM_VECTOR_SPEC_OCEAN.headLength);
+  const effHeadLen = SLIM_VECTOR_SPEC_OCEAN.headLength * headScale;
+  const shaftLen = Math.max(0.02, len - effHeadLen * 0.90);
+  vecObj.position.set(ax, ay, az);
+  _ocDir.normalize();
+  _ocQuat.setFromUnitVectors(_ocUp, _ocDir);
+  vecObj.quaternion.copy(_ocQuat);
+  shaft.scale.set(rm, shaftLen, rm);
+  head.position.set(0, shaftLen, 0);
+  head.scale.set(headScale, headScale, headScale);
+  if (colorHex !== null) {
+    mat.color.setHex(colorHex);
+    mat.emissive.setHex(colorHex);
+  }
+}
+
+function createStreamlineSegments(count, segs = 6, opacity = 0.92) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * segs * 2 * 3), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * segs * 2 * 3), 3));
+  const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+    vertexColors: true, transparent: true, opacity, depthWrite: false
+  }));
+  return { lines, geo, count, segs };
+}
+
+function writeCurveStreaks(streamObj, curveEntries, timeSec, speed, isDark, zSpread = 0.45, arcSpan = 0.24) {
+  const pos = streamObj.geo.attributes.position.array;
+  const col = streamObj.geo.attributes.color.array;
+  const tailCol = new THREE.Color(isDark ? 0x0f172a : 0xdbeafe);
+  const headCol = new THREE.Color();
+  const pt0 = new THREE.Vector3();
+  const pt1 = new THREE.Vector3();
+  let vp = 0; let cp = 0;
+  for (let i = 0; i < streamObj.count; i += 1) {
+    if (!curveEntries.length) {
+      for (let s = 0; s < streamObj.segs * 6; s += 1) { pos[vp++] = 0; col[cp++] = 0; }
+      continue;
+    }
+    const entry = curveEntries[i % curveEntries.length];
+    headCol.setHex(isDark ? entry.colDark : entry.colLight);
+    const zOff = ((((i * 0.6180339887) % 1) - 0.5) * 2) * zSpread;
+    const uHead = ((Math.floor(i / curveEntries.length) / Math.max(1, Math.ceil(streamObj.count / curveEntries.length))) + timeSec * speed) % 1;
+    for (let s = 0; s < streamObj.segs; s += 1) {
+      const f0 = (s + 1) / streamObj.segs;
+      const f1 = s / streamObj.segs;
+      const u0 = clamp(uHead - f0 * arcSpan, 0, 1);
+      const u1 = clamp(uHead - f1 * arcSpan, 0, 1);
+      if (u1 - u0 < 0.005) {
+        pos[vp++] = 0; pos[vp++] = -99; pos[vp++] = 0;
+        pos[vp++] = 0; pos[vp++] = -99; pos[vp++] = 0;
+        cp += 6;
+        continue;
+      }
+      entry.curve.getPointAt(u0, pt0);
+      entry.curve.getPointAt(u1, pt1);
+      pos[vp++] = pt0.x; pos[vp++] = pt0.y; pos[vp++] = pt0.z + zOff;
+      pos[vp++] = pt1.x; pos[vp++] = pt1.y; pos[vp++] = pt1.z + zOff;
+      const w0 = Math.pow(1 - f0, 1.15);
+      const w1 = Math.pow(1 - f1, 1.15);
+      col[cp++] = lerp(tailCol.r, headCol.r, w0);
+      col[cp++] = lerp(tailCol.g, headCol.g, w0);
+      col[cp++] = lerp(tailCol.b, headCol.b, w0);
+      col[cp++] = lerp(tailCol.r, headCol.r, w1);
+      col[cp++] = lerp(tailCol.g, headCol.g, w1);
+      col[cp++] = lerp(tailCol.b, headCol.b, w1);
+    }
+  }
+  streamObj.geo.attributes.position.needsUpdate = true;
+  streamObj.geo.attributes.color.needsUpdate = true;
+}
 
 // Streamlined custom diamond fish silhouette (NO ConeGeometry / sphere toys)
 function createSleekFish(colorHex = 0xe0f2fe) {
@@ -54,8 +212,9 @@ function createSpriteAnvilCloud() {
   const group = new THREE.Group();
   const tex = getCloudPuffTexture();
   const sprites = [];
+  const baseSprites = [];
 
-  const pushPuff = (lx, ly, lz, sx, sy, colHex, op) => {
+  const pushPuff = (lx, ly, lz, sx, sy, colHex, op, isBase = false) => {
     const mat = new THREE.SpriteMaterial({
       map: tex,
       color: colHex,
@@ -68,6 +227,7 @@ function createSpriteAnvilCloud() {
     sp.scale.set(sx, sy, 1);
     group.add(sp);
     sprites.push(sp);
+    if (isBase) baseSprites.push(sp);
   };
 
   // 14 dark indigo-slate storm base sprites (flat base)
@@ -81,7 +241,8 @@ function createSpriteAnvilCloud() {
       0.66 + (i % 4) * 0.09,
       0.32 + (i % 3) * 0.05,
       i % 2 === 0 ? 0x475569 : 0x334155,
-      0.68
+      0.68,
+      true
     );
   }
   // 16 convective mid-level towering core sprites
@@ -136,7 +297,7 @@ function createSpriteAnvilCloud() {
   const veilGroup = new THREE.Group();
   veilGroup.add(veilA, veilB);
 
-  return { cloudGroup: group, sprites, veilGroup, veilMat };
+  return { cloudGroup: group, sprites, baseSprites, veilGroup, veilMat };
 }
 
 // =========================================================================
@@ -195,9 +356,15 @@ function initEkmanScene() {
     }
   };
   const terrain = buildHeightmapDiorama(xMin, xMax, zMin, zMax, 72, 48, ekHeightFn, bedY, ekColorFn);
+  terrain.group.renderOrder = 0;
   scene.add(terrain.group);
 
-  // Subtle ripple-textured animated ocean top surface
+  // Forested coastal landmass (margin >= 0.35 from cutaway walls & shoreline)
+  const coastForest = createInstancedForest(EKMAN_COAST_TREES, { biome: 'broadleaf' });
+  coastForest.update(ekHeightFn, (it, y) => y > seaY + 0.08 && estimateTerrainSlope(ekHeightFn, it.x, it.z) < 0.80);
+  scene.add(coastForest.group);
+
+  // Subtle ripple-textured animated ocean top surface (depthWrite: false so underwater Ekman spiral stays 100% visible!)
   const segX = 32;
   const segZ = 22;
   const topGeo = new THREE.PlaneGeometry(oceanW, oceanD, segX, segZ);
@@ -207,15 +374,17 @@ function initEkmanScene() {
   const topMat = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.56,
     roughness: 0.18,
     metalness: 0.06,
     bumpMap: rippleTex,
     bumpScale: 0.024,
-    side: THREE.DoubleSide
+    side: THREE.DoubleSide,
+    depthWrite: false
   });
   const topMesh = new THREE.Mesh(topGeo, topMat);
   topMesh.position.set(oceanCx, seaY, 0);
+  topMesh.renderOrder = 3;
   scene.add(topMesh);
 
   // Translucent cutaway ocean volume box
@@ -228,6 +397,7 @@ function initEkmanScene() {
   });
   const volMesh = new THREE.Mesh(new THREE.BoxGeometry(oceanW - 0.02, seaY - bedY - 0.08, oceanD - 0.02), volMat);
   volMesh.position.set(oceanCx, (seaY + bedY + 0.06) * 0.5, 0);
+  volMesh.renderOrder = 1;
   scene.add(volMesh);
 
   // Subtle glass cutaway edge outline
@@ -236,58 +406,76 @@ function initEkmanScene() {
     new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.28 })
   );
   rimLine.position.set(oceanCx, (seaY + bedY + 0.06) * 0.5, 0);
+  rimLine.renderOrder = 4;
   scene.add(rimLine);
 
-  // Sloped 3D Thermocline glowing plane + front bright edge ribbon
+  // Sloped 3D Thermocline translucent plane + front bright edge ribbon (polygonOffset prevents z-fighting)
   const thermoGeo = new THREE.PlaneGeometry(oceanW - 0.06, oceanD - 0.06, 20, 6);
   thermoGeo.rotateX(-Math.PI * 0.5);
   const thermoMat = new THREE.MeshStandardMaterial({
     color: 0xfde047,
     emissive: 0xf59e0b,
-    emissiveIntensity: 0.45,
+    emissiveIntensity: 0.38,
     transparent: true,
-    opacity: 0.46,
+    opacity: 0.28,
     side: THREE.DoubleSide,
-    depthWrite: false
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1
   });
   const thermoMesh = new THREE.Mesh(thermoGeo, thermoMat);
   thermoMesh.position.set(oceanCx, 0, 0);
+  thermoMesh.renderOrder = 2;
   scene.add(thermoMesh);
 
   const thermoEdgeGeo = new THREE.BufferGeometry().setFromPoints(new Array(21).fill(0).map(() => new THREE.Vector3()));
   const thermoEdge = new THREE.Line(thermoEdgeGeo, new THREE.LineBasicMaterial({ color: 0xfef08a }));
+  thermoEdge.renderOrder = 4;
   scene.add(thermoEdge);
 
-  // Fine mast & Ekman spiral vectors (slender + custom dart tip)
+  // Fine hexagonal prism mast & Ekman spiral vectors (ZERO CylinderGeometry!)
+  const mastMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0, roughness: 0.45, metalness: 0.12, transparent: true, opacity: 0.78, depthWrite: true
+  });
   const mast = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.008, 0.008, 0.88, 6),
-    new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.38 })
+    buildOceanPrismGeo(0.008, 0.008, 0.88, 6),
+    mastMat
   );
-  mast.position.set(-0.62, seaY - 0.44, 0);
+  mast.position.set(-0.62, seaY - 0.88, 0);
+  mast.renderOrder = 5;
   scene.add(mast);
 
-  const windVec = createSlenderVector(0xfacc15, 0.018, 0.14);
-  const netVec = createSlenderVector(0x34d399, 0.018, 0.14);
-  const vertRibbon = createFlowRibbon(0x38bdf8, 0.015, 0.72);
+  const windVec = createSlimOceanVector(0xf59e0b, 1.0);
+  const netVec = createSlimOceanVector(0x10b981, 1.0);
+  windVec.renderOrder = 7; windVec.userData.shaft.renderOrder = 7; windVec.userData.head.renderOrder = 7;
+  netVec.renderOrder = 7; netVec.userData.shaft.renderOrder = 7; netVec.userData.head.renderOrder = 7;
+  const windStream = createStreamlineSegments(18, 5, 0.88);
+  windStream.lines.renderOrder = 7;
+  const vertStream = createStreamlineSegments(32, 6, 0.94);
+  vertStream.lines.renderOrder = 5;
   const spiralVecs = [
-    createSlenderVector(0x22d3ee, 0.024, 0.16),
-    createSlenderVector(0x38bdf8, 0.021, 0.14),
-    createSlenderVector(0x818cf8, 0.018, 0.125),
-    createSlenderVector(0xc084fc, 0.015, 0.11)
+    createSlimOceanVector(0x22d3ee, 1.06),
+    createSlimOceanVector(0x38bdf8, 0.98),
+    createSlimOceanVector(0x818cf8, 0.90),
+    createSlimOceanVector(0xc084fc, 0.82)
   ];
   for (const sv of spiralVecs) {
-    sv.userData.mat.emissiveIntensity = 0.62;
-    sv.userData.mat.opacity = 0.96;
+    sv.userData.mat.emissiveIntensity = 0.42;
+    sv.renderOrder = 6;
+    sv.userData.shaft.renderOrder = 6;
+    sv.userData.head.renderOrder = 6;
   }
-  scene.add(windVec, netVec, vertRibbon, ...spiralVecs);
+  scene.add(windVec, netVec, windStream.lines, vertStream.lines, ...spiralVecs);
 
   const spiralTubeMat = new THREE.MeshBasicMaterial({
     color: 0xe0f2fe,
     transparent: true,
-    opacity: 0.90,
+    opacity: 0.92,
     depthTest: true
   });
   const spiralTube = new THREE.Mesh(new THREE.BufferGeometry(), spiralTubeMat);
+  spiralTube.renderOrder = 5;
   scene.add(spiralTube);
 
   // Soft glowing nutrient/plankton plume (THREE.Points with glow sprite)
@@ -304,19 +492,21 @@ function initEkmanScene() {
     blending: THREE.AdditiveBlending
   });
   const plumePts = new THREE.Points(plumeGeo, plumeMat);
+  plumePts.renderOrder = 5;
   scene.add(plumePts);
 
   // Streamlined fish school
   const fishes = [];
   for (let i = 0; i < 7; i += 1) {
     const f = createSleekFish(0xe0f2fe);
+    f.renderOrder = 5;
     scene.add(f);
     fishes.push(f);
   }
 
   ekState = {
-    scene, camera, topGeo, topMat, rippleTex, thermoGeo, thermoEdge,
-    windVec, netVec, vertRibbon, spiralVecs, spiralTube, lastSpiralKey: '',
+    scene, camera, topGeo, topMat, rippleTex, thermoGeo, thermoMat, thermoEdge, mastMat,
+    windVec, netVec, windStream, vertStream, spiralVecs, spiralTube, spiralTubeMat, lastSpiralKey: '',
     plumeGeo, plumeMat, plumePts, fishes,
     oceanW, oceanD, oceanCx, seaY, bedY, volMat, plumeN
   };
@@ -333,8 +523,19 @@ export function renderEkmanDiorama3D(ctx, rect, ekman, cameraOpts = {}, timeSec 
   const h = Math.max(64, Math.round(rect.h));
   setSharedRendererSize(w, h, dpr);
 
+  s.topMat.opacity = isDark ? 0.58 : 0.48;
   s.volMat.color.setHex(isDark ? 0x0369a1 : 0x0284c7);
   s.volMat.opacity = isDark ? 0.24 : 0.20;
+  s.thermoMat.opacity = isDark ? 0.30 : 0.22;
+  s.thermoMat.emissiveIntensity = isDark ? 0.42 : 0.20;
+  s.mastMat.color.setHex(isDark ? 0xe2e8f0 : 0x334155);
+  s.mastMat.opacity = isDark ? 0.65 : 0.80;
+  s.spiralTubeMat.color.setHex(isDark ? 0xe0f2fe : 0x0369a1);
+  const desiredEkBlend = isDark ? THREE.AdditiveBlending : THREE.NormalBlending;
+  if (s.plumeMat.blending !== desiredEkBlend) {
+    s.plumeMat.blending = desiredEkBlend;
+    s.plumeMat.needsUpdate = true;
+  }
 
   const yawRad = (cameraOpts.yawDeg ?? -26) * DEG2RAD;
   const pitchRad = clamp(cameraOpts.pitchDeg ?? 24, 4, 78) * DEG2RAD;
@@ -415,20 +616,37 @@ export function renderEkmanDiorama3D(ctx, rect, ekman, cameraOpts = {}, timeSec 
   const windLen = 0.78 + clamp(ekman.windSpeedMs ?? 10, 2, 20) * 0.04;
   const wMidX = -0.62;
   const wY = s.seaY + 0.50;
-  setSlenderVector(
+  setSlimOceanVector(
     s.windVec,
     wMidX - wdx * windLen * 0.45, wY, -wdz * windLen * 0.45,
     wMidX + wdx * windLen * 0.55, wY, wdz * windLen * 0.55
   );
 
+  // Animated surface wind streamline streaks aligned with windDirDeg
+  const wPx = -wdz;
+  const wPz = wdx;
+  const windCurves = [-0.45, 0, 0.45].map((off) => ({
+    curve: new THREE.CatmullRomCurve3([
+      new THREE.Vector3(wMidX - wdx * 0.85 + wPx * off, wY, -wdz * 0.85 + wPz * off),
+      new THREE.Vector3(wMidX + wPx * off, wY + 0.02, wPz * off),
+      new THREE.Vector3(wMidX + wdx * 0.85 + wPx * off, wY, wdz * 0.85 + wPz * off)
+    ]),
+    colDark: 0xfbbf24,
+    colLight: 0xd97706
+  }));
+  writeCurveStreaks(s.windStream, windCurves, timeSec, 0.35 + (ekman.windSpeedMs ?? 10) * 0.02, isDark, 0.14, 0.28);
+
   const hemiSign = Math.abs(ekman.latDeg ?? -15) < 2 ? 0 : ((ekman.latDeg ?? -15) > 0 ? 1 : -1);
   const mastX = -0.62;
   const wDir = ekman.windDirDeg ?? 0;
+  const spiralCols = isDark
+    ? [0x22d3ee, 0x38bdf8, 0x818cf8, 0xc084fc]
+    : [0x0369a1, 0x1d4ed8, 0x4338ca, 0x7e22ce];
   for (let i = 0; i < 4; i += 1) {
     const depth = 0.08 + i * 0.22;
     const ang = (wDir + hemiSign * (45 + i * 45)) * DEG2RAD;
     const len = 0.88 * Math.exp(-i * 0.48);
-    setSlenderVector(s.spiralVecs[i], mastX, s.seaY - depth, 0, mastX + Math.sin(ang) * len, s.seaY - depth, -Math.cos(ang) * len);
+    setSlimOceanVector(s.spiralVecs[i], mastX, s.seaY - depth, 0, mastX + Math.sin(ang) * len, s.seaY - depth, -Math.cos(ang) * len, spiralCols[i]);
   }
   const spKey = `${Math.round(wDir)}:${hemiSign}`;
   if (s.lastSpiralKey !== spKey) {
@@ -448,25 +666,29 @@ export function renderEkmanDiorama3D(ctx, rect, ekman, cameraOpts = {}, timeSec 
 
   const netAng = ((ekman.windDirDeg ?? 0) + hemiSign * 90) * DEG2RAD;
   const netLen = isNeutral ? 0.0 : 0.96;
-  setSlenderVector(
+  setSlimOceanVector(
     s.netVec,
     mastX, s.seaY + 0.07, 0,
     mastX + Math.sin(netAng) * netLen, s.seaY + 0.07, -Math.cos(netAng) * netLen,
-    0x34d399
+    0x10b981
   );
 
-  // Curved vertical upwelling/downwelling ribbon + glowing plume
+  // Smooth animated 3D upwelling / downwelling streamline streaks + glowing plume (ZERO pipe arrows!)
   if (isNeutral) {
-    s.vertRibbon.visible = false;
+    s.vertStream.lines.visible = false;
     s.plumePts.visible = false;
   } else if (isUp) {
-    updateFlowRibbon(
-      s.vertRibbon,
-      [[-0.35, s.bedY + 0.22, 0.42], [0.22, s.bedY + 0.34, 0.42], [0.58, -0.35, 0.42], [0.45, s.seaY - 0.14, 0.42]],
-      0x38bdf8, 0.14, 28
-    );
+    s.vertStream.lines.visible = true;
+    const upCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.65, s.bedY + 0.20, 0.22),
+      new THREE.Vector3(0.18, s.bedY + 0.34, 0.22),
+      new THREE.Vector3(0.56, -0.34, 0.22),
+      new THREE.Vector3(0.32, s.seaY - 0.12, 0.22),
+      new THREE.Vector3(-0.55, s.seaY - 0.08, 0.22)
+    ]);
+    writeCurveStreaks(s.vertStream, [{ curve: upCurve, colDark: 0x38bdf8, colLight: 0x0284c7 }], timeSec, 0.26 + intensity * 0.12, isDark, 0.68, 0.26);
     s.plumePts.visible = true;
-    s.plumeMat.color.setHex(0x34d399);
+    s.plumeMat.color.setHex(isDark ? 0x34d399 : 0x047857);
     const pArr = s.plumeGeo.attributes.position.array;
     for (let i = 0; i < s.plumeN; i += 1) {
       const rise = ((i / s.plumeN) + timeSec * 0.18) % 1;
@@ -478,13 +700,17 @@ export function renderEkmanDiorama3D(ctx, rect, ekman, cameraOpts = {}, timeSec 
     }
     s.plumeGeo.attributes.position.needsUpdate = true;
   } else {
-    updateFlowRibbon(
-      s.vertRibbon,
-      [[0.18, s.seaY - 0.08, 0.42], [0.56, -0.18, 0.42], [0.48, -0.68, 0.42], [0.08, s.bedY + 0.24, 0.42]],
-      0xfb923c, 0.14, 28
-    );
+    s.vertStream.lines.visible = true;
+    const dnCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.45, s.seaY - 0.08, 0.22),
+      new THREE.Vector3(0.38, s.seaY - 0.10, 0.22),
+      new THREE.Vector3(0.56, -0.22, 0.22),
+      new THREE.Vector3(0.42, -0.72, 0.22),
+      new THREE.Vector3(-0.22, s.bedY + 0.24, 0.22)
+    ]);
+    writeCurveStreaks(s.vertStream, [{ curve: dnCurve, colDark: 0xfb923c, colLight: 0xea580c }], timeSec, 0.24 + intensity * 0.12, isDark, 0.68, 0.26);
     s.plumePts.visible = true;
-    s.plumeMat.color.setHex(0xfdba74);
+    s.plumeMat.color.setHex(isDark ? 0xfdba74 : 0xd97706);
     const pArr = s.plumeGeo.attributes.position.array;
     for (let i = 0; i < s.plumeN; i += 1) {
       const drop = ((i / s.plumeN) + timeSec * 0.18) % 1;
@@ -512,7 +738,14 @@ export function renderEkmanDiorama3D(ctx, rect, ekman, cameraOpts = {}, timeSec 
     }
   }
 
-  renderer.render(s.scene, s.camera);
+  try {
+    renderer.toneMapping = DIORAMA_TONE_MAPPING;
+    renderer.toneMappingExposure = DIORAMA_TONE_EXPOSURE;
+    renderer.render(s.scene, s.camera);
+  } finally {
+    renderer.toneMapping = DIORAMA_TONE_MAPPING;
+    renderer.toneMappingExposure = DIORAMA_TONE_EXPOSURE;
+  }
   ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
 
   const tmp = new THREE.Vector3();
@@ -523,9 +756,9 @@ export function renderEkmanDiorama3D(ctx, rect, ekman, cameraOpts = {}, timeSec 
     anchors: {
       wind: project3D(wMidX + wdx * 0.25, wY + 0.22, wdz * 0.25),
       netEkman: project3D(mastX + Math.sin(netAng) * 0.65, s.seaY + 0.20, -Math.cos(netAng) * 0.65),
-      coast: project3D(1.80, s.seaY + 0.88, 0),
-      thermocline: project3D(-1.35, baseThY, 1.35),
-      verticalFlow: project3D(-0.92, (s.seaY + s.bedY) * 0.56, 1.32)
+      coast: project3D(1.80, s.seaY + 0.96, 0),
+      thermocline: project3D(-1.62, baseThY + 0.08, 1.35),
+      verticalFlow: project3D(0.55, -0.34, 0.92)
     }
   };
 }
@@ -619,11 +852,21 @@ function initEnsoScene() {
   });
   scene.add(terrain.group);
 
+  // West coastline forest (Thailand/Indonesia: lush green La Niña -> dry amber El Niño)
+  const westForest = createInstancedForest(ENSO_WEST_TREES, { biome: 'broadleaf' });
+  westForest.canopyMesh?.material && (westForest.canopyMesh.material.vertexColors = false);
+  westForest.update(
+    enHeightFn,
+    (it, y) => y > seaY + 0.08 && estimateTerrainSlope(enHeightFn, it.x, it.z) < 0.85,
+    () => 0x229844
+  );
+  scene.add(westForest.group);
+
   // Cache vertex normals for fast West-terrain biome updates when ENSO phase changes
   const terrainNormAttr = terrain.topGeo.attributes.normal;
   const terrainColAttr = terrain.topGeo.attributes.color;
 
-  // Dynamic SST Wave Surface with procedural water ripple texture
+  // Dynamic SST Wave Surface with procedural water ripple texture (depthWrite: false for crisp underwater elements)
   const topGeo = new THREE.PlaneGeometry(oceanW, oceanD, 48, 20);
   topGeo.rotateX(-Math.PI * 0.5);
   topGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(topGeo.attributes.position.count * 3), 3));
@@ -631,15 +874,17 @@ function initEnsoScene() {
   const topMat = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     transparent: true,
-    opacity: 0.84,
+    opacity: 0.80,
     roughness: 0.18,
     metalness: 0.06,
     bumpMap: rippleTex,
     bumpScale: 0.024,
-    side: THREE.DoubleSide
+    side: THREE.DoubleSide,
+    depthWrite: false
   });
   const topMesh = new THREE.Mesh(topGeo, topMat);
   topMesh.position.set(0, seaY, 0);
+  topMesh.renderOrder = 3;
   scene.add(topMesh);
 
   // Translucent deep cold water cutaway box
@@ -648,6 +893,7 @@ function initEnsoScene() {
     new THREE.MeshStandardMaterial({ color: 0x075985, transparent: true, opacity: 0.34, depthWrite: false })
   );
   volMesh.position.set(0, (seaY + bedY) * 0.5, 0);
+  volMesh.renderOrder = 1;
   scene.add(volMesh);
 
   // Equator & Date Line 180° surface hairlines
@@ -673,7 +919,9 @@ function initEnsoScene() {
     side: THREE.DoubleSide,
     depthWrite: false
   });
-  scene.add(new THREE.Mesh(thermoGeo, thermoMat));
+  const thermoEnsoMesh = new THREE.Mesh(thermoGeo, thermoMat);
+  thermoEnsoMesh.renderOrder = 2;
+  scene.add(thermoEnsoMesh);
 
   const thermoEdgeGeo = new THREE.BufferGeometry().setFromPoints(new Array(29).fill(0).map(() => new THREE.Vector3()));
   const thermoEdge = new THREE.Line(thermoEdgeGeo, new THREE.LineBasicMaterial({ color: 0xfef08a }));
@@ -698,23 +946,19 @@ function initEnsoScene() {
     depthWrite: false
   })));
 
-  // Slender translucent CatmullRomCurve3 Walker Circulation ribbons (NO thick rigid pipes!)
-  const tradeRib = createFlowRibbon(0x34d399, 0.017, 0.72);
-  const tradeRib2 = createFlowRibbon(0xf97316, 0.015, 0.72);
-  const upperRib = createFlowRibbon(0xfb923c, 0.015, 0.70);
-  const upperRib2 = createFlowRibbon(0xfb923c, 0.014, 0.68);
-  const riseRib = createFlowRibbon(0xf87171, 0.016, 0.74);
-  const sinkRib = createFlowRibbon(0x60a5fa, 0.016, 0.72);
-  const sinkRib2 = createFlowRibbon(0x60a5fa, 0.014, 0.66);
-  const upwellRib = createFlowRibbon(0x7dd3fc, 0.016, 0.76);
-  scene.add(tradeRib, tradeRib2, upperRib, upperRib2, riseRib, sinkRib, sinkRib2, upwellRib);
+  // Smooth animated 3D Walker Circulation & Peru upwelling streamline streaks (ZERO rigid pipes!)
+  const walkerStream = createStreamlineSegments(64, 6, 0.94);
+  const upwellStream = createStreamlineSegments(24, 6, 0.94);
+  walkerStream.lines.renderOrder = 6;
+  upwellStream.lines.renderOrder = 5;
+  scene.add(walkerStream.lines, upwellStream.lines);
 
   // Animated glowing flow particles along Walker Circulation curves
   const flowN = 96;
   const flowGeo = new THREE.BufferGeometry();
   flowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(flowN * 3), 3));
   flowGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(flowN * 3), 3));
-  const flowPts = new THREE.Points(flowGeo, new THREE.PointsMaterial({
+  const flowMat = new THREE.PointsMaterial({
     map: getGlowDotTexture(),
     vertexColors: true,
     size: 0.14,
@@ -722,28 +966,29 @@ function initEnsoScene() {
     opacity: 0.90,
     depthWrite: false,
     blending: THREE.AdditiveBlending
-  }));
+  });
+  const flowPts = new THREE.Points(flowGeo, flowMat);
+  flowPts.renderOrder = 6;
   scene.add(flowPts);
 
   // 48 layered sprite anvil Cb cloud + translucent rain veil curtain + 160 rain streaks
-  const { cloudGroup, veilGroup, veilMat } = createSpriteAnvilCloud();
+  const { cloudGroup, baseSprites, veilGroup, veilMat } = createSpriteAnvilCloud();
   const cloudShadow = createCloudShadowPatch({ x0: -3.25, x1: 3.25, z0: -1.18, z1: 1.18 }, 18, 12);
   scene.add(cloudGroup, veilGroup, cloudShadow);
 
   const rainN = 160;
   const rainGeo = new THREE.BufferGeometry();
   rainGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rainN * 6), 3));
-  const rainLines = new THREE.LineSegments(
-    rainGeo,
-    new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.64 })
-  );
+  const rainMat = new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.64 });
+  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+  rainLines.renderOrder = 6;
   scene.add(rainLines);
 
   // Peru coastal plankton glow plume + streamlined fish school
   const pPlumeN = 48;
   const pPlumeGeo = new THREE.BufferGeometry();
   pPlumeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pPlumeN * 3), 3));
-  const pPlumePts = new THREE.Points(pPlumeGeo, new THREE.PointsMaterial({
+  const pPlumeMat = new THREE.PointsMaterial({
     map: getGlowDotTexture(),
     color: 0x34d399,
     size: 0.14,
@@ -751,22 +996,25 @@ function initEnsoScene() {
     opacity: 0.78,
     depthWrite: false,
     blending: THREE.AdditiveBlending
-  }));
+  });
+  const pPlumePts = new THREE.Points(pPlumeGeo, pPlumeMat);
+  pPlumePts.renderOrder = 5;
   scene.add(pPlumePts);
 
   const fishes = [];
   for (let i = 0; i < 7; i += 1) {
     const f = createSleekFish(0xe0f2fe);
+    f.renderOrder = 5;
     scene.add(f);
     fishes.push(f);
   }
 
   enState = {
-    scene, camera, terrain, terrainNormAttr, terrainColAttr, enColorFn, lastEb: -1,
+    scene, camera, terrain, westForest, enHeightFn, terrainNormAttr, terrainColAttr, enColorFn, lastEb: -1,
     topGeo, rippleTex, thermoGeo, thermoEdge, warmFrontGeo,
-    tradeRib, tradeRib2, upperRib, upperRib2, riseRib, sinkRib, sinkRib2, upwellRib,
-    flowGeo, flowN, cloudGroup, veilGroup, veilMat,
-    rainLines, rainGeo, rainN, pPlumeGeo, pPlumePts, pPlumeN, fishes, cloudShadow,
+    walkerStream, upwellStream,
+    flowGeo, flowMat, flowN, cloudGroup, baseSprites, veilGroup, veilMat,
+    rainLines, rainGeo, rainMat, rainN, pPlumeGeo, pPlumeMat, pPlumePts, pPlumeN, fishes, cloudShadow,
     oceanW, oceanD, seaY, bedY, wfSegs
   };
   return enState;
@@ -813,6 +1061,12 @@ export function renderEnsoDiorama3D(ctx, rect, enso, walker, cameraOpts = {}, ti
       s.terrainColAttr.setXYZ(i, cTmp.r, cTmp.g, cTmp.b);
     }
     s.terrainColAttr.needsUpdate = true;
+    const treeTint = lerpColorHex([34, 152, 68], [217, 119, 6], eb).getHex();
+    s.westForest.update(
+      s.enHeightFn,
+      (it, y) => y > s.seaY + 0.08 && estimateTerrainSlope(s.enHeightFn, it.x, it.z) < 0.85,
+      () => treeTint
+    );
     s.lastEb = eb;
   }
 
@@ -910,72 +1164,52 @@ export function renderEnsoDiorama3D(ctx, rect, enso, walker, cameraOpts = {}, ti
     waterY: s.seaY
   });
 
-  const activeCurves = [];
-  if (!isTwoCell) {
-    const cT = updateFlowRibbon(s.tradeRib, [
-      [highX - 0.18, surfArrowY, 0],
-      [(highX + lowX) * 0.5, surfArrowY - 0.04, 0],
-      [lowX + 0.26, surfArrowY + 0.04, 0]
-    ], 0x34d399, 0.14);
-    s.tradeRib2.visible = false;
-    const cU = updateFlowRibbon(s.upperRib, [
-      [lowX + 0.24, skyY - 0.04, 0],
-      [(highX + lowX) * 0.5, skyY + 0.08, 0],
-      [highX - 0.08, skyY - 0.05, 0]
-    ], 0xfb923c, 0.13);
-    s.upperRib2.visible = false;
-    s.sinkRib2.visible = false;
-    if (cT) activeCurves.push({ curve: cT, col: 0x6ee7b7 });
-    if (cU) activeCurves.push({ curve: cU, col: 0xfdba74 });
-  } else {
-    const cT1 = updateFlowRibbon(s.tradeRib, [
-      [highX + 0.14, surfArrowY, 0],
-      [(highX + lowX) * 0.5, surfArrowY - 0.03, 0],
-      [lowX - 0.28, surfArrowY + 0.03, 0]
-    ], 0xf97316, 0.13);
-    const cT2 = updateFlowRibbon(s.tradeRib2, [
-      [s.oceanW * 0.44, surfArrowY, 0],
-      [(s.oceanW * 0.44 + lowX) * 0.5, surfArrowY - 0.03, 0],
-      [lowX + 0.28, surfArrowY + 0.03, 0]
-    ], 0x34d399, 0.13);
-    const cU1 = updateFlowRibbon(s.upperRib, [
-      [lowX - 0.22, skyY - 0.02, 0],
-      [(highX + lowX) * 0.5, skyY + 0.08, 0],
-      [highX + 0.08, skyY - 0.04, 0]
-    ], 0xfb923c, 0.12);
-    const cU2 = updateFlowRibbon(s.upperRib2, [
-      [lowX + 0.22, skyY - 0.02, 0],
-      [(s.oceanW * 0.44 + lowX) * 0.5, skyY + 0.08, 0],
-      [s.oceanW * 0.44 - 0.06, skyY - 0.04, 0]
-    ], 0xfb923c, 0.12);
-    const cS2 = updateFlowRibbon(s.sinkRib2, [
-      [s.oceanW * 0.44, skyY - 0.06, 0.16],
-      [s.oceanW * 0.44 + 0.04, (skyY + surfArrowY) * 0.5, 0.18],
-      [s.oceanW * 0.44, surfArrowY + 0.08, 0.14]
-    ], 0x60a5fa, 0.12);
-    if (cT1) activeCurves.push({ curve: cT1, col: 0xfdba74 });
-    if (cT2) activeCurves.push({ curve: cT2, col: 0x6ee7b7 });
-    if (cU1) activeCurves.push({ curve: cU1, col: 0xfdba74 });
-    if (cU2) activeCurves.push({ curve: cU2, col: 0xfdba74 });
-    if (cS2) activeCurves.push({ curve: cS2, col: 0x93c5fd });
+  const isDark = opts.isDark !== false;
+  // Soften dark storm base underside slightly in Light Mode so clouds stay crisp without murkiness
+  for (let i = 0; i < s.baseSprites.length; i += 1) {
+    const sm = s.baseSprites[i].material;
+    sm.color.setHex(isDark ? (i % 2 === 0 ? 0x475569 : 0x334155) : (i % 2 === 0 ? 0x7b8ea3 : 0x64748b));
+    sm.opacity = isDark ? 0.68 : 0.50;
   }
-  const cR = updateFlowRibbon(s.riseRib, [
-    [lowX, surfArrowY + 0.04, 0.34],
-    [lowX, (surfArrowY + cloudBaseY) * 0.5, 0.36],
-    [lowX, cloudBaseY + 0.04, 0.32]
-  ], 0xf87171, 0.13);
-  const cS = updateFlowRibbon(s.sinkRib, [
-    [highX, skyY - 0.06, 0.22],
-    [highX + (isTwoCell ? -0.04 : 0.04), (skyY + surfArrowY) * 0.5, 0.24],
-    [highX, surfArrowY + 0.10, 0.20]
-  ], 0x60a5fa, 0.13);
-  if (cR) activeCurves.push({ curve: cR, col: 0xfca5a5 });
-  if (cS) activeCurves.push({ curve: cS, col: 0x93c5fd });
+  const desiredBlend = isDark ? THREE.AdditiveBlending : THREE.NormalBlending;
+  if (s.flowMat.blending !== desiredBlend) {
+    s.flowMat.blending = desiredBlend;
+    s.flowMat.needsUpdate = true;
+  }
+  s.flowMat.size = isDark ? 0.14 : 0.17;
+  s.flowMat.opacity = isDark ? 0.90 : 0.96;
+  s.rainMat.color.setHex(isDark ? 0x7dd3fc : 0x0284c7);
+  s.rainMat.opacity = isDark ? 0.64 : 0.84;
+  if (s.pPlumeMat.blending !== desiredBlend) {
+    s.pPlumeMat.blending = desiredBlend;
+    s.pPlumeMat.needsUpdate = true;
+  }
+  s.pPlumeMat.color.setHex(isDark ? 0x34d399 : 0x047857);
+
+  const activeCurves = [];
+  const mkCurve = (pts, colDark, colLight, beadDark, beadLight) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])));
+    activeCurves.push({ curve, colDark, colLight, beadDark, beadLight });
+  };
+  if (!isTwoCell) {
+    mkCurve([[highX - 0.18, surfArrowY, 0], [(highX + lowX) * 0.5, surfArrowY - 0.04, 0], [lowX + 0.26, surfArrowY + 0.04, 0]], 0x34d399, 0x059669, 0x6ee7b7, 0x047857);
+    mkCurve([[lowX + 0.24, skyY - 0.04, 0], [(highX + lowX) * 0.5, skyY + 0.08, 0], [highX - 0.08, skyY - 0.05, 0]], 0xfb923c, 0xc2410c, 0xfdba74, 0xd97706);
+  } else {
+    mkCurve([[highX + 0.14, surfArrowY, 0], [(highX + lowX) * 0.5, surfArrowY - 0.03, 0], [lowX - 0.28, surfArrowY + 0.03, 0]], 0xf97316, 0xc2410c, 0xfdba74, 0xc2410c);
+    mkCurve([[s.oceanW * 0.44, surfArrowY, 0], [(s.oceanW * 0.44 + lowX) * 0.5, surfArrowY - 0.03, 0], [lowX + 0.28, surfArrowY + 0.03, 0]], 0x34d399, 0x059669, 0x6ee7b7, 0x047857);
+    mkCurve([[lowX - 0.22, skyY - 0.02, 0], [(highX + lowX) * 0.5, skyY + 0.08, 0], [highX + 0.08, skyY - 0.04, 0]], 0xfb923c, 0xc2410c, 0xfdba74, 0xd97706);
+    mkCurve([[lowX + 0.22, skyY - 0.02, 0], [(s.oceanW * 0.44 + lowX) * 0.5, skyY + 0.08, 0], [s.oceanW * 0.44 - 0.06, skyY - 0.04, 0]], 0xfb923c, 0xc2410c, 0xfdba74, 0xd97706);
+    mkCurve([[s.oceanW * 0.44, skyY - 0.06, 0.16], [s.oceanW * 0.44 + 0.04, (skyY + surfArrowY) * 0.5, 0.18], [s.oceanW * 0.44, surfArrowY + 0.08, 0.14]], 0x60a5fa, 0x1d4ed8, 0x93c5fd, 0x1d4ed8);
+  }
+  mkCurve([[lowX, surfArrowY + 0.04, 0.34], [lowX, (surfArrowY + cloudBaseY) * 0.5, 0.36], [lowX, cloudBaseY + 0.04, 0.32]], 0xf87171, 0xdc2626, 0xfca5a5, 0xb91c1c);
+  mkCurve([[highX, skyY - 0.06, 0.22], [highX + (isTwoCell ? -0.04 : 0.04), (skyY + surfArrowY) * 0.5, 0.24], [highX, surfArrowY + 0.10, 0.20]], 0x60a5fa, 0x1d4ed8, 0x93c5fd, 0x1d4ed8);
+
+  const spd = 0.22 + clamp(enso.tradeWindStrength ?? 1.0, 0.2, 1.8) * 0.16;
+  writeCurveStreaks(s.walkerStream, activeCurves, timeSec, spd, isDark, 0.28, 0.28);
 
   // Stream animated glowing particles along the exact Walker CatmullRomCurve3 paths
   const fPos = s.flowGeo.attributes.position.array;
   const fCol = s.flowGeo.attributes.color.array;
-  const spd = 0.22 + clamp(enso.tradeWindStrength ?? 1.0, 0.2, 1.8) * 0.16;
   const tmpPt = new THREE.Vector3();
   const cFlow = new THREE.Color();
   for (let i = 0; i < s.flowN; i += 1) {
@@ -987,7 +1221,7 @@ export function renderEnsoDiorama3D(ctx, rect, enso, walker, cameraOpts = {}, ti
     fPos[i * 3] = tmpPt.x;
     fPos[i * 3 + 1] = tmpPt.y;
     fPos[i * 3 + 2] = tmpPt.z + jitterZ;
-    cFlow.setHex(item.col);
+    cFlow.setHex(isDark ? item.beadDark : item.beadLight);
     fCol[i * 3] = cFlow.r;
     fCol[i * 3 + 1] = cFlow.g;
     fCol[i * 3 + 2] = cFlow.b;
@@ -1017,15 +1251,17 @@ export function renderEnsoDiorama3D(ctx, rect, enso, walker, cameraOpts = {}, ti
   }
   s.rainGeo.attributes.position.needsUpdate = true;
 
-  // Peru coastal upwelling smooth ribbon, plankton glow plume & fish school
+  // Peru coastal upwelling smooth streamline streaks, plankton glow plume & fish school
   const upStr = clamp(enso.peruUpwellingIndex ?? 1.0, 0.05, 1.8);
   if (upStr > 0.25) {
+    s.upwellStream.lines.visible = true;
     const topY = s.bedY + 0.16 + Math.min(0.92, 0.52 * upStr);
-    updateFlowRibbon(s.upwellRib, [
-      [1.45, s.bedY + 0.18, 0.62],
-      [1.82, (s.bedY + topY) * 0.45, 0.64],
-      [1.98, topY, 0.62]
-    ], 0x7dd3fc, 0.13, 24);
+    const peruCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(1.40, s.bedY + 0.16, 0.42),
+      new THREE.Vector3(1.82, (s.bedY + topY) * 0.45, 0.44),
+      new THREE.Vector3(1.98, topY, 0.42)
+    ]);
+    writeCurveStreaks(s.upwellStream, [{ curve: peruCurve, colDark: 0x7dd3fc, colLight: 0x0284c7 }], timeSec, 0.24 + upStr * 0.10, isDark, 0.42, 0.34);
     s.pPlumePts.visible = true;
     const pArr = s.pPlumeGeo.attributes.position.array;
     for (let i = 0; i < s.pPlumeN; i += 1) {
@@ -1036,7 +1272,7 @@ export function renderEnsoDiorama3D(ctx, rect, enso, walker, cameraOpts = {}, ti
     }
     s.pPlumeGeo.attributes.position.needsUpdate = true;
   } else {
-    s.upwellRib.visible = false;
+    s.upwellStream.lines.visible = false;
     s.pPlumePts.visible = false;
   }
 
@@ -1050,7 +1286,14 @@ export function renderEnsoDiorama3D(ctx, rect, enso, walker, cameraOpts = {}, ti
     }
   }
 
-  renderer.render(s.scene, s.camera);
+  try {
+    renderer.toneMapping = DIORAMA_TONE_MAPPING;
+    renderer.toneMappingExposure = DIORAMA_TONE_EXPOSURE;
+    renderer.render(s.scene, s.camera);
+  } finally {
+    renderer.toneMapping = DIORAMA_TONE_MAPPING;
+    renderer.toneMappingExposure = DIORAMA_TONE_EXPOSURE;
+  }
   ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
 
   const tmp = new THREE.Vector3();
@@ -1064,7 +1307,7 @@ export function renderEnsoDiorama3D(ctx, rect, enso, walker, cameraOpts = {}, ti
       tradeWind: project3D((lowX + highX) * 0.5, surfArrowY + 0.22, 0.28),
       thermocline: project3D(0, depthToY(sampleProfileDepth(0.5), s.seaY) - 0.16, s.oceanD * 0.52),
       equator: project3D(0, s.seaY + 0.08, 0),
-      westCoast: project3D(-2.82, s.seaY + 0.88, 0),
+      westCoast: project3D(-2.82, s.seaY + 1.28, 0),
       eastCoast: project3D(2.92, s.seaY + 1.56, 0)
     }
   };
