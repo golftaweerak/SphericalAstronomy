@@ -24,14 +24,16 @@ body.is-charts-mode [id^="btnResetCam"] {
   display: none !important;
 }
 body.is-charts-mode #weControlDock,
-body.is-charts-mode #mcControlDock {
+body.is-charts-mode #mcControlDock,
+body.is-charts-mode #meControlDock {
   display: flex !important;
   visibility: visible !important;
   pointer-events: auto !important;
 }
 @media (max-width: 1099px) {
   body.is-charts-mode #weControlDock,
-  body.is-charts-mode #mcControlDock {
+  body.is-charts-mode #mcControlDock,
+  body.is-charts-mode #meControlDock {
     bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
