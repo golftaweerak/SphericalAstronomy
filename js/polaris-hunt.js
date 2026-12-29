@@ -78,6 +78,39 @@
     return Math.acos(clamp(vecDot(vecNorm(a), vecNorm(b)), -1, 1));
   }
 
+  function sphericalSpanDeg(az1, alt1, az2, alt2) {
+    const a1 = clamp(Number(alt1), -90, 90) * DEG2RAD;
+    const a2 = clamp(Number(alt2), -90, 90) * DEG2RAD;
+    const dz = (Number(az2) - Number(az1)) * DEG2RAD;
+    const cosC = clamp(Math.sin(a1) * Math.sin(a2) + Math.cos(a1) * Math.cos(a2) * Math.cos(dz), -1, 1);
+    return Math.acos(cosC) * RAD2DEG;
+  }
+
+  function sampleGreatCircle(vStart, vEnd, steps) {
+    const a = vecNorm(vStart);
+    const b = vecNorm(vEnd);
+    const dotAB = clamp(vecDot(a, b), -1, 1);
+    const ang = Math.acos(dotAB);
+    const n = Math.max(2, steps || 12);
+    if (ang < 1e-9) return [nwuToAzAlt(a), nwuToAzAlt(b)];
+    const uT = vecNorm({
+      x: b.x - dotAB * a.x,
+      y: b.y - dotAB * a.y,
+      z: b.z - dotAB * a.z
+    });
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const th = (i / n) * ang;
+      const pt = vecNorm({
+        x: Math.cos(th) * a.x + Math.sin(th) * uT.x,
+        y: Math.cos(th) * a.y + Math.sin(th) * uT.y,
+        z: Math.cos(th) * a.z + Math.sin(th) * uT.z
+      });
+      pts.push(nwuToAzAlt(pt));
+    }
+    return pts;
+  }
+
   function getProjectionMetrics(width, height, latDeg) {
     const w = Math.max(120, Number(width) || 800);
     const h = Math.max(120, Number(height) || 520);
@@ -161,6 +194,32 @@
     };
   }
 
+  /**
+   * Exact inverse Azimuthal-Equidistant projection from canvas pixels (px, py) to spherical { azDeg, altDeg }.
+   */
+  function unprojectNorthernSky(px, py, opts) {
+    const m = getProjectionMetrics(opts?.width, opts?.height, opts?.latDeg);
+    const xDeg = (Number(px) - m.cx) / m.pxPerDeg;
+    const yDeg = (m.cy - Number(py)) / m.pxPerDeg;
+    const xRad = xDeg * DEG2RAD;
+    const yRad = yDeg * DEG2RAD;
+    const c = Math.hypot(xRad, yRad);
+    if (c < 1e-12) {
+      return { azDeg: 0, altDeg: m.altCenter };
+    }
+    const alt0 = m.altCenter * DEG2RAD;
+    const sinAlt0 = Math.sin(alt0);
+    const cosAlt0 = Math.cos(alt0);
+    const sinC = Math.sin(c);
+    const cosC = Math.cos(c);
+
+    const sinAlt = clamp(cosC * sinAlt0 + (yRad * sinC * cosAlt0) / c, -1, 1);
+    const altDeg = Math.asin(sinAlt) * RAD2DEG;
+    const dAzRad = Math.atan2(xRad * sinC, c * cosAlt0 * cosC - yRad * sinAlt0 * sinC);
+    const azDeg = Math.abs(xDeg) < 1e-12 ? (c * RAD2DEG <= 180 ? 0 : 180) : mod360(dAzRad * RAD2DEG);
+    return { azDeg, altDeg };
+  }
+
   function resolveStarEntry(starsDb, key) {
     if (!starsDb) return null;
     const s = starsDb[key];
@@ -214,11 +273,13 @@
     const merak = stars.merak;
     const dubhe = stars.dubhe;
     const polaris = stars.polaris;
+    const caph = stars.caph;
     const schedar = stars.schedar;
     const navi = stars.navi;
     const ruchbah = stars.ruchbah;
+    const segin = stars.segin;
 
-    if (!merak || !dubhe || !polaris || !schedar || !navi || !ruchbah) {
+    if (!merak || !dubhe || !polaris || !caph || !schedar || !navi || !ruchbah || !segin) {
       throw new Error('Missing required J2000 stars in starsDb');
     }
 
@@ -275,36 +336,48 @@
     const gcNormal = vecNorm(vecCross(vM, vD));
     const closestApproachDeg = Math.asin(clamp(Math.abs(vecDot(gcNormal, vP)), 0, 1)) * RAD2DEG;
 
-    // Cassiopeia spherical angle bisector at Navi between Schedar and Ruchbah
+    // Cassiopeia exact textbook outer-wing intersection:
+    // Extend Caph -> Schedar and Segin -> Ruchbah great circles to meet at virtual vertex O (vInt),
+    // then project along great circle O -> Navi outward to 5 * Dist(O, Navi).
+    const vCaph = vecNorm(caph);
+    const vSchedar = vecNorm(schedar);
     const vN = vecNorm(navi);
-    const vS = vecNorm(schedar);
-    const vR = vecNorm(ruchbah);
-    const dotNS = vecDot(vN, vS);
-    const dotNR = vecDot(vN, vR);
-    const tS = vecNorm({ x: vS.x - dotNS * vN.x, y: vS.y - dotNS * vN.y, z: vS.z - dotNS * vN.z });
-    const tR = vecNorm({ x: vR.x - dotNR * vN.x, y: vR.y - dotNR * vN.y, z: vR.z - dotNR * vN.z });
-    let bis = vecNorm({ x: tS.x + tR.x, y: tS.y + tR.y, z: tS.z + tR.z });
-    const dotNP = vecDot(vN, vP);
-    const toP = { x: vP.x - dotNP * vN.x, y: vP.y - dotNP * vN.y, z: vP.z - dotNP * vN.z };
-    if (vecDot(bis, toP) < 0) {
-      bis = { x: -bis.x, y: -bis.y, z: -bis.z };
+    const vRuchbah = vecNorm(ruchbah);
+    const vSegin = vecNorm(segin);
+
+    const n1 = vecNorm(vecCross(vCaph, vSchedar));
+    const n2 = vecNorm(vecCross(vSegin, vRuchbah));
+    let vInt = vecNorm(vecCross(n1, n2));
+    if (vecDot(vInt, vN) < 0) {
+      vInt = { x: -vInt.x, y: -vInt.y, z: -vInt.z };
     }
-    const naviToPolRad = angularDistanceRad(vN, vP);
-    const cassBisectorPts = [];
-    const cassSteps = 24;
+    const cassVertexHoriz = nwuToAzAlt(vInt);
+    const cassWingExtCaph = sampleGreatCircle(vSchedar, vInt, 12);
+    const cassWingExtSegin = sampleGreatCircle(vRuchbah, vInt, 12);
+
+    const dotIN = clamp(vecDot(vInt, vN), -1, 1);
+    const stepIN = Math.acos(dotIN);
+    const uIN = vecNorm({
+      x: vN.x - dotIN * vInt.x,
+      y: vN.y - dotIN * vInt.y,
+      z: vN.z - dotIN * vInt.z
+    });
+    const cassGuidePts = [];
+    const cassSteps = 32;
+    const cassTotalAngle = Math.min(Math.PI * 0.48, 5 * stepIN);
     for (let i = 0; i <= cassSteps; i++) {
-      const th = (i / cassSteps) * naviToPolRad;
+      const th = (i / cassSteps) * cassTotalAngle;
       const pt = vecNorm({
-        x: Math.cos(th) * vN.x + Math.sin(th) * bis.x,
-        y: Math.cos(th) * vN.y + Math.sin(th) * bis.y,
-        z: Math.cos(th) * vN.z + Math.sin(th) * bis.z
+        x: Math.cos(th) * vInt.x + Math.sin(th) * uIN.x,
+        y: Math.cos(th) * vInt.y + Math.sin(th) * uIN.y,
+        z: Math.cos(th) * vInt.z + Math.sin(th) * uIN.z
       });
-      cassBisectorPts.push(nwuToAzAlt(pt));
+      cassGuidePts.push(nwuToAzAlt(pt));
     }
-    const cassNormal = vecNorm(vecCross(vN, bis));
+    const cassNormal = vecNorm(vecCross(vInt, uIN));
     const cassMissDeg = Math.asin(clamp(Math.abs(vecDot(cassNormal, vP)), 0, 1)) * RAD2DEG;
 
-    // Horizon N & vertical altitude drop-line from Polaris down to (Az = 0°, Alt = 0°)
+    // Horizon N & vertical altitude drop-line from Polaris down along constant azimuth (polaris.azDeg, alt -> 0°)
     const polarisHoriz = {
       azDeg: polaris.azDeg,
       altDeg: polaris.altDeg,
@@ -315,11 +388,10 @@
     const horizonNorth = { azDeg: 0, altDeg: 0 };
     const altDropPts = [];
     const dropSteps = 20;
-    const polAzSigned = signedAzDeg(polarisHoriz.azDeg);
     for (let i = 0; i <= dropSteps; i++) {
       const t = i / dropSteps;
       altDropPts.push({
-        azDeg: mod360(polAzSigned * (1 - t)),
+        azDeg: polarisHoriz.azDeg,
         altDeg: polarisHoriz.altDeg * (1 - t)
       });
     }
@@ -334,7 +406,11 @@
       pointerCurvePts,
       fiveStepMissDeg,
       closestApproachDeg,
-      cassBisectorPts,
+      cassWingExtCaph,
+      cassWingExtSegin,
+      cassVertexHoriz,
+      cassGuidePts,
+      cassBisectorPts: cassGuidePts,
       cassMissDeg,
       polarisHoriz,
       horizonNorth,
@@ -350,15 +426,17 @@
     const astro = opts?.astro || root.SphericalAstronomy;
     const catalogs = opts?.catalogs || root.SphericalCatalogs;
 
+    // Ruler anchored in sky coordinates so changing φ or resizing keeps it cleanly attached
     const ruler = {
       active: false,
-      x: null,
-      y: null,
+      baseAzDeg: 0,
+      baseAltDeg: 0,
       angleRad: -Math.PI / 2,
       stacks: 2
     };
 
     let lastMetrics = null;
+    let lastRulerScreen = null;
     let dragMode = null; // 'move' | 'rotate' | null
     let dragOffset = { x: 0, y: 0 };
     let activePointerId = null;
@@ -383,23 +461,49 @@
       ctx.restore();
     }
 
-    function ensureRulerPosition(metrics) {
-      if (ruler.x === null || ruler.y === null || !Number.isFinite(ruler.x) || !Number.isFinite(ruler.y)) {
-        const pN = projectNorthernSky(0, 0, { width: metrics.w, height: metrics.h, latDeg: metrics.lat });
-        ruler.x = Math.min(metrics.w - 60, Math.max(60, pN.x + 28));
-        ruler.y = Math.min(metrics.h - 32, Math.max(40, pN.y));
-      }
+    function getRulerScreenGeom(metrics) {
+      const projOpts = { width: metrics.w, height: metrics.h, latDeg: metrics.lat };
+      const pBase = projectNorthernSky(ruler.baseAzDeg, ruler.baseAltDeg, projOpts);
+      const bx = clamp(pBase.x, 14, metrics.w - 14);
+      const by = clamp(pBase.y, 14, metrics.h - 14);
+      const totalDeg = ruler.stacks * 10;
+      const lenPx = scaleBarLengthPx(totalDeg, metrics.pxPerDeg);
+      const tipX = bx + Math.cos(ruler.angleRad) * lenPx;
+      const tipY = by + Math.sin(ruler.angleRad) * lenPx;
+      const rawHx = bx + Math.cos(ruler.angleRad) * (lenPx + 18);
+      const rawHy = by + Math.sin(ruler.angleRad) * (lenPx + 18);
+      const hx = clamp(rawHx, 14, metrics.w - 14);
+      const hy = clamp(rawHy, 14, metrics.h - 14);
+
+      const baseSky = unprojectNorthernSky(bx, by, projOpts);
+      const tipSky = unprojectNorthernSky(tipX, tipY, projOpts);
+      const spanDeg = sphericalSpanDeg(baseSky.azDeg, baseSky.altDeg, tipSky.azDeg, tipSky.altDeg);
+
+      return {
+        bx,
+        by,
+        tipX,
+        tipY,
+        hx,
+        hy,
+        lenPx,
+        totalDeg,
+        baseSky,
+        tipSky,
+        spanDeg
+      };
     }
 
-    function getRulerHandlePos(metrics) {
-      const lenPx = scaleBarLengthPx(ruler.stacks * 10, metrics.pxPerDeg);
-      const handleOffset = lenPx + 18;
+    function buildRulerPayload(metrics) {
+      const g = metrics ? getRulerScreenGeom(metrics) : null;
       return {
-        x: ruler.x + Math.cos(ruler.angleRad) * handleOffset,
-        y: ruler.y + Math.sin(ruler.angleRad) * handleOffset,
-        tipX: ruler.x + Math.cos(ruler.angleRad) * lenPx,
-        tipY: ruler.y + Math.sin(ruler.angleRad) * lenPx,
-        lenPx
+        ...ruler,
+        baseAltDeg: g ? g.baseSky.altDeg : ruler.baseAltDeg,
+        baseAzDeg: g ? g.baseSky.azDeg : ruler.baseAzDeg,
+        tipAltDeg: g ? g.tipSky.altDeg : 0,
+        tipAzDeg: g ? g.tipSky.azDeg : 0,
+        spanDeg: g ? g.spanDeg : ruler.stacks * 10,
+        totalDeg: ruler.stacks * 10
       };
     }
 
@@ -427,8 +531,9 @@
 
     function drawScaleBar(ctx, metrics, palette) {
       const barLen = scaleBarLengthPx(10, metrics.pxPerDeg);
-      const marginRight = Math.max(22, metrics.w * 0.035);
-      const marginBottom = Math.max(22, metrics.h * 0.045);
+      const isCompact = metrics.w < 460 || metrics.h < 280 || barLen < 56;
+      const marginRight = Math.max(isCompact ? 14 : 22, metrics.w * 0.035);
+      const marginBottom = Math.max(isCompact ? 18 : 22, metrics.h * 0.045);
       const ox = metrics.w - marginRight - barLen;
       const oy = metrics.h - marginBottom;
 
@@ -465,36 +570,51 @@
         ctx.stroke();
       }
 
-      drawHaloText(
-        ctx,
-        'สเกล 10°',
-        ox + barLen * 0.5,
-        oy - 13,
-        palette.scaleBarText,
-        palette.halo,
-        { font: "700 11.5px 'Sarabun', 'Kanit', sans-serif", align: 'center', baseline: 'bottom' }
-      );
-      drawHaloText(
-        ctx,
-        '10°',
-        ox + barLen - 11,
-        oy - barLen * 0.5,
-        palette.scaleBarText,
-        palette.halo,
-        { font: "700 11px 'Sarabun', 'Kanit', sans-serif", align: 'right', baseline: 'middle' }
-      );
+      if (isCompact) {
+        drawHaloText(
+          ctx,
+          '10°',
+          ox + barLen * 0.5,
+          oy - barLen * 0.5 - 4,
+          palette.scaleBarText,
+          palette.halo,
+          { font: "700 10.5px 'Sarabun', 'Kanit', sans-serif", align: 'center', baseline: 'middle' }
+        );
+      } else {
+        drawHaloText(
+          ctx,
+          'สเกล 10°',
+          ox + barLen * 0.5,
+          oy - 13,
+          palette.scaleBarText,
+          palette.halo,
+          { font: "700 11.5px 'Sarabun', 'Kanit', sans-serif", align: 'center', baseline: 'bottom' }
+        );
+        drawHaloText(
+          ctx,
+          '10°',
+          ox + barLen - 11,
+          oy - barLen * 0.5,
+          palette.scaleBarText,
+          palette.halo,
+          { font: "700 11px 'Sarabun', 'Kanit', sans-serif", align: 'right', baseline: 'middle' }
+        );
+      }
       ctx.restore();
     }
 
     function drawRuler(ctx, metrics, palette) {
-      if (!ruler.active) return;
-      ensureRulerPosition(metrics);
-      const totalDeg = ruler.stacks * 10;
-      const lenPx = scaleBarLengthPx(totalDeg, metrics.pxPerDeg);
-      const handle = getRulerHandlePos(metrics);
+      if (!ruler.active) {
+        lastRulerScreen = null;
+        return;
+      }
+      const g = getRulerScreenGeom(metrics);
+      lastRulerScreen = g;
+      const totalDeg = g.totalDeg;
+      const lenPx = g.lenPx;
 
       ctx.save();
-      ctx.translate(ruler.x, ruler.y);
+      ctx.translate(g.bx, g.by);
       ctx.rotate(ruler.angleRad);
 
       const halfW = 11;
@@ -512,6 +632,16 @@
       ctx.moveTo(0, 0);
       ctx.lineTo(lenPx, 0);
       ctx.stroke();
+
+      // Subtle grip dots along the ruler body to afford dragging
+      ctx.fillStyle = palette.rulerTickMinor;
+      const gripCenter = lenPx * 0.5;
+      for (let i = -1; i <= 1; i++) {
+        ctx.beginPath();
+        ctx.arc(gripCenter + i * 6, -halfW * 0.45, 1.3, 0, Math.PI * 2);
+        ctx.arc(gripCenter + i * 6, halfW * 0.45, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // 1° minor, 5° mid, 10° major ticks
       for (let d = 0; d <= totalDeg; d++) {
@@ -533,37 +663,44 @@
       ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Connector + rotation handle at top tip
+      ctx.restore();
+
+      // Connector + clamped rotation handle with rotate glyph outside rotated context
+      ctx.save();
       ctx.strokeStyle = palette.rulerAccent;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(lenPx, 0);
-      ctx.lineTo(lenPx + 18, 0);
+      ctx.moveTo(g.tipX, g.tipY);
+      ctx.lineTo(g.hx, g.hy);
       ctx.stroke();
 
       ctx.fillStyle = palette.rulerHandleBg;
       ctx.beginPath();
-      ctx.arc(lenPx + 18, 0, 7.5, 0, Math.PI * 2);
+      ctx.arc(g.hx, g.hy, 9.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = palette.rulerAccent;
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
+      ctx.fillStyle = palette.rulerAccent;
+      ctx.font = "700 12px 'Sarabun', 'Kanit', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('↻', g.hx, g.hy + 0.5);
       ctx.restore();
 
       // Halo labels outside rotated context so Thai text stays upright
       const angleDeg = mod360((ruler.angleRad + Math.PI / 2) * RAD2DEG);
       const dispTilt = angleDeg > 180 ? angleDeg - 360 : angleDeg;
-      const tipAltApprox = (lastMetrics ? (lastMetrics.pNorthY - handle.tipY) / metrics.pxPerDeg : 0);
       const labelLines = Math.abs(dispTilt) < 6
-        ? `${totalDeg}° (${ruler.stacks}×10°) • ปลาย≈${tipAltApprox.toFixed(1)}°`
-        : `${totalDeg}° (${ruler.stacks}×10°) • เอียง ${Math.abs(dispTilt).toFixed(0)}°`;
-      const midX = (ruler.x + handle.tipX) * 0.5;
-      const midY = (ruler.y + handle.tipY) * 0.5;
+        ? `${g.spanDeg.toFixed(1)}° (${ruler.stacks}×10°) • ปลาย ${g.tipSky.altDeg.toFixed(1)}°`
+        : `${g.spanDeg.toFixed(1)}° • ฐาน ${g.baseSky.altDeg.toFixed(1)}° → ปลาย ${g.tipSky.altDeg.toFixed(1)}°`;
+      const midX = (g.bx + g.tipX) * 0.5;
+      const midY = (g.by + g.tipY) * 0.5;
       const nx = -Math.sin(ruler.angleRad);
       const ny = Math.cos(ruler.angleRad);
-      const lx = midX + nx * 24;
-      const ly = midY + ny * 24;
+      const lx = clamp(midX + nx * 24, 92, metrics.w - 92);
+      const ly = clamp(midY + ny * 24, 18, metrics.h - 24);
 
       drawHaloText(
         ctx,
@@ -580,7 +717,7 @@
       if (!canvas || !astro || !catalogs) return;
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(240, Math.round(rect.width || canvas.clientWidth || 720));
-      const height = Math.max(220, Math.round(rect.height || canvas.clientHeight || 460));
+      const height = Math.max(180, Math.round(rect.height || canvas.clientHeight || 460));
       const dpr = Math.min(root.devicePixelRatio || 1, 2.5);
       const targetW = Math.round(width * dpr);
       const targetH = Math.round(height * dpr);
@@ -620,7 +757,9 @@
             constLabel: '#0c4a6e',
             hopLine: '#b45309',
             cassLine: '#0f766e',
+            cassExt: 'rgba(15, 118, 110, 0.52)',
             altLine: '#b91c1c',
+            ncpColor: '#0c4a6e',
             polarisGlow: 'rgba(180, 83, 9, 0.32)',
             scaleBar: '#0f172a',
             scaleBarText: '#0f172a',
@@ -649,7 +788,9 @@
             constLabel: '#7dd3fc',
             hopLine: '#fbbf24',
             cassLine: '#2dd4bf',
+            cassExt: 'rgba(45, 212, 191, 0.52)',
             altLine: '#fb7185',
+            ncpColor: '#e0f2fe',
             polarisGlow: 'rgba(253, 224, 71, 0.42)',
             scaleBar: '#e2e8f0',
             scaleBarText: '#f1f5f9',
@@ -748,14 +889,14 @@
         drawConstellationEdges(ctx, CASSIOPEIA_EDGES, geom.stars, projOpts, palette.cassLine, 1.8);
         drawConstellationEdges(ctx, URSA_MINOR_EDGES, geom.stars, projOpts, palette.constLine, 1.15, [4, 4]);
 
-        if (geom.stars.alioth && geom.stars.alioth.altDeg > -4) {
+        if (geom.stars.alioth && geom.stars.alioth.altDeg > 2) {
           const pA = projectNorthernSky(geom.stars.alioth.azDeg, geom.stars.alioth.altDeg, projOpts);
           drawHaloText(ctx, 'กลุ่มดาวหมีใหญ่ (จระเข้)', pA.x, pA.y - 16, palette.constLabel, palette.halo, {
             font: "700 12px 'Sarabun', 'Kanit', sans-serif",
             align: 'center'
           });
         }
-        if (geom.stars.navi && geom.stars.navi.altDeg > -4) {
+        if (geom.stars.navi && geom.stars.navi.altDeg > 2) {
           const pC = projectNorthernSky(geom.stars.navi.azDeg, geom.stars.navi.altDeg, projOpts);
           drawHaloText(ctx, 'กลุ่มดาวค้างคาว (Cassiopeia)', pC.x, pC.y - 16, palette.cassLine, palette.halo, {
             font: "700 12px 'Sarabun', 'Kanit', sans-serif",
@@ -764,7 +905,7 @@
         }
       }
 
-      // Layer 2: Star-hopping guides (Merak -> Dubhe 5x + Cassiopeia bisector)
+      // Layer 2: Star-hopping guides (Merak -> Dubhe 5x + Cassiopeia outer-wing intersection O -> Navi)
       if (showHop) {
         ctx.save();
         ctx.strokeStyle = palette.hopLine;
@@ -795,13 +936,40 @@
           });
         }
 
-        // Cassiopeia angle bisector
+        // Cassiopeia outer-wing dotted extensions: Caph->Schedar->O and Segin->Ruchbah->O
+        ctx.strokeStyle = palette.cassExt;
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([2, 4]);
+        for (const extPts of [geom.cassWingExtCaph, geom.cassWingExtSegin]) {
+          ctx.beginPath();
+          started = false;
+          for (const pt of extPts) {
+            const p = projectNorthernSky(pt.azDeg, pt.altDeg, projOpts);
+            if (!p.visible) { started = false; continue; }
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.stroke();
+        }
+
+        // Virtual intersection marker O
+        const pO = projectNorthernSky(geom.cassVertexHoriz.azDeg, geom.cassVertexHoriz.altDeg, projOpts);
+        if (pO.visible) {
+          ctx.setLineDash([]);
+          ctx.strokeStyle = palette.cassLine;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(pO.x, pO.y, 3.2, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Cassiopeia guide ray: O -> Navi -> Polaris
         ctx.strokeStyle = palette.cassLine;
-        ctx.lineWidth = 1.7;
+        ctx.lineWidth = 1.75;
         ctx.setLineDash([5, 5]);
         ctx.beginPath();
         started = false;
-        for (const pt of geom.cassBisectorPts) {
+        for (const pt of geom.cassGuidePts) {
           const p = projectNorthernSky(pt.azDeg, pt.altDeg, projOpts);
           if (!p.visible) { started = false; continue; }
           if (!started) { ctx.moveTo(p.x, p.y); started = true; }
@@ -811,9 +979,12 @@
         ctx.restore();
       }
 
-      // Layer 3: Vertical Altitude drop-line from Polaris to Horizon N (Alt ≈ φ)
+      // Layer 3: Perpendicular Altitude drop-line at constant Polaris azimuth + true NCP marker
       if (showAlt) {
         const pPol = projectNorthernSky(geom.polarisHoriz.azDeg, geom.polarisHoriz.altDeg, projOpts);
+        const pPolBase = projectNorthernSky(geom.polarisHoriz.azDeg, 0, projOpts);
+        const pNcp = projectNorthernSky(0, latDeg, projOpts);
+
         ctx.save();
         ctx.strokeStyle = palette.altLine;
         ctx.lineWidth = 2.0;
@@ -827,19 +998,33 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Right-angle square marker at horizon N
-        ctx.strokeRect(pNorth.x, pNorth.y - 9, 9, 9);
+        // Right-angle square marker at (polaris.azDeg, 0°)
+        const sqDir = pPolBase.x >= pNorth.x ? -1 : 1;
+        ctx.strokeRect(pPolBase.x, pPolBase.y - 9, 9 * sqDir, 9);
+
+        // Subtle '+' marker at true NCP (Az = 0°, Alt = φ)
+        if (pNcp.visible) {
+          ctx.strokeStyle = palette.ncpColor;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(pNcp.x - 5, pNcp.y);
+          ctx.lineTo(pNcp.x + 5, pNcp.y);
+          ctx.moveTo(pNcp.x, pNcp.y - 5);
+          ctx.lineTo(pNcp.x, pNcp.y + 5);
+          ctx.stroke();
+        }
         ctx.restore();
 
-        const midY = (pPol.y + pNorth.y) * 0.5;
+        const midY = (pPol.y + pPolBase.y) * 0.5;
+        const labelX = clamp(pPol.x + 12, 16, width - 230);
         drawHaloText(
           ctx,
-          `Alt ≈ ${geom.polarisHoriz.altDeg.toFixed(1)}° (φ = ${latDeg.toFixed(1)}°)`,
-          pPol.x + 12,
+          `Alt = ${geom.polarisHoriz.altDeg.toFixed(1)}° (φ = ${latDeg.toFixed(1)}° • Polaris ห่าง NCP ~0.74°)`,
+          labelX,
           midY,
           palette.altLine,
           palette.halo,
-          { font: "700 12px 'Sarabun', 'Kanit', sans-serif", align: 'left' }
+          { font: "700 11.5px 'Sarabun', 'Kanit', sans-serif", align: 'left' }
         );
       }
 
@@ -970,6 +1155,10 @@
       // Interactive draggable/stackable/rotatable 10° ruler tool
       drawRuler(ctx, metrics, palette);
 
+      if (canvas) {
+        canvas.style.cursor = ruler.active ? (dragMode === 'rotate' ? 'grabbing' : (dragMode === 'move' ? 'move' : 'default')) : 'default';
+      }
+
       ctx.restore();
       return { geom, metrics };
     }
@@ -991,51 +1180,76 @@
       };
     }
 
+    function hitTestRuler(pt) {
+      if (!ruler.active || !lastMetrics) return null;
+      const g = lastRulerScreen || getRulerScreenGeom(lastMetrics);
+      if (Math.hypot(pt.x - g.hx, pt.y - g.hy) <= 18) return 'rotate';
+      const distBody = pointToSegmentDist(pt.x, pt.y, g.bx, g.by, g.tipX, g.tipY);
+      if (distBody <= 18) return 'move';
+      return null;
+    }
+
     function onPointerDown(e) {
       if (!ruler.active || !lastMetrics) return;
-      ensureRulerPosition(lastMetrics);
+      const g = lastRulerScreen || getRulerScreenGeom(lastMetrics);
       const pt = getCanvasPoint(e);
-      const handle = getRulerHandlePos(lastMetrics);
+      const hit = hitTestRuler(pt);
 
-      if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= 18) {
+      if (hit === 'rotate') {
         dragMode = 'rotate';
         activePointerId = e.pointerId;
+        canvas.style.cursor = 'grabbing';
         canvas.setPointerCapture?.(e.pointerId);
         e.preventDefault();
-        return;
-      }
-
-      const distBody = pointToSegmentDist(pt.x, pt.y, ruler.x, ruler.y, handle.tipX, handle.tipY);
-      if (distBody <= 18) {
+      } else if (hit === 'move') {
         dragMode = 'move';
-        dragOffset = { x: pt.x - ruler.x, y: pt.y - ruler.y };
+        dragOffset = { x: pt.x - g.bx, y: pt.y - g.by };
         activePointerId = e.pointerId;
+        canvas.style.cursor = 'move';
         canvas.setPointerCapture?.(e.pointerId);
         e.preventDefault();
       }
     }
 
     function onPointerMove(e) {
-      if (!dragMode || e.pointerId !== activePointerId || !lastMetrics) return;
+      if (!lastMetrics) return;
       const pt = getCanvasPoint(e);
+      if (!dragMode) {
+        if (!ruler.active) {
+          canvas.style.cursor = 'default';
+          return;
+        }
+        const hit = hitTestRuler(pt);
+        canvas.style.cursor = hit === 'rotate' ? 'grab' : (hit === 'move' ? 'move' : 'default');
+        return;
+      }
+      if (e.pointerId !== activePointerId) return;
+      const projOpts = { width: lastMetrics.w, height: lastMetrics.h, latDeg: lastMetrics.lat };
       if (dragMode === 'rotate') {
-        const dx = pt.x - ruler.x;
-        const dy = pt.y - ruler.y;
+        const g = lastRulerScreen || getRulerScreenGeom(lastMetrics);
+        const dx = pt.x - g.bx;
+        const dy = pt.y - g.by;
         if (Math.hypot(dx, dy) > 8) {
           ruler.angleRad = Math.atan2(dy, dx);
         }
       } else if (dragMode === 'move') {
-        let nx = clamp(pt.x - dragOffset.x, 12, lastMetrics.w - 12);
-        let ny = clamp(pt.y - dragOffset.y, 12, lastMetrics.h - 12);
-        // Gentle magnetic snap to horizon at N (Az = 0°, Alt = 0°)
+        const nx = clamp(pt.x - dragOffset.x, 14, lastMetrics.w - 14);
+        const ny = clamp(pt.y - dragOffset.y, 14, lastMetrics.h - 14);
+        const sky = unprojectNorthernSky(nx, ny, projOpts);
+        let baseAz = sky.azDeg;
+        let baseAlt = clamp(sky.altDeg, -5, 85);
+        // Gentle magnetic snap to horizon at Alt = 0° (and N = 0° if near north meridian)
         if (Math.abs(ny - lastMetrics.pNorthY) < 14 && Math.abs(nx - lastMetrics.pNorthX) < 36) {
-          ny = lastMetrics.pNorthY;
+          baseAz = 0;
+          baseAlt = 0;
+        } else if (Math.abs(baseAlt) < 2.2) {
+          baseAlt = 0;
         }
-        ruler.x = nx;
-        ruler.y = ny;
+        ruler.baseAzDeg = baseAz;
+        ruler.baseAltDeg = baseAlt;
       }
       render();
-      onRulerChange({ ...ruler });
+      onRulerChange(buildRulerPayload(lastMetrics));
     }
 
     function onPointerUp(e) {
@@ -1043,6 +1257,37 @@
       dragMode = null;
       activePointerId = null;
       try { canvas.releasePointerCapture?.(e.pointerId); } catch (_err) { /* ignore */ }
+      if (lastMetrics) {
+        const hit = hitTestRuler(getCanvasPoint(e));
+        canvas.style.cursor = ruler.active ? (hit === 'rotate' ? 'grab' : (hit === 'move' ? 'move' : 'default')) : 'default';
+      }
+    }
+
+    function onKeyDown(e) {
+      if (!ruler.active || !lastMetrics) return;
+      const stepDeg = e.shiftKey ? 5 : 1;
+      const rotRad = (e.shiftKey ? 10 : 3) * DEG2RAD;
+      let handled = true;
+      if (e.key === 'ArrowLeft') {
+        ruler.baseAzDeg = mod360(ruler.baseAzDeg - stepDeg);
+      } else if (e.key === 'ArrowRight') {
+        ruler.baseAzDeg = mod360(ruler.baseAzDeg + stepDeg);
+      } else if (e.key === 'ArrowUp') {
+        ruler.baseAltDeg = clamp(ruler.baseAltDeg + stepDeg, -5, 85);
+      } else if (e.key === 'ArrowDown') {
+        ruler.baseAltDeg = clamp(ruler.baseAltDeg - stepDeg, -5, 85);
+      } else if (e.key === '[') {
+        ruler.angleRad -= rotRad;
+      } else if (e.key === ']') {
+        ruler.angleRad += rotRad;
+      } else {
+        handled = false;
+      }
+      if (handled) {
+        e.preventDefault();
+        render();
+        onRulerChange(buildRulerPayload(lastMetrics));
+      }
     }
 
     if (canvas) {
@@ -1050,32 +1295,30 @@
       canvas.addEventListener('pointermove', onPointerMove);
       canvas.addEventListener('pointerup', onPointerUp);
       canvas.addEventListener('pointercancel', onPointerUp);
+      canvas.addEventListener('keydown', onKeyDown);
     }
 
     return {
       render,
-      getRulerState: () => ({ ...ruler }),
+      getRulerState: () => buildRulerPayload(lastMetrics),
       setRulerActive(active) {
         ruler.active = Boolean(active);
-        if (ruler.active && lastMetrics) ensureRulerPosition(lastMetrics);
         render();
-        onRulerChange({ ...ruler });
+        onRulerChange(buildRulerPayload(lastMetrics));
       },
       stackRuler() {
         ruler.active = true;
         ruler.stacks = ruler.stacks >= 6 ? 1 : ruler.stacks + 1;
-        if (lastMetrics) ensureRulerPosition(lastMetrics);
         render();
-        onRulerChange({ ...ruler });
+        onRulerChange(buildRulerPayload(lastMetrics));
       },
       resetRuler() {
+        ruler.baseAzDeg = 0;
+        ruler.baseAltDeg = 0;
         ruler.angleRad = -Math.PI / 2;
         ruler.stacks = 2;
-        ruler.x = null;
-        ruler.y = null;
-        if (lastMetrics) ensureRulerPosition(lastMetrics);
         render();
-        onRulerChange({ ...ruler });
+        onRulerChange(buildRulerPayload(lastMetrics));
       },
       dispose() {
         if (!canvas) return;
@@ -1083,6 +1326,7 @@
         canvas.removeEventListener('pointermove', onPointerMove);
         canvas.removeEventListener('pointerup', onPointerUp);
         canvas.removeEventListener('pointercancel', onPointerUp);
+        canvas.removeEventListener('keydown', onKeyDown);
       }
     };
   }
@@ -1094,7 +1338,9 @@
     computePxPerDeg,
     scaleBarLengthPx,
     projectNorthernSky,
+    unprojectNorthernSky,
     unprojectDeltaDeg,
+    sphericalSpanDeg,
     computeStarHoppingGeometry,
     createPolarisHuntController
   };

@@ -6352,45 +6352,67 @@ html[data-color-mode="light"]:not(.dark) button#sphSbTabObs.sph-sb-tab.active {
 }
 
 /* ==========================================================================
-   v62: Polaris Star-Hopping & 10° Scale Sub-mode inside #panelAllSky
+   v63: Polaris Star-Hopping & 10° Scale Sub-mode inside #panelAllSky
    ========================================================================== */
+body.sph-immersive-tab #allSkyMainWrap[hidden],
+body.sph-immersive-tab #panelAllSky.is-polarishunt-mode #allSkyMainWrap,
+body.sph-immersive-tab #panelAllSky.is-polarishunt-mode #allSkyStageShell,
+body.sph-immersive-tab #panelAllSky.is-polarishunt-mode #allSkyTopHudWrap,
+body.sph-immersive-tab #panelAllSky.is-polarishunt-mode #allSkyControlBar,
+body.sph-polarishunt-active .mobile-quick-bar {
+  display: none !important;
+  pointer-events: none !important;
+}
+
 .allsky-wrap[hidden],
 .polaris-hunt-shell[hidden] {
   display: none !important;
 }
 
 .polaris-hunt-shell {
+  position: relative;
+  z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 10px 12px 14px;
+  gap: 8px;
+  padding: 10px 14px 12px;
   width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
   box-sizing: border-box;
 }
 
 body.sph-immersive-tab .polaris-hunt-shell {
-  padding-top: 88px;
-  padding-bottom: 18px;
+  position: relative;
+  z-index: 5;
   height: calc(100dvh - var(--gg-header-height, 56px));
-  min-height: 520px;
-  overflow-y: auto;
+  min-height: 0;
+  padding: 10px 14px 12px;
+  overflow: hidden;
 }
 
 .polaris-hunt-controls {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.86);
+  background: rgba(15, 23, 42, 0.88);
   border: 1px solid rgba(148, 163, 184, 0.28);
   color: #e2e8f0;
+}
+
+.polaris-hunt-controls:not(.is-ruler-active) #phStackRulerBtn,
+.polaris-hunt-controls:not(.is-ruler-active) #phResetRulerBtn {
+  display: none;
 }
 
 .ph-sliders-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 20px;
+  gap: 10px 20px;
   align-items: center;
 }
 
@@ -6416,7 +6438,7 @@ body.sph-immersive-tab .polaris-hunt-shell {
 }
 
 .ph-slider-out {
-  min-width: 64px;
+  min-width: 56px;
   text-align: right;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
@@ -6427,7 +6449,7 @@ body.sph-immersive-tab .polaris-hunt-shell {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px 8px;
   align-items: center;
 }
 
@@ -6447,8 +6469,8 @@ body.sph-immersive-tab .polaris-hunt-shell {
 
 .polaris-hunt-stage {
   position: relative;
-  flex: 1 1 400px;
-  min-height: 360px;
+  flex: 1 1 0;
+  min-height: 180px;
   width: 100%;
   border-radius: 14px;
   overflow: hidden;
@@ -6461,21 +6483,23 @@ body.sph-immersive-tab .polaris-hunt-shell {
   width: 100%;
   height: 100%;
   touch-action: none;
-  cursor: grab;
+  cursor: default;
 }
 
-#polarisHuntCanvas:active {
-  cursor: grabbing;
+#polarisHuntCanvas:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: -2px;
 }
 
 .ph-status-strip {
-  padding: 8px 12px;
+  flex: 0 0 auto;
+  padding: 7px 12px;
   border-radius: 10px;
-  background: rgba(15, 23, 42, 0.76);
+  background: rgba(15, 23, 42, 0.80);
   border: 1px solid rgba(148, 163, 184, 0.22);
   color: #cbd5e1;
   font-size: 0.82rem;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 /* Light Mode WCAG AA Contrast (>= 4.5:1) */
@@ -6514,22 +6538,121 @@ html.gg-embed-mode #phBackAllSkyBtn {
   display: none !important;
 }
 
+html.gg-embed-mode .polaris-hunt-shell,
 html.gg-embed-mode body.sph-immersive-tab .polaris-hunt-shell {
-  padding-top: 10px;
+  padding: 6px 8px 8px;
   height: 100dvh;
 }
 
+/* Mobile Portrait (390×844) */
 @media (max-width: 767px) {
+  .polaris-hunt-shell,
   body.sph-immersive-tab .polaris-hunt-shell {
-    padding-top: 112px;
-    padding-bottom: 84px;
+    padding: 6px 8px calc(76px + env(safe-area-inset-bottom));
+    gap: 6px;
   }
 
-  .polaris-hunt-stage {
-    min-height: 300px;
+  .polaris-hunt-controls {
+    padding: 7px 9px;
+    gap: 6px;
+  }
+
+  .ph-sliders-row {
+    gap: 6px;
   }
 
   .ph-slider-group {
-    min-width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 2px 8px;
+    flex: 1 1 100%;
+    min-width: 0;
+    font-size: 0.78rem;
+  }
+
+  .ph-slider-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .ph-slider-out {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    font-size: 0.8rem;
+  }
+
+  .ph-slider-group input[type="range"] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .polaris-hunt-controls .btn-compact {
+    min-height: 34px;
+    padding: 4px 9px;
+    font-size: 0.76rem;
+  }
+
+  .polaris-hunt-stage {
+    flex: 1 1 0;
+    min-height: 180px;
+  }
+
+  .ph-status-strip {
+    padding: 5px 9px;
+    font-size: 0.75rem;
+    line-height: 1.42;
+  }
+}
+
+/* Mobile Landscape (800×360) */
+@media (max-height: 540px) and (min-width: 560px) {
+  .polaris-hunt-shell,
+  body.sph-immersive-tab .polaris-hunt-shell {
+    padding: 4px 8px 6px;
+    gap: 4px;
+  }
+
+  .polaris-hunt-controls {
+    padding: 5px 8px;
+    gap: 4px;
+  }
+
+  .ph-sliders-row {
+    gap: 4px 12px;
+  }
+
+  .ph-slider-group {
+    display: flex;
+    flex: 1 1 180px;
+    min-width: 160px;
+    font-size: 0.75rem;
+    gap: 6px;
+  }
+
+  .ph-slider-group input[type="range"] {
+    min-width: 70px;
+  }
+
+  .polaris-hunt-controls .btn-compact {
+    min-height: 28px;
+    padding: 2px 8px;
+    font-size: 0.72rem;
+  }
+
+  .polaris-hunt-stage {
+    flex: 1 1 0;
+    min-height: 180px;
+  }
+
+  .ph-status-strip {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    line-height: 1.35;
   }
 }

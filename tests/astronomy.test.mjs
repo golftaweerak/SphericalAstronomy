@@ -490,7 +490,7 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
   const htmlEarly = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v62'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v63'"));
   assert.ok(sw.includes('./js/polaris-hunt.js'), 'polaris-hunt.js must be precached in sw.js');
   assert.ok(sw.includes('share/sim-bridge.js'), 'sim-bridge.js must be precached in sw.js');
   assert.ok(sw.includes('share/realworld/physics-solvers.js'), 'physics-solvers.js must be precached in sw.js');
@@ -512,8 +512,8 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=62'));
-  assert.ok(html.includes('./js/polaris-hunt.js?v=62'));
+  assert.ok(html.includes('./js/sphere3d.js?v=63'));
+  assert.ok(html.includes('./js/polaris-hunt.js?v=63'));
   assert.ok(html.includes('id="allSkyExportPngBtn"'));
   assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('id="sphToggleHudBtn"'));
@@ -621,7 +621,7 @@ test('Golden UX (v56): Progressive Disclosure, Practice Solve Lock & Glossary Te
   }
 });
 
-test('v62: PolarisHunt geometry, 10-deg scale calibration, polarishunt URL params & zero roundRect/emoji', () => {
+test('v63: PolarisHunt Cassiopeia intersection, unproject round-trip, 10-deg scale calibration, URL params & zero roundRect/emoji', () => {
   const polarisHunt = require('../js/polaris-hunt.js');
 
   for (const lstDeg of [105, 90]) {
@@ -637,6 +637,14 @@ test('v62: PolarisHunt geometry, 10-deg scale calibration, polarishunt URL param
     );
     assert.ok(geom.fiveStepMissDeg < 3.0, `fiveStepMissDeg too large: ${geom.fiveStepMissDeg}`);
     assert.ok(geom.closestApproachDeg < 2.0, `closestApproachDeg too large: ${geom.closestApproachDeg}`);
+    assert.ok(
+      geom.cassMissDeg < 1.5,
+      `cassMissDeg (outer-wing intersection -> Navi) too large: ${geom.cassMissDeg}`
+    );
+    assert.ok(Array.isArray(geom.cassWingExtCaph) && geom.cassWingExtCaph.length >= 2);
+    assert.ok(Array.isArray(geom.cassWingExtSegin) && geom.cassWingExtSegin.length >= 2);
+    assert.ok(geom.cassVertexHoriz && Number.isFinite(geom.cassVertexHoriz.altDeg));
+    assert.ok(Array.isArray(geom.cassGuidePts) && geom.cassGuidePts.length >= 10);
     assert.equal(geom.horizonNorth.azDeg, 0);
     assert.ok(
       Math.abs(geom.polarisHoriz.altDeg - 15) < 1.0,
@@ -651,6 +659,14 @@ test('v62: PolarisHunt geometry, 10-deg scale calibration, polarishunt URL param
     const p10 = polarisHunt.projectNorthernSky(0, 10, opts);
     const expected = polarisHunt.scaleBarLengthPx(10, pxPerDeg);
     assertNear(Math.abs(p10.y - p0.y), expected, 1e-6, `10-deg scale calibration lat=${latDeg}`);
+
+    for (const [az, alt] of [[0, 0], [0, latDeg], [25, 30], [335, 18], [40, 55]]) {
+      const p = polarisHunt.projectNorthernSky(az, alt, opts);
+      const u = polarisHunt.unprojectNorthernSky(p.x, p.y, opts);
+      const dAz = ((u.azDeg - az + 540) % 360) - 180;
+      assertNear(dAz, 0, 1e-6, `unproject az round-trip lat=${latDeg} az=${az} alt=${alt}`);
+      assertNear(u.altDeg, alt, 1e-6, `unproject alt round-trip lat=${latDeg} az=${az} alt=${alt}`);
+    }
   }
 
   const phParams = astro.parseSkyParams('?mode=polarishunt&lat=15&lst=6&ruler=1&embed=1');

@@ -1965,6 +1965,8 @@
     const ro = new ResizeObserver(scheduleResizeRender);
     ro.observe(el.canvasStage);
     if (el.allSkyStage) ro.observe(el.allSkyStage);
+    const phStageEl = document.getElementById('polarisHuntStage');
+    if (phStageEl) ro.observe(phStageEl);
   }
 
   // Fullscreen Stage Support (3D Sphere & 2D All-Sky Chart)
@@ -2283,8 +2285,11 @@
   function switchTab(which) {
     state.activeTab = which;
     const isImmersive = which === 'gui' || which === 'allsky';
+    const isPhActive = which === 'allsky' && state.allSkySubMode === 'polarishunt';
     document.body.classList.toggle('sph-immersive-tab', isImmersive);
+    document.body.classList.toggle('sph-polarishunt-active', isPhActive);
     document.body.setAttribute('data-active-tab', which);
+    if (el.panelAllSky) el.panelAllSky.classList.toggle('is-polarishunt-mode', isPhActive);
     const tabs = [
       { id: 'gui', btn: el.tabBtnGui, panel: el.panelGui },
       { id: 'allsky', btn: el.tabBtnAllSky, panel: el.panelAllSky },
@@ -4276,19 +4281,38 @@
     phStatusStrip: document.getElementById('phStatusStrip')
   };
 
+  const PH_DEFAULT_STATUS = 'ลากจาก Merak ผ่าน Dubhe ออกไป 5 เท่า หรือต่อแขนนอกค้างคาวตัดกันแล้วลากผ่าน Navi ออกไป ~5 เท่า';
+
+  function formatLstHHMM(hours) {
+    const totalMin = Math.round(((((Number(hours) || 0) % 24) + 24) % 24) * 60) % 1440;
+    const hh = String(Math.floor(totalMin / 60)).padStart(2, '0');
+    const mm = String(totalMin % 60).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
   let polarisHuntCtrl = null;
   function ensurePolarisHuntCtrl() {
     if (polarisHuntCtrl || !phEl.polarisHuntCanvas || !window.PolarisHunt) return polarisHuntCtrl;
+    const phControlsEl = document.getElementById('polarisHuntControls');
     polarisHuntCtrl = window.PolarisHunt.createPolarisHuntController({
       canvas: phEl.polarisHuntCanvas,
       astro,
       catalogs,
       getState: () => state.polarisHunt,
       onRulerChange: (r) => {
-        state.polarisHunt.rulerActive = Boolean(r.active);
-        if (phEl.phToggleRulerBtn) phEl.phToggleRulerBtn.setAttribute('aria-pressed', String(Boolean(r.active)));
-        if (phEl.phStatusStrip && r.active) {
-          phEl.phStatusStrip.textContent = `ไม้บรรทัดเปิดใช้งาน (${r.stacks}×10° = ${r.stacks * 10}°) • ลากตัวไม้บรรทัดเพื่อย้าย หรือดึงวงกลมปลายไม้เพื่อหมุนวัดมุม`;
+        const active = Boolean(r.active);
+        state.polarisHunt.rulerActive = active;
+        if (phEl.phToggleRulerBtn) phEl.phToggleRulerBtn.setAttribute('aria-pressed', String(active));
+        if (phControlsEl) phControlsEl.classList.toggle('is-ruler-active', active);
+        if (phEl.phStatusStrip) {
+          if (active) {
+            const baseAlt = Number.isFinite(r.baseAltDeg) ? r.baseAltDeg.toFixed(1) : '0.0';
+            const tipAlt = Number.isFinite(r.tipAltDeg) ? r.tipAltDeg.toFixed(1) : '0.0';
+            const span = Number.isFinite(r.spanDeg) ? r.spanDeg.toFixed(1) : String(r.stacks * 10);
+            phEl.phStatusStrip.textContent = `ไม้บรรทัด ${r.stacks}×10° • ฐาน Alt ${baseAlt}° → ปลาย Alt ${tipAlt}° • ระยะเชิงมุม ${span}° (ลากตัวไม้เพื่อย้าย • ดึง ↻ เพื่อหมุน)`;
+          } else {
+            phEl.phStatusStrip.textContent = PH_DEFAULT_STATUS;
+          }
         }
       }
     });
@@ -4297,14 +4321,16 @@
 
   function syncPolarisHuntUI() {
     const ph = state.polarisHunt;
+    const phControlsEl = document.getElementById('polarisHuntControls');
     if (phEl.phLatSlider) phEl.phLatSlider.value = String(ph.latDeg);
     if (phEl.phLatOut) phEl.phLatOut.textContent = `${Number(ph.latDeg).toFixed(1)}°N`;
     if (phEl.phLstSlider) phEl.phLstSlider.value = String(ph.lstHours);
-    if (phEl.phLstOut) phEl.phLstOut.textContent = `${Number(ph.lstHours).toFixed(1).padStart(4, '0')} ชม.`;
+    if (phEl.phLstOut) phEl.phLstOut.textContent = formatLstHHMM(ph.lstHours);
     if (phEl.phToggleConstBtn) phEl.phToggleConstBtn.setAttribute('aria-pressed', String(ph.showConstellations));
     if (phEl.phToggleHopBtn) phEl.phToggleHopBtn.setAttribute('aria-pressed', String(ph.showHopping));
     if (phEl.phToggleAltBtn) phEl.phToggleAltBtn.setAttribute('aria-pressed', String(ph.showAltitude));
     if (phEl.phToggleRulerBtn) phEl.phToggleRulerBtn.setAttribute('aria-pressed', String(ph.rulerActive));
+    if (phControlsEl) phControlsEl.classList.toggle('is-ruler-active', Boolean(ph.rulerActive));
   }
 
   function renderPolarisHuntView() {
@@ -4317,6 +4343,9 @@
     const mode = subMode === 'polarishunt' ? 'polarishunt' : 'allsky';
     state.allSkySubMode = mode;
     const isPh = mode === 'polarishunt';
+    const isPhActive = isPh && state.activeTab === 'allsky';
+    if (el.panelAllSky) el.panelAllSky.classList.toggle('is-polarishunt-mode', isPh);
+    document.body.classList.toggle('sph-polarishunt-active', isPhActive);
     if (phEl.allSkyMainWrap) phEl.allSkyMainWrap.hidden = isPh;
     if (phEl.polarisHuntShell) phEl.polarisHuntShell.hidden = !isPh;
     if (phEl.skySubModeAllBtn) {

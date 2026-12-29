@@ -8,8 +8,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="./styles/tokens.css?v=62">
-  <link rel="stylesheet" href="./styles/main.css?v=62">
+  <link rel="stylesheet" href="./styles/tokens.css?v=63">
+  <link rel="stylesheet" href="./styles/main.css?v=63">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -1343,13 +1343,13 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                     <label class="ph-slider-group" for="phLstSlider">
                       <span class="ph-slider-label">เวลาดาราคติท้องถิ่น (LST)</span>
                       <input type="range" id="phLstSlider" min="0" max="24" step="0.1" value="7.0" aria-label="ปรับเวลาดาราคติท้องถิ่นในหน่วยชั่วโมง">
-                      <output id="phLstOut" for="phLstSlider" class="ph-slider-out">07.0 ชม.</output>
+                      <output id="phLstOut" for="phLstSlider" class="ph-slider-out">07:00</output>
                     </label>
                   </div>
                   <div class="ph-actions-row">
                     <div class="ph-btn-group" role="group" aria-label="เปิดปิดเส้นช่วยหาดาวเหนือ">
                       <button type="button" class="btn btn-compact ph-toggle-btn" id="phToggleConstBtn" aria-pressed="false">กลุ่มดาว</button>
-                      <button type="button" class="btn btn-compact ph-toggle-btn" id="phToggleHopBtn" aria-pressed="false">เส้นนำทาง 5×</button>
+                      <button type="button" class="btn btn-compact ph-toggle-btn" id="phToggleHopBtn" aria-pressed="false">เส้นนำทางดาวเหนือ</button>
                       <button type="button" class="btn btn-compact ph-toggle-btn" id="phToggleAltBtn" aria-pressed="false">เส้น Alt ≈ φ</button>
                     </div>
                     <div class="ph-btn-group" role="group" aria-label="เครื่องมือไม้บรรทัดสเกล 10 องศา">
@@ -1361,10 +1361,10 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                   </div>
                 </div>
                 <div id="polarisHuntStage" class="polaris-hunt-stage">
-                  <canvas id="polarisHuntCanvas" aria-label="แผนที่ท้องฟ้าทิศเหนือสำหรับฝึกหาดาวเหนือและวัดมุมด้วยสเกล 10 องศา"></canvas>
+                  <canvas id="polarisHuntCanvas" tabindex="0" aria-label="แผนที่ท้องฟ้าทิศเหนือสำหรับฝึกหาดาวเหนือและวัดมุมด้วยสเกล 10 องศา"></canvas>
                 </div>
                 <div id="phStatusStrip" class="ph-status-strip" role="status" aria-live="polite">
-                  ใช้กลุ่มดาวหมีใหญ่ (จระเข้) ลากเส้นต่อ 5 เท่า หรือแบ่งครึ่งมุมดาวค้างคาวเพื่อหาดาวเหนือ • ลากไม้บรรทัด 10° เพื่อวัดมุมเงยจากทิศเหนือ (N)
+                  ลากจาก Merak ผ่าน Dubhe ออกไป 5 เท่า หรือต่อแขนนอกค้างคาวตัดกันแล้วลากผ่าน Navi ออกไป ~5 เท่า
                 </div>
               </div>
 
@@ -1819,17 +1819,17 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=62"></script>
-  <script defer src="./js/catalogs.js?v=62"></script>
-  <script defer src="./js/stars-mag6.js?v=62"></script>
-  <script defer src="./js/astronomy.js?v=62"></script>
-  <script defer src="./js/polaris-hunt.js?v=62"></script>
-  <script defer src="./js/sphere3d.js?v=62"></script>
-  <script defer src="./js/charts.js?v=62"></script>
-  <script defer src="./js/lessons-quiz.js?v=62"></script>
-  <script defer src="./js/glossary.js?v=62"></script>
+  <script defer src="./js/math-render.js?v=63"></script>
+  <script defer src="./js/catalogs.js?v=63"></script>
+  <script defer src="./js/stars-mag6.js?v=63"></script>
+  <script defer src="./js/astronomy.js?v=63"></script>
+  <script defer src="./js/polaris-hunt.js?v=63"></script>
+  <script defer src="./js/sphere3d.js?v=63"></script>
+  <script defer src="./js/charts.js?v=63"></script>
+  <script defer src="./js/lessons-quiz.js?v=63"></script>
+  <script defer src="./js/glossary.js?v=63"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=62"></script>
+  <script defer src="./js/app.js?v=63"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
