@@ -1340,8 +1340,10 @@ export function renderStabilityParcelDiorama3D(ctx, rect, stab, cameraOpts = {},
   s.parcelMat.emissive.setHex(pCol);
 
   if (isStable || (regime === 'conditional' && !canFreeConvect)) {
-    const capY = Math.min(lclY - 0.06, altToY(forcedAlt));
-    updateFlowRibbon(s.updraftRib, [[0, capY, 0.55], [0.22, lerp(-0.52, capY, 0.5), 0.55], [0, -0.52, 0.55]], 0x38bdf8, 0.13, 18);
+    const sinkEndY = -0.56;
+    const rawCapY = Math.min(lclY - 0.06, altToY(forcedAlt));
+    const capY = Math.max(sinkEndY + 0.24, rawCapY);
+    updateFlowRibbon(s.updraftRib, [[0, capY, 0.55], [0.22, lerp(sinkEndY, capY, 0.5), 0.55], [0, sinkEndY, 0.55]], 0x38bdf8, 0.13, 18);
   } else {
     updateFlowRibbon(s.updraftRib, [[0, -0.58, 0.55], [0, lerp(-0.58, altToY(targetAlt) - 0.18, 0.5), 0.55], [0, altToY(targetAlt) - 0.12, 0.55]], pCol, 0.14, 22);
   }

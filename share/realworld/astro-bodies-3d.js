@@ -26,6 +26,7 @@ import {
   fbm2D,
   hash2,
   getSharedWebGLRenderer,
+  getSharedRendererSize,
   setSharedRendererSize,
   getGlowDotTexture,
   projectWorldPt
@@ -927,10 +928,12 @@ export function renderLunarOrbit3D(ctx, rect, params = {}) {
   const s = initLunarOrbitScene();
   const w = Math.max(64, Math.round(rect.w));
   const h = Math.max(64, Math.round(rect.h));
-  const dpr = Math.max(1, Math.min(2, params.dpr || 1));
+  const dpr = Math.max(1, Math.min(1.5, params.dpr || 1));
   setSharedRendererSize(w, h, dpr);
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setClearColor(0x000000, 0);
+  const prevToneMapping = renderer.toneMapping;
+  try {
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setClearColor(0x000000, 0);
 
   // Bind baked Natural Earth textures once available
   if (params.earthTextures?.albedoCanvas && !s.texBound) {
@@ -1050,17 +1053,21 @@ export function renderLunarOrbit3D(ctx, rect, params = {}) {
     const mc = params.moonCone || { umbraLen: 140, umbraEndR: 0, penLen: 170, penEndR: moonR * 2.0 };
     const earthUmbEndR = Number.isFinite(ec.umbraEndR) ? ec.umbraEndR : 0;
     const moonUmbEndR = Number.isFinite(mc.umbraEndR) ? mc.umbraEndR : 0;
-    const coneKey = `${earthR.toFixed(1)}:${moonR.toFixed(1)}:${ec.umbraLen.toFixed(0)}:${earthUmbEndR.toFixed(1)}:${ec.penLen.toFixed(0)}:${ec.penEndR.toFixed(1)}:${mc.umbraLen.toFixed(0)}:${moonUmbEndR.toFixed(1)}:${mc.penLen.toFixed(0)}:${mc.penEndR.toFixed(1)}`;
-    if (coneKey !== s.lastConeKey) {
+    const earthConeKey = `${earthR.toFixed(1)}:${ec.umbraLen.toFixed(0)}:${earthUmbEndR.toFixed(1)}:${ec.penLen.toFixed(0)}:${ec.penEndR.toFixed(1)}`;
+    if (earthConeKey !== s.lastEarthConeKey) {
       s.earthUmbMesh.geometry?.dispose?.();
       s.earthUmbMesh.geometry = createOpenFrustumGeo(earthR * 0.99, earthUmbEndR, ec.umbraLen, 36);
       s.earthPenMesh.geometry?.dispose?.();
       s.earthPenMesh.geometry = createOpenFrustumGeo(earthR * 1.00, ec.penEndR, ec.penLen, 36);
+      s.lastEarthConeKey = earthConeKey;
+    }
+    const moonConeKey = `${moonR.toFixed(1)}:${Math.round(mc.umbraLen / 2)}:${moonUmbEndR.toFixed(1)}:${Math.round(mc.penLen / 2)}:${Math.round(mc.penEndR)}`;
+    if (moonConeKey !== s.lastMoonConeKey) {
       s.moonUmbMesh.geometry?.dispose?.();
       s.moonUmbMesh.geometry = createOpenFrustumGeo(moonR * 0.98, moonUmbEndR, mc.umbraLen, 32);
       s.moonPenMesh.geometry?.dispose?.();
       s.moonPenMesh.geometry = createOpenFrustumGeo(moonR * 1.00, mc.penEndR, mc.penLen, 32);
-      s.lastConeKey = coneKey;
+      s.lastMoonConeKey = moonConeKey;
     }
     s.moonUmbMesh.position.set(moonPos.x, moonPos.y, moonPos.z);
     s.moonPenMesh.position.set(moonPos.x, moonPos.y, moonPos.z);
@@ -1068,11 +1075,14 @@ export function renderLunarOrbit3D(ctx, rect, params = {}) {
     s.moonUmbMesh.material.uniforms.uOpacity.value = params.eclipse?.isSolar ? 0.62 : 0.32;
   }
 
-  renderer.render(s.scene, s.camera);
-  ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
+    renderer.render(s.scene, s.camera);
+    ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
 
-  // Restore clearViewOffset not needed since dedicated camera per scene
-  return { rendered: true };
+    // Restore clearViewOffset not needed since dedicated camera per scene
+    return { rendered: true };
+  } finally {
+    renderer.toneMapping = prevToneMapping;
+  }
 }
 
 // =========================================================================
@@ -1141,11 +1151,16 @@ export function renderLunarCloseUp3D(ctx, cx, cy, radius, elongationDeg, opts = 
   const isSolar = Boolean(opts.eclipse && opts.eclipse.isSolar && opts.eclipse.kind !== 'none');
   const padMult = isSolar ? 1.44 : 1.08;
   const boxSize = Math.max(32, Math.round(radius * 2 * padMult));
-  const dpr = Math.max(1, Math.min(2, opts.dpr || 1));
-
-  setSharedRendererSize(boxSize, boxSize, dpr);
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setClearColor(0x000000, 0);
+  const dpr = Math.max(1, Math.min(1.5, opts.dpr || 1));
+  const cur = getSharedRendererSize();
+  const canSubRect = cur.w >= boxSize && cur.h >= boxSize && cur.dpr === dpr;
+  if (!canSubRect) {
+    setSharedRendererSize(boxSize, boxSize, dpr);
+  }
+  const prevToneMapping = renderer.toneMapping;
+  try {
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setClearColor(0x000000, 0);
 
   s.camera.left = -padMult; s.camera.right = padMult;
   s.camera.top = padMult; s.camera.bottom = -padMult;
@@ -1215,9 +1230,26 @@ export function renderLunarCloseUp3D(ctx, cx, cy, radius, elongationDeg, opts = 
     }
   }
 
-  renderer.render(s.scene, s.camera);
-  ctx.drawImage(renderer.domElement, cx - boxSize * 0.5, cy - boxSize * 0.5, boxSize, boxSize);
-  return { rendered: true };
+    if (canSubRect) {
+      renderer.setScissorTest(true);
+      renderer.setViewport(0, cur.h - boxSize, boxSize, boxSize);
+      renderer.setScissor(0, cur.h - boxSize, boxSize, boxSize);
+      renderer.clear(true, true, true);
+      renderer.render(s.scene, s.camera);
+      const srcPx = Math.round(boxSize * cur.dpr);
+      ctx.drawImage(renderer.domElement, 0, 0, srcPx, srcPx, cx - boxSize * 0.5, cy - boxSize * 0.5, boxSize, boxSize);
+    } else {
+      renderer.render(s.scene, s.camera);
+      ctx.drawImage(renderer.domElement, cx - boxSize * 0.5, cy - boxSize * 0.5, boxSize, boxSize);
+    }
+    return { rendered: true };
+  } finally {
+    if (canSubRect) {
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, cur.w, cur.h);
+    }
+    renderer.toneMapping = prevToneMapping;
+  }
 }
 
 // =========================================================================
@@ -2303,10 +2335,11 @@ void main() {
   float vCoord = clamp(0.5 + b / 3.14159265359, 0.001, 0.999);
   vec3 tex = texture2D(uMilkyWayTex, vec2(uCoord, vCoord)).rgb;
   // Strip dark photo background floor cleanly so Gaia DR2 dust lanes & star clouds stay crisp
-  vec3 clean = max(tex - vec3(0.025, 0.028, 0.035), vec3(0.0));
-  clean = pow(clean, vec3(1.06)) * 1.35;
-  float galMask = 0.25 + 0.75 * exp(-pow(abs(b) / 0.58, 2.0));
-  vec3 outCol = clean * galMask * uBrightness * uSkyFade * horMask;
+  vec3 clean = max(tex - vec3(0.020, 0.022, 0.028), vec3(0.0));
+  clean = pow(clean, vec3(1.35)) * 0.34;
+  float galMask = 0.14 + 0.86 * exp(-pow(abs(b) / 0.50, 2.0));
+  float brightLin = uBrightness * uBrightness;
+  vec3 outCol = clean * galMask * brightLin * uSkyFade * horMask;
   if (uNightVision > 0.5) {
     float lum = dot(outCol, vec3(0.299, 0.587, 0.114));
     outCol = vec3(lum * 1.15, lum * 0.08, lum * 0.05);
@@ -2383,39 +2416,44 @@ export function renderMilkyWaySky3D(ctx, w, h, opts = {}) {
   const rh = Math.max(64, Math.round(h));
   const dpr = Math.max(1, Math.min(2, opts.dpr || 1));
   setSharedRendererSize(rw, rh, dpr);
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setClearColor(0x000000, 1);
+  const prevToneMapping = renderer.toneMapping;
+  try {
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setClearColor(0x000000, 1);
 
-  const az = opts.insideAz ?? 0;
-  const alt = opts.insideAlt ?? 0.45;
-  const cosAz = Math.cos(az), sinAz = Math.sin(az);
-  const cosAlt = Math.cos(alt), sinAlt = Math.sin(alt);
+    const az = opts.insideAz ?? 0;
+    const alt = opts.insideAlt ?? 0.45;
+    const cosAz = Math.cos(az), sinAz = Math.sin(az);
+    const cosAlt = Math.cos(alt), sinAlt = Math.sin(alt);
 
-  s.mat.uniforms.uRes.value.set(w, h);
-  s.mat.uniforms.uCenter.value.set(opts.cx ?? w * 0.5, opts.cy ?? h * 0.5);
-  s.mat.uniforms.uFocal.value = Math.max(10, opts.focal ?? 260);
-  s.mat.uniforms.uFwd.value.set(cosAlt * cosAz, -cosAlt * sinAz, sinAlt);
-  s.mat.uniforms.uRight.value.set(-sinAz, -cosAz, 0);
-  s.mat.uniforms.uUp.value.set(-sinAlt * cosAz, sinAlt * sinAz, cosAlt);
+    s.mat.uniforms.uRes.value.set(w, h);
+    s.mat.uniforms.uCenter.value.set(opts.cx ?? w * 0.5, opts.cy ?? h * 0.5);
+    s.mat.uniforms.uFocal.value = Math.max(10, opts.focal ?? 260);
+    s.mat.uniforms.uFwd.value.set(cosAlt * cosAz, -cosAlt * sinAz, sinAlt);
+    s.mat.uniforms.uRight.value.set(-sinAz, -cosAz, 0);
+    s.mat.uniforms.uUp.value.set(-sinAlt * cosAz, sinAlt * sinAz, cosAlt);
 
-  const m = opts.horizToGalMat3;
-  if (m && m.length === 9) {
-    s.mat.uniforms.uHorizToGal.value.set(
-      m[0], m[1], m[2],
-      m[3], m[4], m[5],
-      m[6], m[7], m[8]
-    );
+    const m = opts.horizToGalMat3;
+    if (m && m.length === 9) {
+      s.mat.uniforms.uHorizToGal.value.set(
+        m[0], m[1], m[2],
+        m[3], m[4], m[5],
+        m[6], m[7], m[8]
+      );
+    }
+    s.mat.uniforms.uBrightness.value = brightness;
+    s.mat.uniforms.uSkyFade.value = skyFade;
+    s.mat.uniforms.uNightVision.value = opts.isNightVision ? 1.0 : 0.0;
+
+    renderer.render(s.scene, s.camera);
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(renderer.domElement, 0, 0, w, h);
+    ctx.restore();
+    return { rendered: true };
+  } finally {
+    renderer.toneMapping = prevToneMapping;
   }
-  s.mat.uniforms.uBrightness.value = brightness;
-  s.mat.uniforms.uSkyFade.value = skyFade;
-  s.mat.uniforms.uNightVision.value = opts.isNightVision ? 1.0 : 0.0;
-
-  renderer.render(s.scene, s.camera);
-  ctx.save();
-  ctx.globalCompositeOperation = 'screen';
-  ctx.drawImage(renderer.domElement, 0, 0, w, h);
-  ctx.restore();
-  return { rendered: true };
 }
 
 // =========================================================================

@@ -1172,13 +1172,13 @@ export function disposeGlobeEngine() {
   const eng = engine;
   engine = null;
   try {
-    eng.earthGeo?.dispose?.();
+    eng.earthMesh?.geometry?.dispose?.();
     eng.earthMat?.dispose?.();
-    eng.cloudGeo?.dispose?.();
+    eng.cloudMesh?.geometry?.dispose?.();
     eng.cloudMat?.dispose?.();
-    eng.atmoGeo?.dispose?.();
+    eng.atmoMesh?.geometry?.dispose?.();
     eng.atmoMat?.dispose?.();
-    eng.shellGeo?.dispose?.();
+    eng.shellMesh?.geometry?.dispose?.();
     eng.shellMat?.dispose?.();
     eng.axisMesh?.geometry?.dispose?.();
     eng.axisMesh?.material?.dispose?.();

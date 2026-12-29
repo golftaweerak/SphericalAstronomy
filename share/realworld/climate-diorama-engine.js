@@ -595,13 +595,24 @@ function initGulfSlrScene() {
     metalness: 0.08,
     bumpMap: rippleTex,
     bumpScale: 0.022,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
     side: THREE.DoubleSide
   }));
   scene.add(waterTop);
 
   const waterVol = new THREE.Mesh(
-    new THREE.BoxGeometry(wWidth, 1.0, wDepth),
-    new THREE.MeshStandardMaterial({ color: 0x0284c7, transparent: true, opacity: 0.38, depthWrite: false })
+    new THREE.BoxGeometry(wWidth - 0.04, 1.0, wDepth - 0.04),
+    new THREE.MeshStandardMaterial({
+      color: 0x0284c7,
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1
+    })
   );
   scene.add(waterVol);
 
@@ -657,9 +668,11 @@ export function renderGulfSlrDiorama3D(ctx, rect, slr, _sc, cameraOpts = {}, tim
   wp.needsUpdate = true;
   s.waterTopGeo.computeVertexNormals();
 
-  const volH = Math.max(0.08, waterY - s.bedY);
+  const volBot = s.bedY + 0.025;
+  const volTop = waterY - 0.018;
+  const volH = Math.max(0.04, volTop - volBot);
   s.waterVol.scale.set(1, volH, 1);
-  s.waterVol.position.set(0, s.bedY + volH * 0.5, 0);
+  s.waterVol.position.set(0, volBot + volH * 0.5, 0);
 
   // Update white shoreline foam contour (linear interpolation + clean submerged guard)
   const fp = s.foamLine.geometry.attributes.position;

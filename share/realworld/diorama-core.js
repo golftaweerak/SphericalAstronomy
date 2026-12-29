@@ -168,6 +168,10 @@ export function disposeSharedWebGLRenderer() {
   contextLost = false;
 }
 
+export function getSharedRendererSize() {
+  return { w: sharedRendererW, h: sharedRendererH, dpr: sharedRendererDpr };
+}
+
 export function setSharedRendererSize(w, h, dpr = 1) {
   if (!sharedRenderer || contextLost) return false;
   const tw = Math.max(1, Math.round(w));

@@ -699,7 +699,12 @@
       const midY = (g.by + g.tipY) * 0.5;
       const nx = -Math.sin(ruler.angleRad);
       const ny = Math.cos(ruler.angleRad);
-      const lx = clamp(midX + nx * 24, 92, metrics.w - 92);
+      ctx.save();
+      ctx.font = "700 11.5px 'Sarabun', 'Kanit', sans-serif";
+      const tw = ctx.measureText(labelLines).width;
+      ctx.restore();
+      const labelHalfW = Math.min(metrics.w * 0.48, tw * 0.5 + 8);
+      const lx = clamp(midX + nx * 24, labelHalfW, Math.max(labelHalfW, metrics.w - labelHalfW));
       const ly = clamp(midY + ny * 24, 18, metrics.h - 24);
 
       drawHaloText(
@@ -1016,16 +1021,26 @@
         ctx.restore();
 
         const midY = (pPol.y + pPolBase.y) * 0.5;
-        const labelX = clamp(pPol.x + 12, 16, width - 230);
-        drawHaloText(
-          ctx,
-          `Alt = ${geom.polarisHoriz.altDeg.toFixed(1)}° (φ = ${latDeg.toFixed(1)}° • Polaris ห่าง NCP ~0.74°)`,
-          labelX,
-          midY,
-          palette.altLine,
-          palette.halo,
-          { font: "700 11.5px 'Sarabun', 'Kanit', sans-serif", align: 'left' }
-        );
+        const altFont = "700 11.5px 'Sarabun', 'Kanit', sans-serif";
+        const singleLine = `Alt = ${geom.polarisHoriz.altDeg.toFixed(1)}° (φ = ${latDeg.toFixed(1)}° • Polaris ห่าง NCP ~0.74°)`;
+        ctx.save();
+        ctx.font = altFont;
+        const singleW = ctx.measureText(singleLine).width;
+        if (width < 480 || singleW > width - 28) {
+          const line1 = `Alt = ${geom.polarisHoriz.altDeg.toFixed(1)}° (φ = ${latDeg.toFixed(1)}°)`;
+          const line2 = 'Polaris ห่าง NCP ~0.74°';
+          const maxLineW = Math.max(ctx.measureText(line1).width, ctx.measureText(line2).width);
+          ctx.restore();
+          const maxLeft = Math.max(12, width - maxLineW - 12);
+          const labelX = clamp(pPol.x + 12, 12, maxLeft);
+          drawHaloText(ctx, line1, labelX, midY - 7, palette.altLine, palette.halo, { font: altFont, align: 'left' });
+          drawHaloText(ctx, line2, labelX, midY + 8, palette.altLine, palette.halo, { font: altFont, align: 'left' });
+        } else {
+          ctx.restore();
+          const maxLeft = Math.max(12, width - singleW - 12);
+          const labelX = clamp(pPol.x + 12, 12, maxLeft);
+          drawHaloText(ctx, singleLine, labelX, midY, palette.altLine, palette.halo, { font: altFont, align: 'left' });
+        }
       }
 
       // Draw key constellation stars clearly with soft radial halos

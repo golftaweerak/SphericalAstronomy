@@ -45,9 +45,9 @@ function createTranslucentSlab(colorHex, opacity = 0.28) {
 }
 
 function createWedgeMesh(colorHex, opacity = 0.34) {
-  // Rebuilt vertices in place from 4 profile points [x, y] extruded along z in [-zHalf, +zHalf] (closed 6-face prism)
+  // Rebuilt vertices in place from 3..5 profile points [x, y] extruded along z in [-zHalf, +zHalf] (closed prism)
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(36 * 3), 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(48 * 3), 3));
   const mat = new THREE.MeshBasicMaterial({
     color: colorHex,
     transparent: true,
@@ -58,29 +58,37 @@ function createWedgeMesh(colorHex, opacity = 0.34) {
   return new THREE.Mesh(geo, mat);
 }
 
-function setQuadWedge(mesh, p0, p1, p2, p3, zHalf = 1.18) {
+function setPolyWedge(mesh, pts, zHalf = 1.18) {
+  const n = Math.min(5, pts.length);
   const arr = mesh.geometry.attributes.position.array;
-  const f = (i, x, y, z) => { arr[i * 3] = x; arr[i * 3 + 1] = y; arr[i * 3 + 2] = z; };
-  // Front face
-  f(0, p0[0], p0[1], zHalf); f(1, p1[0], p1[1], zHalf); f(2, p2[0], p2[1], zHalf);
-  f(3, p0[0], p0[1], zHalf); f(4, p2[0], p2[1], zHalf); f(5, p3[0], p3[1], zHalf);
-  // Back face
-  f(6, p0[0], p0[1], -zHalf); f(7, p2[0], p2[1], -zHalf); f(8, p1[0], p1[1], -zHalf);
-  f(9, p0[0], p0[1], -zHalf); f(10, p3[0], p3[1], -zHalf); f(11, p2[0], p2[1], -zHalf);
-  // Top/Slope face (p3 -> p2)
-  f(12, p3[0], p3[1], zHalf); f(13, p2[0], p2[1], zHalf); f(14, p2[0], p2[1], -zHalf);
-  f(15, p3[0], p3[1], zHalf); f(16, p2[0], p2[1], -zHalf); f(17, p3[0], p3[1], -zHalf);
-  // Right/Slope cap (p1 -> p2)
-  f(18, p1[0], p1[1], zHalf); f(19, p1[0], p1[1], -zHalf); f(20, p2[0], p2[1], -zHalf);
-  f(21, p1[0], p1[1], zHalf); f(22, p2[0], p2[1], -zHalf); f(23, p2[0], p2[1], zHalf);
-  // Left side cap (p0 -> p3)
-  f(24, p0[0], p0[1], zHalf); f(25, p3[0], p3[1], zHalf); f(26, p3[0], p3[1], -zHalf);
-  f(27, p0[0], p0[1], zHalf); f(28, p3[0], p3[1], -zHalf); f(29, p0[0], p0[1], -zHalf);
-  // Bottom face (p0 -> p1)
-  f(30, p0[0], p0[1], zHalf); f(31, p0[0], p0[1], -zHalf); f(32, p1[0], p1[1], -zHalf);
-  f(33, p0[0], p0[1], zHalf); f(34, p1[0], p1[1], -zHalf); f(35, p1[0], p1[1], zHalf);
+  let vi = 0;
+  const f = (x, y, z) => { arr[vi * 3] = x; arr[vi * 3 + 1] = y; arr[vi * 3 + 2] = z; vi += 1; };
+  // Front face fan
+  for (let i = 1; i < n - 1; i += 1) {
+    f(pts[0][0], pts[0][1], zHalf);
+    f(pts[i][0], pts[i][1], zHalf);
+    f(pts[i + 1][0], pts[i + 1][1], zHalf);
+  }
+  // Back face fan
+  for (let i = 1; i < n - 1; i += 1) {
+    f(pts[0][0], pts[0][1], -zHalf);
+    f(pts[i + 1][0], pts[i + 1][1], -zHalf);
+    f(pts[i][0], pts[i][1], -zHalf);
+  }
+  // Closed perimeter side quads
+  for (let i = 0; i < n; i += 1) {
+    const a = pts[i];
+    const b = pts[(i + 1) % n];
+    f(a[0], a[1], zHalf); f(b[0], b[1], zHalf); f(b[0], b[1], -zHalf);
+    f(a[0], a[1], zHalf); f(b[0], b[1], -zHalf); f(a[0], a[1], -zHalf);
+  }
+  mesh.geometry.setDrawRange(0, vi);
   mesh.geometry.attributes.position.needsUpdate = true;
   mesh.geometry.computeVertexNormals();
+}
+
+function setQuadWedge(mesh, p0, p1, p2, p3, zHalf = 1.18) {
+  setPolyWedge(mesh, [p0, p1, p2, p3], zHalf);
 }
 
 function initFrontScene() {
@@ -275,7 +283,7 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
   const stY = frontGroundHeight(stX, 0.45);
   s.station.position.set(stX, stY, 0.45);
 
-  const baseY = -0.22;
+  const wedgeBaseY = -0.35;
   const topY = 1.48;
   const zH = 1.15;
   const linePos = s.frontLine.geometry.attributes.position;
@@ -286,11 +294,12 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
 
   if (fType === 'cold') {
     const slopeTop = Math.max(-2.95, fx - 0.85);
+    const groundY = frontGroundHeight(fx, zH);
     s.coldWedge.visible = true; s.coolWedge.visible = false; s.warmWedge.visible = true;
-    setQuadWedge(s.coldWedge, [-2.98, baseY], [fx, baseY], [slopeTop, topY], [-2.98, topY], zH);
-    setQuadWedge(s.warmWedge, [fx, baseY], [2.98, baseY], [2.98, topY], [slopeTop, topY], zH);
-    linePos.setXYZ(0, fx, baseY + 0.02, zH + 0.02);
-    linePos.setXYZ(1, (fx + slopeTop) * 0.5 + 0.14, (baseY + topY) * 0.5, zH + 0.02);
+    setQuadWedge(s.coldWedge, [-2.98, wedgeBaseY], [fx, wedgeBaseY], [slopeTop, topY], [-2.98, topY], zH);
+    setQuadWedge(s.warmWedge, [fx, wedgeBaseY], [2.98, wedgeBaseY], [2.98, topY], [slopeTop, topY], zH);
+    linePos.setXYZ(0, fx, groundY + 0.02, zH + 0.02);
+    linePos.setXYZ(1, (fx + slopeTop) * 0.5 + 0.14, (groundY + topY) * 0.5, zH + 0.02);
     linePos.setXYZ(2, slopeTop, topY, zH + 0.02);
     s.frontLineMat.color.setHex(0x60a5fa);
 
@@ -308,11 +317,12 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
     cloudAnchorY = 1.44;
   } else if (fType === 'warm') {
     const slopeRight = Math.min(2.95, fx + 2.55);
+    const groundY = frontGroundHeight(fx, zH);
     s.coldWedge.visible = true; s.coolWedge.visible = false; s.warmWedge.visible = true;
-    setQuadWedge(s.coldWedge, [fx, baseY], [2.98, baseY], [2.98, 0.92], [slopeRight, 0.92], zH);
-    setQuadWedge(s.warmWedge, [-2.98, baseY], [fx, baseY], [slopeRight, 0.92], [-2.98, topY], zH);
-    linePos.setXYZ(0, fx, baseY + 0.02, zH + 0.02);
-    linePos.setXYZ(1, lerp(fx, slopeRight, 0.5), lerp(baseY, 0.92, 0.5), zH + 0.02);
+    setQuadWedge(s.coldWedge, [fx, wedgeBaseY], [2.98, wedgeBaseY], [2.98, 0.92], [slopeRight, 0.92], zH);
+    setQuadWedge(s.warmWedge, [-2.98, wedgeBaseY], [fx, wedgeBaseY], [slopeRight, 0.92], [-2.98, topY], zH);
+    linePos.setXYZ(0, fx, groundY + 0.02, zH + 0.02);
+    linePos.setXYZ(1, lerp(fx, slopeRight, 0.5), lerp(groundY, 0.92, 0.5), zH + 0.02);
     linePos.setXYZ(2, slopeRight, 0.92, zH + 0.02);
     s.frontLineMat.color.setHex(0xf87171);
 
@@ -332,11 +342,12 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
     cloudAnchorY = 1.38;
   } else if (fType === 'stationary') {
     const midX = lerp(-0.55, 0.55, frontState.frontPosNorm ?? 0.52);
+    const groundY = frontGroundHeight(midX, zH);
     s.coldWedge.visible = true; s.coolWedge.visible = false; s.warmWedge.visible = true;
-    setQuadWedge(s.coldWedge, [-2.98, baseY], [midX, baseY], [midX - 0.32, topY], [-2.98, topY], zH);
-    setQuadWedge(s.warmWedge, [midX, baseY], [2.98, baseY], [2.98, topY], [midX - 0.32, topY], zH);
-    linePos.setXYZ(0, midX, baseY + 0.02, zH + 0.02);
-    linePos.setXYZ(1, midX - 0.16, (baseY + topY) * 0.5, zH + 0.02);
+    setQuadWedge(s.coldWedge, [-2.98, wedgeBaseY], [midX, wedgeBaseY], [midX - 0.32, topY], [-2.98, topY], zH);
+    setQuadWedge(s.warmWedge, [midX, wedgeBaseY], [2.98, wedgeBaseY], [2.98, topY], [midX - 0.32, topY], zH);
+    linePos.setXYZ(0, midX, groundY + 0.02, zH + 0.02);
+    linePos.setXYZ(1, midX - 0.16, (groundY + topY) * 0.5, zH + 0.02);
     linePos.setXYZ(2, midX - 0.32, topY, zH + 0.02);
     s.frontLineMat.color.setHex(0xa855f7);
 
@@ -355,16 +366,17 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
     rainW = 1.4;
     cloudAnchorY = 1.32;
   } else {
-    // Occluded: cold overtakes cool, lifting warm pocket aloft (closed prisms clamped inside diorama)
+    // Occluded: cold overtakes cool, lifting warm pocket aloft (watertight prisms sharing exact boundary vertices)
     const occX = clamp(fx, -2.05, 2.05);
     const tripleX = clamp(occX + 0.16, -2.35, 2.35);
     const warmLeftX = clamp(tripleX - 1.10, -2.96, tripleX - 0.25);
     const warmRightX = clamp(tripleX + 1.10, tripleX + 0.25, 2.96);
+    const groundY = frontGroundHeight(occX, zH);
     s.coldWedge.visible = true; s.coolWedge.visible = true; s.warmWedge.visible = true;
-    setQuadWedge(s.coldWedge, [-2.98, baseY], [occX, baseY], [tripleX, 0.44], [-2.98, topY], zH);
-    setQuadWedge(s.coolWedge, [occX, baseY], [2.98, baseY], [2.98, topY], [tripleX, 0.44], zH);
-    setQuadWedge(s.warmWedge, [tripleX, 0.44], [warmRightX, topY], [warmLeftX, topY], [tripleX, 0.44], zH);
-    linePos.setXYZ(0, occX, baseY + 0.02, zH + 0.02);
+    setPolyWedge(s.coldWedge, [[-2.98, wedgeBaseY], [occX, wedgeBaseY], [tripleX, 0.44], [warmLeftX, topY], [-2.98, topY]], zH);
+    setPolyWedge(s.coolWedge, [[occX, wedgeBaseY], [2.98, wedgeBaseY], [2.98, topY], [warmRightX, topY], [tripleX, 0.44]], zH);
+    setPolyWedge(s.warmWedge, [[tripleX, 0.44], [warmRightX, topY], [warmLeftX, topY]], zH);
+    linePos.setXYZ(0, occX, groundY + 0.02, zH + 0.02);
     linePos.setXYZ(1, tripleX, 0.44, zH + 0.02);
     linePos.setXYZ(2, warmLeftX, topY, zH + 0.02);
     s.frontLineMat.color.setHex(0xc084fc);
@@ -443,7 +455,7 @@ export function renderFrontDiorama3D(ctx, rect, frontState, cameraOpts = {}, tim
     anchors: {
       coldAir: project3D(fType === 'warm' ? Math.min(2.2, fx + 1.35) : Math.max(-2.2, fx - 1.2), 0.18, 0.9),
       warmAir: project3D(fType === 'warm' ? Math.max(-2.1, fx - 1.1) : Math.min(2.1, fx + 1.2), fType === 'occluded' ? 1.12 : 0.34, 0.9),
-      frontTip: project3D(fx, baseY + 0.05, zH),
+      frontTip: project3D(fx, frontGroundHeight(fx, zH) + 0.05, zH),
       station: project3D(stX + 0.14, stY + 0.44, 0.45),
       cloudTop: project3D(rainCx, cloudAnchorY, 0)
     }
