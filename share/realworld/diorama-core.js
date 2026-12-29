@@ -968,3 +968,379 @@ export function drawTimeOfDaySky2D(ctx, rect, localHour = 13.5, isDark = true) {
   ctx.restore();
   return atmo;
 }
+
+// =========================================================================
+// ORGANIC PBR INSTANCED FOREST (ZERO RAW PRIMITIVES — LIT BY SCENE LIGHTS)
+// =========================================================================
+export function estimateTerrainSlope(heightFn, x, z, eps = 0.08) {
+  const dx = (heightFn(x + eps, z) - heightFn(x - eps, z)) / (2 * eps);
+  const dz = (heightFn(x, z + eps) - heightFn(x, z - eps)) / (2 * eps);
+  return Math.hypot(dx, dz);
+}
+
+function mergeColoredBufferGeometries(geos) {
+  let totalVerts = 0;
+  for (const g of geos) {
+    const src = g.index ? g.toNonIndexed() : g;
+    totalVerts += src.attributes.position.count;
+  }
+  const posOut = new Float32Array(totalVerts * 3);
+  const colOut = new Float32Array(totalVerts * 3);
+  let cursor = 0;
+  for (const g of geos) {
+    const src = g.index ? g.toNonIndexed() : g;
+    const p = src.attributes.position.array;
+    const c = src.attributes.color.array;
+    posOut.set(p, cursor * 3);
+    colOut.set(c, cursor * 3);
+    cursor += src.attributes.position.count;
+    if (src !== g) src.dispose();
+    g.dispose();
+  }
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(posOut, 3));
+  merged.setAttribute('color', new THREE.BufferAttribute(colOut, 3));
+  merged.computeVertexNormals();
+  return merged;
+}
+
+function makeTaperedStemGeo(rings, sides = 6, colorBot = [60, 36, 20], colorTop = [112, 72, 42]) {
+  // rings: array of { x, y, z, r }
+  const positions = [];
+  const colors = [];
+  const cTmp = new THREE.Color();
+  const ringCount = rings.length;
+  for (let i = 0; i < ringCount - 1; i += 1) {
+    const a = rings[i];
+    const b = rings[i + 1];
+    const tA = i / Math.max(1, ringCount - 1);
+    const tB = (i + 1) / Math.max(1, ringCount - 1);
+    for (let s = 0; s < sides; s += 1) {
+      const ang0 = (s / sides) * Math.PI * 2;
+      const ang1 = ((s + 1) / sides) * Math.PI * 2;
+      const c0 = Math.cos(ang0); const s0 = Math.sin(ang0);
+      const c1 = Math.cos(ang1); const s1 = Math.sin(ang1);
+      const barkShade = 0.88 + 0.14 * Math.sin(ang0 + 0.6);
+
+      const pushV = (rg, cx, cz, t) => {
+        positions.push(rg.x + cx * rg.r, rg.y, rg.z + cz * rg.r);
+        lerpColorHex(colorBot, colorTop, t, cTmp);
+        colors.push(
+          clamp(cTmp.r * barkShade, 0.05, 0.95),
+          clamp(cTmp.g * barkShade, 0.05, 0.95),
+          clamp(cTmp.b * barkShade, 0.05, 0.95)
+        );
+      };
+
+      pushV(a, c0, s0, tA);
+      pushV(b, c0, s0, tB);
+      pushV(b, c1, s1, tB);
+
+      pushV(a, c0, s0, tA);
+      pushV(b, c1, s1, tB);
+      pushV(a, c1, s1, tA);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  return geo;
+}
+
+function makeDisplacedFoliageLobe({
+  radius = 0.22,
+  detail = 1,
+  scaleX = 1.0,
+  scaleY = 0.82,
+  scaleZ = 1.0,
+  offsetX = 0,
+  offsetY = 0,
+  offsetZ = 0,
+  seed = 1.0,
+  colorDark = [24, 68, 36],
+  colorLight = [72, 148, 66],
+  flattenBottom = 0.45
+}) {
+  const geo = new THREE.IcosahedronGeometry(radius, detail);
+  const pos = geo.attributes.position;
+  const colArr = new Float32Array(pos.count * 3);
+  const cTmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i += 1) {
+    let vx = pos.getX(i);
+    let vy = pos.getY(i);
+    let vz = pos.getZ(i);
+    const n1 = fbm2D(vx * 5.2 + seed * 3.1, vz * 5.2 + vy * 3.7 + seed * 1.9, 3);
+    const disp = 0.80 + n1 * 0.42;
+    vx *= disp * scaleX;
+    vz *= disp * scaleZ;
+    vy *= disp * scaleY;
+    if (vy < 0) vy *= (1.0 - flattenBottom * 0.45);
+    pos.setXYZ(i, vx + offsetX, vy + offsetY, vz + offsetZ);
+
+    // Vertex Color AO: darker deep underside, warm sunlit crown tips
+    const hNorm = clamp((vy / Math.max(0.01, radius * scaleY) + 0.85) / 1.75, 0, 1);
+    const ao = lerp(0.50, 1.08, Math.pow(hNorm, 0.82)) * (0.88 + n1 * 0.20);
+    lerpColorHex(colorDark, colorLight, hNorm, cTmp);
+    colArr[i * 3] = clamp(cTmp.r * ao, 0.04, 0.96);
+    colArr[i * 3 + 1] = clamp(cTmp.g * ao, 0.04, 0.96);
+    colArr[i * 3 + 2] = clamp(cTmp.b * ao, 0.04, 0.96);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+  return geo;
+}
+
+function makePalmFrondGeo(angleRad, length = 0.56, droop = 0.22, lift = 0.16, crownY = 0.72, crownX = 0.05) {
+  const segs = 6;
+  const positions = [];
+  const colors = [];
+  const dirX = Math.cos(angleRad);
+  const dirZ = Math.sin(angleRad);
+  const sideX = -dirZ;
+  const sideZ = dirX;
+  const cTmp = new THREE.Color();
+  const cBase = [28, 92, 36];
+  const cTip = [84, 156, 60];
+
+  const pt = (t, sSign) => {
+    const r = t * length;
+    const width = (Math.sin(Math.pow(t, 0.65) * Math.PI) * 0.115 + (1 - t) * 0.016) * sSign;
+    const yArch = Math.sin(t * Math.PI * 0.72) * lift - t * t * droop - Math.abs(width) * 0.34;
+    return [
+      crownX + dirX * r + sideX * width,
+      crownY + yArch,
+      dirZ * r + sideZ * width
+    ];
+  };
+
+  for (let i = 0; i < segs; i += 1) {
+    const t0 = i / segs;
+    const t1 = (i + 1) / segs;
+    const m0 = pt(t0, 0); const l0 = pt(t0, -1); const r0 = pt(t0, 1);
+    const m1 = pt(t1, 0); const l1 = pt(t1, -1); const r1 = pt(t1, 1);
+    const pushTri = (pA, pB, pC, tA, tB, tC, sMul) => {
+      positions.push(pA[0], pA[1], pA[2], pB[0], pB[1], pB[2], pC[0], pC[1], pC[2]);
+      for (const tt of [tA, tB, tC]) {
+        lerpColorHex(cBase, cTip, tt, cTmp);
+        const shade = sMul * lerp(0.82, 1.08, tt);
+        colors.push(clamp(cTmp.r * shade, 0.04, 0.96), clamp(cTmp.g * shade, 0.04, 0.96), clamp(cTmp.b * shade, 0.04, 0.96));
+      }
+    };
+    pushTri(m0, l0, l1, t0, t0, t1, 0.92);
+    pushTri(m0, l1, m1, t0, t1, t1, 0.98);
+    pushTri(m0, m1, r1, t0, t1, t1, 1.04);
+    pushTri(m0, r1, r0, t0, t1, t0, 0.94);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  return geo;
+}
+
+const forestGeoCache = new Map();
+
+function getBiomeForestGeometries(biome) {
+  if (forestGeoCache.has(biome)) return forestGeoCache.get(biome);
+
+  let trunkGeo;
+  let canopyGeo;
+
+  if (biome === 'palm') {
+    const stemRings = [
+      { x: 0.0, y: -0.08, z: 0.0, r: 0.056 },
+      { x: 0.0, y: 0.02, z: 0.0, r: 0.042 },
+      { x: 0.015, y: 0.22, z: 0.0, r: 0.032 },
+      { x: 0.04, y: 0.44, z: 0.0, r: 0.026 },
+      { x: 0.06, y: 0.66, z: 0.0, r: 0.022 },
+      { x: 0.068, y: 0.74, z: 0.0, r: 0.030 }
+    ];
+    trunkGeo = mergeColoredBufferGeometries([
+      makeTaperedStemGeo(stemRings, 6, [74, 52, 34], [126, 98, 68])
+    ]);
+    const frondGeos = [];
+    const frondCount = 7;
+    for (let i = 0; i < frondCount; i += 1) {
+      const ang = (i / frondCount) * Math.PI * 2 + (i % 2) * 0.14;
+      const lift = 0.14 + (i % 3) * 0.04;
+      const droop = 0.20 + (i % 2) * 0.08;
+      frondGeos.push(makePalmFrondGeo(ang, 0.48 + (i % 2) * 0.08, droop, lift, 0.73, 0.068));
+    }
+    // 3 tiny coconut clusters tucked beneath the crown
+    for (let c = 0; c < 3; c += 1) {
+      const a = (c / 3) * Math.PI * 2;
+      frondGeos.push(makeDisplacedFoliageLobe({
+        radius: 0.032, detail: 0, scaleX: 1, scaleY: 0.9, scaleZ: 1,
+        offsetX: 0.068 + Math.cos(a) * 0.03, offsetY: 0.69, offsetZ: Math.sin(a) * 0.03,
+        seed: 2.0 + c, colorDark: [72, 46, 22], colorLight: [112, 74, 34], flattenBottom: 0.0
+      }));
+    }
+    canopyGeo = mergeColoredBufferGeometries(frondGeos);
+  } else if (biome === 'conifer') {
+    trunkGeo = mergeColoredBufferGeometries([
+      makeTaperedStemGeo([
+        { x: 0, y: -0.08, z: 0, r: 0.052 },
+        { x: 0, y: 0.02, z: 0, r: 0.038 },
+        { x: 0, y: 0.28, z: 0, r: 0.026 },
+        { x: 0, y: 0.66, z: 0, r: 0.012 }
+      ], 6, [54, 32, 18], [94, 62, 38])
+    ]);
+    const tiers = [
+      { y: 0.22, r: 0.24, sy: 0.56, seed: 1.1 },
+      { y: 0.37, r: 0.20, sy: 0.58, seed: 2.3 },
+      { y: 0.51, r: 0.15, sy: 0.62, seed: 3.7 },
+      { y: 0.64, r: 0.10, sy: 0.72, seed: 5.1 }
+    ];
+    canopyGeo = mergeColoredBufferGeometries(tiers.map((t) => makeDisplacedFoliageLobe({
+      radius: t.r, detail: 1, scaleX: 1.05, scaleY: t.sy, scaleZ: 1.02,
+      offsetX: 0, offsetY: t.y, offsetZ: 0, seed: t.seed,
+      colorDark: [18, 56, 36], colorLight: [48, 122, 70], flattenBottom: 0.72
+    })));
+  } else if (biome === 'scrub') {
+    trunkGeo = mergeColoredBufferGeometries([
+      makeTaperedStemGeo([
+        { x: 0, y: -0.08, z: 0, r: 0.036 },
+        { x: 0.01, y: 0.06, z: 0, r: 0.024 },
+        { x: -0.04, y: 0.14, z: 0.02, r: 0.014 }
+      ], 5, [64, 48, 30], [108, 86, 56]),
+      makeTaperedStemGeo([
+        { x: 0.01, y: 0.04, z: 0, r: 0.020 },
+        { x: 0.07, y: 0.13, z: -0.03, r: 0.012 }
+      ], 5, [68, 52, 32], [112, 88, 58])
+    ]);
+    canopyGeo = mergeColoredBufferGeometries([
+      makeDisplacedFoliageLobe({
+        radius: 0.15, detail: 1, scaleX: 1.25, scaleY: 0.56, scaleZ: 1.08,
+        offsetX: -0.06, offsetY: 0.12, offsetZ: 0.02, seed: 4.2,
+        colorDark: [108, 92, 54], colorLight: [168, 152, 92], flattenBottom: 0.65
+      }),
+      makeDisplacedFoliageLobe({
+        radius: 0.13, detail: 1, scaleX: 1.15, scaleY: 0.50, scaleZ: 1.12,
+        offsetX: 0.08, offsetY: 0.10, offsetZ: -0.04, seed: 7.5,
+        colorDark: [96, 84, 52], colorLight: [152, 138, 86], flattenBottom: 0.65
+      }),
+      makeDisplacedFoliageLobe({
+        radius: 0.11, detail: 1, scaleX: 1.08, scaleY: 0.60, scaleZ: 1.0,
+        offsetX: 0.0, offsetY: 0.16, offsetZ: 0.03, seed: 9.1,
+        colorDark: [112, 98, 58], colorLight: [176, 160, 96], flattenBottom: 0.55
+      })
+    ]);
+  } else {
+    // 'broadleaf': root-flared stem + 2 Y-branches + 4 asymmetrical FBM crown lobes
+    trunkGeo = mergeColoredBufferGeometries([
+      makeTaperedStemGeo([
+        { x: 0, y: -0.08, z: 0, r: 0.058 },
+        { x: 0, y: 0.02, z: 0, r: 0.042 },
+        { x: 0.01, y: 0.18, z: 0.0, r: 0.032 },
+        { x: 0.0, y: 0.34, z: 0.0, r: 0.022 }
+      ], 6, [58, 34, 18], [104, 68, 40]),
+      makeTaperedStemGeo([
+        { x: 0.006, y: 0.19, z: 0.0, r: 0.024 },
+        { x: -0.08, y: 0.32, z: 0.04, r: 0.014 }
+      ], 5, [66, 40, 22], [106, 70, 42]),
+      makeTaperedStemGeo([
+        { x: 0.006, y: 0.21, z: 0.0, r: 0.022 },
+        { x: 0.09, y: 0.33, z: -0.04, r: 0.013 }
+      ], 5, [66, 40, 22], [106, 70, 42])
+    ]);
+    canopyGeo = mergeColoredBufferGeometries([
+      makeDisplacedFoliageLobe({
+        radius: 0.21, detail: 1, scaleX: 1.12, scaleY: 0.78, scaleZ: 1.04,
+        offsetX: 0.0, offsetY: 0.44, offsetZ: 0.0, seed: 1.4,
+        colorDark: [22, 68, 34], colorLight: [68, 148, 62], flattenBottom: 0.55
+      }),
+      makeDisplacedFoliageLobe({
+        radius: 0.16, detail: 1, scaleX: 1.10, scaleY: 0.72, scaleZ: 1.02,
+        offsetX: -0.11, offsetY: 0.36, offsetZ: 0.06, seed: 3.6,
+        colorDark: [18, 58, 30], colorLight: [56, 132, 54], flattenBottom: 0.60
+      }),
+      makeDisplacedFoliageLobe({
+        radius: 0.15, detail: 1, scaleX: 1.08, scaleY: 0.74, scaleZ: 1.06,
+        offsetX: 0.12, offsetY: 0.37, offsetZ: -0.06, seed: 5.8,
+        colorDark: [20, 62, 32], colorLight: [62, 140, 58], flattenBottom: 0.60
+      }),
+      makeDisplacedFoliageLobe({
+        radius: 0.14, detail: 1, scaleX: 1.04, scaleY: 0.78, scaleZ: 0.98,
+        offsetX: 0.03, offsetY: 0.53, offsetZ: 0.04, seed: 8.2,
+        colorDark: [30, 82, 40], colorLight: [82, 162, 68], flattenBottom: 0.40
+      })
+    ]);
+  }
+
+  const entry = { trunkGeo, canopyGeo };
+  forestGeoCache.set(biome, entry);
+  return entry;
+}
+
+export function createInstancedForest(items = [], options = {}) {
+  const biome = options.biome || 'broadleaf';
+  const count = Math.max(0, items.length);
+  const group = new THREE.Group();
+  group.name = `forest-${biome}`;
+  if (count === 0) {
+    return { group, trunkMesh: null, canopyMesh: null, update: () => {} };
+  }
+
+  const { trunkGeo, canopyGeo } = getBiomeForestGeometries(biome);
+  const trunkMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.92,
+    metalness: 0.0,
+    depthWrite: true
+  });
+  const canopyMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.86,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+    depthWrite: true
+  });
+
+  const trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
+  const canopyMesh = new THREE.InstancedMesh(canopyGeo, canopyMat, count);
+  trunkMesh.frustumCulled = false;
+  canopyMesh.frustumCulled = false;
+  group.add(trunkMesh, canopyMesh);
+
+  const dummy = new THREE.Object3D();
+  const cTmp = new THREE.Color();
+
+  const applyTransforms = (heightFn, filterFn, colorFn) => {
+    for (let i = 0; i < count; i += 1) {
+      const it = items[i];
+      const baseH = typeof heightFn === 'function' ? heightFn(it.x, it.z) : (it.y ?? 0);
+      const visible = typeof filterFn === 'function' ? Boolean(filterFn(it, baseH, i)) : true;
+      const sc = visible ? (it.scale ?? 0.48) : 0.0001;
+      // Upright along +Y with gentle natural lean (never perpendicular to steep slopes)
+      const yaw = it.yaw ?? (hash2(it.x * 5.7 + i, it.z * 7.3) * Math.PI * 2);
+      const leanMax = biome === 'palm' ? 0.12 : 0.08;
+      const leanX = (hash2(it.x * 3.1, it.z * 9.1 + i) - 0.5) * 2 * leanMax;
+      const leanZ = (hash2(it.x * 8.3 + i, it.z * 2.7) - 0.5) * 2 * leanMax;
+
+      dummy.position.set(it.x, baseH - 0.04, it.z);
+      dummy.rotation.set(leanX, yaw, leanZ);
+      dummy.scale.set(sc, sc * (it.scaleYMult ?? 1.0), sc);
+      dummy.updateMatrix();
+      trunkMesh.setMatrixAt(i, dummy.matrix);
+      canopyMesh.setMatrixAt(i, dummy.matrix);
+
+      const tintHex = typeof colorFn === 'function'
+        ? colorFn(it, baseH, i)
+        : (it.color ?? 0xffffff);
+      cTmp.setHex(tintHex);
+      canopyMesh.setColorAt(i, cTmp);
+    }
+    trunkMesh.instanceMatrix.needsUpdate = true;
+    canopyMesh.instanceMatrix.needsUpdate = true;
+    if (canopyMesh.instanceColor) canopyMesh.instanceColor.needsUpdate = true;
+  };
+
+  applyTransforms(options.heightFn, options.filterFn, options.colorFn);
+
+  return {
+    group,
+    trunkMesh,
+    canopyMesh,
+    update: (heightFn, filterFn, colorFn) => applyTransforms(heightFn, filterFn, colorFn)
+  };
+}

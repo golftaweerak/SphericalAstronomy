@@ -18,7 +18,8 @@ import {
   buildHeightmapDiorama, createLayeredPuffBank, projectWorldPt,
   getSharedWebGLRenderer, setSharedRendererSize,
   createCloudShadowPatch, updateCloudShadowPatch,
-  applyTimeOfDayAtmosphere, drawTimeOfDaySky2D
+  applyTimeOfDayAtmosphere, drawTimeOfDaySky2D,
+  createInstancedForest, estimateTerrainSlope
 } from './diorama-core.js?v=10';
 
 // =========================================================================
@@ -88,29 +89,42 @@ function initCoastScene() {
   volMesh.position.set(1.52, (seaY + bedY + 0.04) * 0.5, 0);
   scene.add(volMesh);
 
-  // Organic coastal foliage sprites (zero lollipop spheres/cylinders!)
-  const fTex = getFoliagePuffTexture();
-  for (let i = 0; i < 22; i += 1) {
-    const fx = lerp(-2.75, -0.95, (i * 0.6180339887) % 1);
-    const fz = lerp(-1.02, 1.02, (i * 0.7548776662) % 1);
-    const fy = coastHeightFn(fx, fz);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: fTex,
-      color: i % 2 === 0 ? 0x22c55e : 0x15803d,
-      transparent: true,
-      opacity: 0.90,
-      depthWrite: false
-    }));
-    const sc = 0.28 + (i % 3) * 0.04;
-    sp.position.set(fx, fy + sc * 0.30, fz);
-    sp.scale.set(sc * 1.25, sc * 0.85, 1);
-    scene.add(sp);
-  }
-
-  // Campfire glow + rising smoke sprites bending with sea/land breeze
+  // Campfire coordinates kept clear of beachfront coconut palms
   const fireX = -0.62;
   const fireZ = 0.35;
   const fireY = coastHeightFn(fireX, fireZ);
+
+  // PBR InstancedMesh vegetation: 8 beachfront coconut palms + 26 coastal hillside broadleaf trees
+  const palmItems = [];
+  for (let i = 0; i < 16 && palmItems.length < 8; i += 1) {
+    const px = lerp(-1.18, -0.78, (i * 0.6180339887) % 1);
+    const pz = lerp(-1.04, 1.04, (i * 0.7548776662) % 1);
+    if (Math.hypot(px - fireX, pz - fireZ) < 0.48) continue;
+    palmItems.push({
+      x: px,
+      z: pz,
+      scale: 0.56 + (palmItems.length % 4) * 0.055,
+      color: [0xe6f2d8, 0xd8ecc8, 0xf0f6dc][palmItems.length % 3]
+    });
+  }
+  const coastPalms = createInstancedForest(palmItems, { biome: 'palm', heightFn: coastHeightFn });
+  scene.add(coastPalms.group);
+
+  const broadleafItems = [];
+  for (let i = 0; i < 52 && broadleafItems.length < 26; i += 1) {
+    const bx = lerp(-2.85, -1.12, (i * 0.6180339887) % 1);
+    const bz = lerp(-1.08, 1.08, (i * 0.7548776662) % 1);
+    if (estimateTerrainSlope(coastHeightFn, bx, bz) >= 0.44) continue;
+    broadleafItems.push({
+      x: bx,
+      z: bz,
+      scale: 0.42 + (broadleafItems.length % 5) * 0.048,
+      scaleYMult: 0.90 + (broadleafItems.length % 3) * 0.09,
+      color: [0xdcefd4, 0xc8e4c4, 0xe8f0cc, 0xbcdcb8][broadleafItems.length % 4]
+    });
+  }
+  const coastTrees = createInstancedForest(broadleafItems, { biome: 'broadleaf', heightFn: coastHeightFn });
+  scene.add(coastTrees.group);
   const fireGlow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: getGlowDotTexture(),
     color: 0xf97316,
@@ -226,6 +240,43 @@ function initValleyScene() {
   const river = new THREE.Mesh(riverGeo, riverMat);
   river.position.set(0, -0.25, 0);
   scene.add(river);
+
+  // PBR InstancedMesh valley & foothill forests (28 broadleaf on banks + 28 conifers mid-slope)
+  const valBroadItems = [];
+  for (let i = 0; i < 120 && valBroadItems.length < 28; i += 1) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const vx = side * lerp(0.36, 1.45, ((i * 0.6180339887) % 1));
+    const vz = lerp(-1.16, 1.16, ((i * 0.7548776662) % 1));
+    const vy = valleyHeightFn(vx, vz);
+    if (vy >= 0.44 || estimateTerrainSlope(valleyHeightFn, vx, vz) >= 0.68) continue;
+    valBroadItems.push({
+      x: vx,
+      z: vz,
+      scale: 0.36 + (valBroadItems.length % 4) * 0.045,
+      scaleYMult: 0.92 + (valBroadItems.length % 3) * 0.07,
+      color: [0xdcf0d6, 0xc4e2c2, 0xe4eed0][valBroadItems.length % 3]
+    });
+  }
+  const valBroadForest = createInstancedForest(valBroadItems, { biome: 'broadleaf', heightFn: valleyHeightFn });
+  scene.add(valBroadForest.group);
+
+  const valConiferItems = [];
+  for (let i = 0; i < 200 && valConiferItems.length < 28; i += 1) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const vx = side * lerp(0.75, 2.75, ((i * 0.5772156649) % 1));
+    const vz = lerp(-1.18, 1.18, ((i * 0.7548776662 + 0.13) % 1));
+    const vy = valleyHeightFn(vx, vz);
+    if (vy < 0.08 || vy > 0.72 || estimateTerrainSlope(valleyHeightFn, vx, vz) >= 1.15) continue;
+    valConiferItems.push({
+      x: vx,
+      z: vz,
+      scale: 0.40 + (valConiferItems.length % 4) * 0.048,
+      scaleYMult: 0.98 + (valConiferItems.length % 3) * 0.08,
+      color: [0xcce4d0, 0xbad8c4, 0xd8ecd4][valConiferItems.length % 3]
+    });
+  }
+  const valConiferForest = createInstancedForest(valConiferItems, { biome: 'conifer', heightFn: valleyHeightFn });
+  scene.add(valConiferForest.group);
 
   // Upslope / downslope CatmullRomCurve3 breeze ribbons (left slope, right slope, mid-valley return)
   const ribL = createFlowRibbon(0xfb923c, 0.022, 0.88);
@@ -359,40 +410,53 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
     oceanVol.position.set(oceanX, (seaY + bedY + 0.04) * 0.5, 0);
     scene.add(oceanVol);
 
-    // Organic windward coastal forest sprites + sparse leeward dry-scrub sprites
-    const fTex = getFoliagePuffTexture();
-    const windwardTrees = [];
+    // PBR InstancedMesh vegetation: windward broadleaf + windward conifers + leeward arid scrub
+    const wwBroadItems = [];
     for (let i = 0; i < 24; i += 1) {
-      const fx = lerp(-1.46, -0.68, (i * 0.6180339887) % 1);
-      const fz = lerp(-1.12, 1.12, (i * 0.7548776662) % 1);
-      const sc = 0.27 + (i % 3) * 0.04;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: fTex,
-        color: i % 2 === 0 ? 0x22c55e : 0x15803d,
-        transparent: true,
-        opacity: 0.92,
-        depthWrite: false
-      }));
-      sp.scale.set(sc * 1.24, sc * 0.86, 1);
-      scene.add(sp);
-      windwardTrees.push({ sp, fx, fz, sc });
+      wwBroadItems.push({
+        x: lerp(-1.44, -0.40, (i * 0.6180339887) % 1),
+        z: lerp(-1.14, 1.14, (i * 0.7548776662) % 1),
+        scale: 0.38 + (i % 4) * 0.042,
+        scaleYMult: 0.92 + (i % 3) * 0.07,
+        color: [0xdcefd4, 0xc6e2c2, 0xe4eed0][i % 3]
+      });
     }
-    const leewardScrub = [];
-    for (let i = 0; i < 9; i += 1) {
-      const fx = lerp(1.52, 2.98, (i * 0.6180339887) % 1);
-      const fz = lerp(-1.05, 1.05, (i * 0.7548776662) % 1);
-      const sc = 0.20 + (i % 3) * 0.03;
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: fTex,
-        color: 0xb45309,
-        transparent: true,
-        opacity: 0.82,
-        depthWrite: false
-      }));
-      sp.scale.set(sc * 1.18, sc * 0.62, 1);
-      scene.add(sp);
-      leewardScrub.push({ sp, fx, fz, sc });
+    const windwardForest = createInstancedForest(wwBroadItems, {
+      biome: 'broadleaf',
+      heightFn: (x, z) => oroHeightFn(x, z, 1.0)
+    });
+    scene.add(windwardForest.group);
+
+    const wwConiferItems = [];
+    for (let i = 0; i < 14; i += 1) {
+      wwConiferItems.push({
+        x: lerp(-0.85, -0.08, (i * 0.5772156649) % 1),
+        z: lerp(-1.12, 1.12, (i * 0.7548776662 + 0.19) % 1),
+        scale: 0.38 + (i % 3) * 0.048,
+        scaleYMult: 0.95 + (i % 2) * 0.10,
+        color: [0xcce4d0, 0xbad8c4][i % 2]
+      });
     }
+    const windwardConifers = createInstancedForest(wwConiferItems, {
+      biome: 'conifer',
+      heightFn: (x, z) => oroHeightFn(x, z, 1.0)
+    });
+    scene.add(windwardConifers.group);
+
+    const leeScrubItems = [];
+    for (let i = 0; i < 16; i += 1) {
+      leeScrubItems.push({
+        x: lerp(1.18, 3.00, (i * 0.6180339887) % 1),
+        z: lerp(-1.10, 1.10, (i * 0.7548776662) % 1),
+        scale: 0.42 + (i % 4) * 0.052,
+        color: 0xa88248
+      });
+    }
+    const leewardScrub = createInstancedForest(leeScrubItems, {
+      biome: 'scrub',
+      heightFn: (x, z) => oroHeightFn(x, z, 1.0)
+    });
+    scene.add(leewardScrub.group);
 
     // Dashed cyan LCL condensation reference line along front cutaway edge
     const lclGeo = new THREE.BufferGeometry().setFromPoints([
@@ -479,7 +543,7 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
 
     oroState = {
       scene, camera, sun, hemi, rim, terrainRoot, terrainKey: '',
-      oceanTop, rippleTex, windwardTrees, leewardScrub,
+      oceanTop, rippleTex, windwardForest, windwardConifers, leewardScrub,
       lclLine, cloudBank, cloudShadow, rainCards, rainMat, rainTex,
       ribWind, ribLee, flowGeo, flowN
     };
@@ -525,17 +589,22 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
     });
     s.terrainRoot.add(dio.group);
 
-    for (const t of s.windwardTrees) {
-      const baseY = oroHeightFn(t.fx, t.fz, hScale);
-      const treeY = baseY + t.sc * 0.28;
-      const maxTreeTop = lerp(0.08, peakWorldY, clamp((oro.lclKm ?? 1.0) / Math.max(0.5, mtnKm), 0.14, 1.05));
-      t.sp.visible = !oro.hasCloud || (baseY + t.sc * 0.45) < maxTreeTop + 0.08;
-      t.sp.position.set(t.fx, treeY, t.fz);
-    }
-    for (const t of s.leewardScrub) {
-      t.sp.position.set(t.fx, oroHeightFn(t.fx, t.fz, hScale) + t.sc * 0.20, t.fz);
-      t.sp.material.color.setHex(oro.hasRainShadow ? 0xb45309 : 0x65a30d);
-    }
+    const curHeight = (x, z) => oroHeightFn(x, z, hScale);
+    s.windwardForest.update(
+      curHeight,
+      (it, baseY) => baseY >= 0.0 && baseY < snowLineY - 0.10 && estimateTerrainSlope(curHeight, it.x, it.z) < 0.85,
+      (_it, _baseY, idx) => [0xdcefd4, 0xc6e2c2, 0xe4eed0][idx % 3]
+    );
+    s.windwardConifers.update(
+      curHeight,
+      (it, baseY) => baseY >= 0.12 && baseY <= Math.min(snowLineY - 0.06, peakWorldY * 0.82) && estimateTerrainSlope(curHeight, it.x, it.z) < 1.15,
+      (_it, _baseY, idx) => [0xcce4d0, 0xbad8c4][idx % 2]
+    );
+    s.leewardScrub.update(
+      curHeight,
+      (it) => estimateTerrainSlope(curHeight, it.x, it.z) < 0.72,
+      (_it, _baseY, idx) => (oro.hasRainShadow ? [0xa88248, 0x84724e][idx % 2] : [0x5d943c, 0x4c8236][idx % 2])
+    );
   }
 
   // Sky & lighting matching Aurora Real-World 3D Diorama standard
@@ -679,10 +748,10 @@ export function renderOrographicDiorama3D(ctx, rect, oro = {}, cameraOpts = {}, 
     rendered: true,
     anchors: {
       ocean: proj(-2.35, seaY + 0.08, 0.95),
-      windwardBase: proj(-0.98, oroHeightFn(-0.98, 0.85, hScale) + 0.05, 0.85),
-      lcl: proj(-2.22, lclWorldY + 0.06, 1.32),
+      windwardBase: proj(-1.12, oroHeightFn(-1.12, 1.18, hScale) - 0.04, 1.18),
+      lcl: proj(-2.42, lclWorldY + 0.14, 1.25),
       rain: proj(-1.42, Math.max(0.86, cloudBottomY + 0.22), 0.72),
-      summit: proj(mtnCenterX, peakWorldY + 0.42, 0.05),
+      summit: proj(mtnCenterX, peakWorldY + 0.54, 0.05),
       leeward: proj(2.22, oroHeightFn(2.22, 0.85, hScale) + 0.12, 0.85)
     }
   };
@@ -797,12 +866,12 @@ export function renderLocalWindDiorama3D(ctx, rect, info, cameraOpts = {}, timeS
       rendered: true,
       mode: 'valley',
       anchors: {
-        leftPeak: project3D(-2.05, 1.38, 0.2),
-        rightPeak: project3D(2.05, 1.34, 0.2),
+        leftPeak: project3D(-2.05, 1.08, 0.96),
+        rightPeak: project3D(2.05, 1.04, 0.96),
         valleyFloor: project3D(0, -0.05, 0.9),
         fog: project3D(0, 0.14, 0.1),
-        leftCloud: project3D(-2.05, 1.88, 0),
-        rightCloud: project3D(2.05, 1.86, 0)
+        leftCloud: project3D(-2.05, 2.04, -0.08),
+        rightCloud: project3D(2.05, 2.02, -0.08)
       }
     };
   }
@@ -2177,25 +2246,27 @@ function initCloudAtlasScene() {
   seaMesh.position.set(-3.36, seaY, 0);
   scene.add(seaMesh);
 
-  // Organic foliage sprites along foothills & valley plain (zero lollipop spheres!)
-  const fTex = getFoliagePuffTexture();
-  for (let i = 0; i < 28; i += 1) {
+  // PBR InstancedMesh vegetation along foothills & valley plain (zero blurry sprites!)
+  const caBroadItems = [];
+  const caConiferItems = [];
+  for (let i = 0; i < 64 && (caBroadItems.length + caConiferItems.length) < 28; i += 1) {
     const fx = lerp(-1.85, 2.15, (i * 0.6180339887) % 1);
     const fz = lerp(-1.42, 1.42, (i * 0.7548776662) % 1);
     const fy = cloudAtlasHeightFn(fx, fz);
-    if (fy > 0.24 || fy < -0.28) continue;
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: fTex,
-      color: i % 2 === 0 ? 0x22c55e : 0x15803d,
-      transparent: true,
-      opacity: 0.88,
-      depthWrite: false
-    }));
-    const sc = 0.22 + (i % 3) * 0.04;
-    sp.position.set(fx, fy + sc * 0.28, fz);
-    sp.scale.set(sc * 1.25, sc * 0.84, 1);
-    scene.add(sp);
+    if (fy > 0.28 || fy < -0.28 || estimateTerrainSlope(cloudAtlasHeightFn, fx, fz) >= 0.78) continue;
+    const item = {
+      x: fx,
+      z: fz,
+      scale: 0.30 + (i % 3) * 0.048,
+      scaleYMult: 0.92 + (i % 2) * 0.08,
+      color: i % 2 === 0 ? 0xd8eed2 : 0xc2e0be
+    };
+    if (fy > 0.0 || fx > 1.05) caConiferItems.push(item);
+    else caBroadItems.push(item);
   }
+  const caBroadForest = createInstancedForest(caBroadItems, { biome: 'broadleaf', heightFn: cloudAtlasHeightFn });
+  const caConiferForest = createInstancedForest(caConiferItems, { biome: 'conifer', heightFn: cloudAtlasHeightFn });
+  scene.add(caBroadForest.group, caConiferForest.group);
 
   // Soft projected cloud shadows conforming to terrain under Cu, Ns, Cb
   const shCu = createCloudShadowPatch({ x0: -4.3, x1: 4.3, z0: -1.68, z1: 1.68 }, 12, 8);

@@ -651,9 +651,10 @@
     params.set('tz', String(stateObj.tzOffset ?? 7));
     if (stateObj.dateStr) params.set('date', stateObj.dateStr);
     if (stateObj.timeStr) params.set('time', stateObj.timeStr);
-    if (stateObj.timeMode === 'direct') {
+    if (stateObj.timeMode === 'lst' || stateObj.timeMode === 'direct') {
       params.set('tmode', 'lst');
-      params.set('lst', mod360(Number(stateObj.directLstDeg || 0)).toFixed(2));
+      const lstVal = Number.isFinite(Number(stateObj.directLstDeg)) ? Number(stateObj.directLstDeg) : Number(stateObj.lstDeg || 0);
+      params.set('lst', mod360(lstVal).toFixed(2));
     }
     params.set('ref', stateObj.useRefraction ? '1' : '0');
     params.set('prec', stateObj.usePrecession ? '1' : '0');

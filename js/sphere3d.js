@@ -587,8 +587,10 @@
       // Precompute outer curves
       let eclPts = null;
       if (state.showEcliptic) {
-        const obliq = 23.44 * DEG2RAD;
-        const eqXRad = (state.lstDeg - state.lonDeg) * DEG2RAD;
+        const obliq = (state.obliquityDeg || 23.44) * DEG2RAD;
+        const lstR = state.lstDeg * DEG2RAD;
+        const cLst = Math.cos(lstR);
+        const sLst = Math.sin(lstR);
         eclPts = [];
         for (let i = 0; i <= 96; i++) {
           const lam = (i / 96) * Math.PI * 2;
@@ -596,8 +598,8 @@
           const y0 = Math.sin(lam) * Math.cos(obliq);
           const z0 = Math.sin(lam) * Math.sin(obliq);
           eclPts.push({
-            x: x0 * Math.cos(eqXRad) - y0 * Math.sin(eqXRad),
-            y: x0 * Math.sin(eqXRad) + y0 * Math.cos(eqXRad),
+            x: x0 * cLst + y0 * sLst,
+            y: -x0 * sLst + y0 * cLst,
             z: z0
           });
         }
@@ -973,7 +975,7 @@
       // Target star dot & sightline from O
       if (!state.targetHidden) {
         const pStarN = project3D(vStar, cx, cy, R);
-        const aboveLocal = (vStar.x - O.x) * uZ.x + (vStar.y - O.y) * uZ.y + (vStar.z - O.z) * uZ.z >= 0;
+        const aboveLocal = (vStar.x * uZ.x + vStar.y * uZ.y + vStar.z * uZ.z) >= 0;
         drawSampledCurve(ctx, [O, vStar], cx, cy, R, aboveLocal ? 'rgba(253, 224, 71, 0.78)' : 'rgba(248, 113, 113, 0.45)', 'rgba(253, 224, 71, 0.25)', 1.4, [3, 3]);
         ctx.beginPath();
         ctx.arc(pStarN.px, pStarN.py, 5.2, 0, Math.PI * 2);
@@ -1970,34 +1972,48 @@
         sphereGrad.addColorStop(0.8, 'rgba(30, 58, 138, 0.12)');
         sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.22)');
       }
+      const kPersp = 0.14;
+      const rLimb = R / Math.sqrt(1 - kPersp * kPersp);
       ctx.beginPath();
       if (isDome) {
-        // Exact analytical upper-hemisphere dome silhouette matching camEl (0.00px join at horizon ellipse)
-        const rDome = R * 1.005;
-        const cosE = Math.max(0.001, Math.cos(state.camEl));
-        const sinE = Math.sin(state.camEl);
-        const hPts = horizPts.map((pt) => project3D(pt, cx, cy, R));
-        // Find left/right tangent horizon points (extremes in X)
-        let leftPt = hPts[0]; let rightPt = hPts[0];
-        for (const hp of hPts) {
-          if (hp.px < leftPt.px) leftPt = hp;
-          if (hp.px > rightPt.px) rightPt = hp;
+        const domeEl = Math.max(0, state.camEl);
+        const cosE = Math.cos(domeEl);
+        const sinE = Math.sin(domeEl);
+        const sinPhiJoin = kPersp / Math.max(1e-6, cosE);
+        if (sinPhiJoin >= 0.9999) {
+          horizPts.forEach((pt, idx) => {
+            const p = project3D(pt, cx, cy, R);
+            if (idx === 0) ctx.moveTo(p.px, p.py);
+            else ctx.lineTo(p.px, p.py);
+          });
+        } else {
+          const phiR = Math.asin(sinPhiJoin);
+          const phiL = Math.PI - phiR;
+          const sxR = Math.cos(phiR);
+          const syJoin = -kPersp * Math.tan(domeEl);
+          const invDen = 1 / (1 - kPersp * kPersp);
+          const aRight = Math.atan2(-syJoin * invDen, sxR * invDen);
+          const aLeft = Math.atan2(-syJoin * invDen, -sxR * invDen);
+          ctx.arc(cx, cy, rLimb, aLeft, aRight, false);
+          const steps = 48;
+          for (let i = 0; i <= steps; i++) {
+            const phi = phiR + (phiL - phiR) * (i / steps);
+            const sx = Math.cos(phi);
+            const horizDepth = Math.sin(phi);
+            const sy = -horizDepth * sinE;
+            const depth = horizDepth * cosE;
+            const persp = 1 / (1 - depth * kPersp);
+            ctx.lineTo(cx + sx * R * persp, cy - sy * R * persp);
+          }
         }
-        const aLeft = Math.atan2(leftPt.py - cy, leftPt.px - cx);
-        const aRight = Math.atan2(rightPt.py - cy, rightPt.px - cx);
-        ctx.arc(cx, cy, rDome, aLeft, aRight, false);
-        // Close bottom neatly along front half of horizon ellipse
-        const frontArc = hPts.filter((hp) => hp.depth >= -0.02).sort((a, b) => b.px - a.px);
-        for (const fp of frontArc) ctx.lineTo(fp.px, fp.py);
         ctx.closePath();
         ctx.strokeStyle = isNv ? 'rgba(220, 38, 38, 0.24)' : (isLight ? 'rgba(51, 65, 85, 0.24)' : 'rgba(148, 163, 184, 0.24)');
         ctx.lineWidth = 1.1;
         ctx.fillStyle = sphereGrad;
         ctx.fill();
         ctx.stroke();
-        void cosE; void sinE;
       } else {
-        ctx.arc(cx, cy, R * 1.005, 0, Math.PI * 2);
+        ctx.arc(cx, cy, rLimb, 0, Math.PI * 2);
         ctx.fillStyle = sphereGrad;
         ctx.fill();
         ctx.lineWidth = 1.2;

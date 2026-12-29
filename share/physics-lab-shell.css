@@ -39,10 +39,10 @@ body.is-charts-mode #meControlDock {
 }
 
 :root {
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-soft: rgba(79, 70, 229, 0.12);
-  --accent-border: rgba(79, 70, 229, 0.44);
+  --accent: #3730a3;
+  --accent-hover: #312e81;
+  --accent-soft: rgba(55, 48, 163, 0.11);
+  --accent-border: rgba(55, 48, 163, 0.42);
   --vec-v: #10b981;
   --vec-p: #38bdf8;
   --vec-f: #f97316;

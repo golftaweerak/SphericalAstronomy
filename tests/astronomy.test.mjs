@@ -490,7 +490,7 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
   const htmlEarly = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v63'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v64'"));
   assert.ok(sw.includes('./js/polaris-hunt.js'), 'polaris-hunt.js must be precached in sw.js');
   assert.ok(sw.includes('share/sim-bridge.js'), 'sim-bridge.js must be precached in sw.js');
   assert.ok(sw.includes('share/realworld/physics-solvers.js'), 'physics-solvers.js must be precached in sw.js');
@@ -512,8 +512,8 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=63'));
-  assert.ok(html.includes('./js/polaris-hunt.js?v=63'));
+  assert.ok(html.includes('./js/sphere3d.js?v=64'));
+  assert.ok(html.includes('./js/polaris-hunt.js?v=64'));
   assert.ok(html.includes('id="allSkyExportPngBtn"'));
   assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('id="sphToggleHudBtn"'));
@@ -686,4 +686,22 @@ test('v63: PolarisHunt Cassiopeia intersection, unproject round-trip, 10-deg sca
   const phSrc = fs.readFileSync(path.join(ROOT_DIR, 'js/polaris-hunt.js'), 'utf8');
   assert.equal(phSrc.includes('roundRect'), false, 'polaris-hunt.js must not use ctx.roundRect');
   assert.equal(/\p{Extended_Pictographic}/u.test(phSrc), false, 'polaris-hunt.js must not contain emojis');
+});
+
+test('v64: serializeSkyParams lst mode, circular faint stars, no external preconnect, and NCP-Up ecliptic/low-Alt fixes', () => {
+  const qs = astro.serializeSkyParams({ timeMode: 'lst', directLstDeg: 180 });
+  const parsed = new URLSearchParams(qs);
+  assert.equal(parsed.get('tmode'), 'lst');
+  assert.equal(parsed.get('lst'), '180.00');
+
+  const chartsSrc = fs.readFileSync(path.join(ROOT_DIR, 'js/charts.js'), 'utf8');
+  assert.equal(chartsSrc.includes('ctx.fillRect(px - rDot'), false, 'charts.js must not draw square fillRect faint stars');
+
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  assert.equal(/<(link|script)[^>]+https:\/\//i.test(html), false, 'index.html must not contain https:// link or script tags');
+
+  const s3d = fs.readFileSync(path.join(ROOT_DIR, 'js/sphere3d.js'), 'utf8');
+  assert.ok(s3d.includes('const lstR = state.lstDeg * DEG2RAD;'), 'NCP-Up ecliptic must rotate by lstDeg');
+  assert.ok(s3d.includes('x: x0 * cLst + y0 * sLst'), 'NCP-Up ecliptic must use clockwise LST rotation');
+  assert.ok(s3d.includes('(vStar.x * uZ.x + vStar.y * uZ.y + vStar.z * uZ.z) >= 0'), 'NCP-Up aboveLocal must test direction dot uZ');
 });

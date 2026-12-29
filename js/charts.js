@@ -429,13 +429,9 @@
             : clamp(isWhite ? (0.24 - (mag - 4.2) * 0.065) : (0.26 - (mag - 4.2) * 0.065), 0.12, 0.26));
         ctx.globalAlpha = al;
         ctx.fillStyle = sCol;
-        if (rDot < 0.85) {
-          ctx.fillRect(px - rDot, py - rDot, rDot * 2, rDot * 2);
-        } else {
-          ctx.beginPath();
-          ctx.arc(px, py, rDot, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(0.6, rDot), 0, Math.PI * 2);
+        ctx.fill();
       }
       ctx.restore();
     }

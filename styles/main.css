@@ -1208,6 +1208,18 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) .chk-label input {
   height: 295px;
 }
 
+@media (min-width: 1024px) {
+  .chart-box {
+    height: 316px;
+    min-height: 300px;
+  }
+
+  .chart-box.tall {
+    height: 340px;
+    min-height: 300px;
+  }
+}
+
 .chart-box canvas {
   width: 100%;
   height: 100%;

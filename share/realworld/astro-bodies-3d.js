@@ -1007,7 +1007,7 @@ export function renderLunarOrbit3D(ctx, rect, params = {}) {
     s.moonMat.uniforms.uEarthPenumbraR.value = params.earthPenumbraRAtOrbit ?? earthR * 1.48;
     s.moonMat.uniforms.uEclipseUmbraStrength.value = 0.0;
   } else if (eclipseKind === 'lunar-partial') {
-    s.moonMat.uniforms.uEarthUmbraR.value = (params.earthUmbraRAtOrbit ?? earthR * 0.78) * 0.52;
+    s.moonMat.uniforms.uEarthUmbraR.value = params.earthUmbraRAtOrbit ?? earthR * 0.78;
     s.moonMat.uniforms.uEarthPenumbraR.value = params.earthPenumbraRAtOrbit ?? earthR * 1.42;
     s.moonMat.uniforms.uEclipseUmbraStrength.value = 0.68;
   } else {
@@ -1026,16 +1026,18 @@ export function renderLunarOrbit3D(ctx, rect, params = {}) {
   s.moonUmbMesh.visible = showMoonCones;
 
   if (showCones) {
-    const ec = params.earthCone || { umbraLen: 480, penLen: 260, penEndR: earthR * 1.65 };
-    const mc = params.moonCone || { umbraLen: 140, penLen: 170, penEndR: moonR * 1.6 };
-    const coneKey = `${earthR.toFixed(1)}:${moonR.toFixed(1)}:${ec.umbraLen.toFixed(0)}:${mc.umbraLen.toFixed(0)}:${mc.penEndR.toFixed(1)}`;
+    const ec = params.earthCone || { umbraLen: 480, umbraEndR: 0, penLen: 480, penEndR: earthR * 2.65 };
+    const mc = params.moonCone || { umbraLen: 140, umbraEndR: 0, penLen: 170, penEndR: moonR * 2.0 };
+    const earthUmbEndR = Number.isFinite(ec.umbraEndR) ? ec.umbraEndR : 0;
+    const moonUmbEndR = Number.isFinite(mc.umbraEndR) ? mc.umbraEndR : 0;
+    const coneKey = `${earthR.toFixed(1)}:${moonR.toFixed(1)}:${ec.umbraLen.toFixed(0)}:${earthUmbEndR.toFixed(1)}:${ec.penLen.toFixed(0)}:${ec.penEndR.toFixed(1)}:${mc.umbraLen.toFixed(0)}:${moonUmbEndR.toFixed(1)}:${mc.penLen.toFixed(0)}:${mc.penEndR.toFixed(1)}`;
     if (coneKey !== s.lastConeKey) {
       s.earthUmbMesh.geometry?.dispose?.();
-      s.earthUmbMesh.geometry = createOpenFrustumGeo(earthR * 0.99, Math.max(2, earthR * 0.25), ec.umbraLen, 36);
+      s.earthUmbMesh.geometry = createOpenFrustumGeo(earthR * 0.99, earthUmbEndR, ec.umbraLen, 36);
       s.earthPenMesh.geometry?.dispose?.();
       s.earthPenMesh.geometry = createOpenFrustumGeo(earthR * 1.00, ec.penEndR, ec.penLen, 36);
       s.moonUmbMesh.geometry?.dispose?.();
-      s.moonUmbMesh.geometry = createOpenFrustumGeo(moonR * 0.98, 1.0, mc.umbraLen, 32);
+      s.moonUmbMesh.geometry = createOpenFrustumGeo(moonR * 0.98, moonUmbEndR, mc.umbraLen, 32);
       s.moonPenMesh.geometry?.dispose?.();
       s.moonPenMesh.geometry = createOpenFrustumGeo(moonR * 1.00, mc.penEndR, mc.penLen, 32);
       s.lastConeKey = coneKey;
@@ -1432,7 +1434,19 @@ function initStar3DScene() {
   coronaQuad.position.z = -1.2;
   const cutawayGroup = createStarCutawayMesh(surfMat, cutMat);
 
-  const refMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.48);
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x0f172a, 0.42);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+  keyLight.position.set(3.2, 2.4, 4.5);
+  scene.add(ambientLight, hemiLight, keyLight);
+
+  const refMat = new THREE.MeshStandardMaterial({
+    color: 0xfde047,
+    roughness: 0.46,
+    metalness: 0.06,
+    emissive: new THREE.Color(0xf59e0b),
+    emissiveIntensity: 0.35
+  });
   const refSphere = new THREE.Mesh(new THREE.SphereGeometry(1.0, 32, 24), refMat);
   const orbitRingGroup = new THREE.Group();
   for (const au of [0.39, 1.0, 1.52]) {
@@ -1544,12 +1558,32 @@ export function renderStar3D(ctx, rect, params = {}) {
         const norm = Math.max(1, ratio);
         starR = Math.max(0.08, (ratio / norm) * maxR * 0.92);
         refR = Math.max(0.08, (1 / norm) * maxR * 0.92);
-        s.refMat.color.setHex(isNight ? 0xdc2626 : 0x38bdf8);
+        if (isNight) {
+          s.refMat.color.setHex(0xdc2626);
+          s.refMat.emissive.setHex(0x7f1d1d);
+          s.refMat.emissiveIntensity = 0.24;
+          s.refMat.roughness = 0.58;
+        } else {
+          s.refMat.color.setHex(0x38bdf8);
+          s.refMat.emissive.setHex(0x075985);
+          s.refMat.emissiveIntensity = 0.16;
+          s.refMat.roughness = 0.54;
+        }
       } else {
         const norm = Math.max(1, rSun);
         starR = Math.max(0.09, Math.pow(rSun / norm, 0.45) * maxR * 0.92);
         refR = Math.max(0.09, Math.pow(1 / norm, 0.45) * maxR * 0.92);
-        s.refMat.color.setHex(isNight ? 0xdc2626 : 0xfde047);
+        if (isNight) {
+          s.refMat.color.setHex(0xdc2626);
+          s.refMat.emissive.setHex(0x991b1b);
+          s.refMat.emissiveIntensity = 0.32;
+          s.refMat.roughness = 0.45;
+        } else {
+          s.refMat.color.setHex(0xfde047);
+          s.refMat.emissive.setHex(0xf59e0b);
+          s.refMat.emissiveIntensity = 0.40;
+          s.refMat.roughness = 0.44;
+        }
       }
       s.mainStar.position.set(starX, 0.08, 0);
       s.mainStar.scale.setScalar(starR);
@@ -2250,14 +2284,14 @@ void main() {
   vec3 tex = texture2D(uMilkyWayTex, vec2(uCoord, vCoord)).rgb;
   // Strip dark photo background floor cleanly so Gaia DR2 dust lanes & star clouds stay crisp
   vec3 clean = max(tex - vec3(0.025, 0.028, 0.035), vec3(0.0));
-  clean = pow(clean, vec3(1.06)) * 1.65;
+  clean = pow(clean, vec3(1.06)) * 1.35;
   float galMask = 0.25 + 0.75 * exp(-pow(abs(b) / 0.58, 2.0));
   vec3 outCol = clean * galMask * uBrightness * uSkyFade * horMask;
   if (uNightVision > 0.5) {
     float lum = dot(outCol, vec3(0.299, 0.587, 0.114));
     outCol = vec3(lum * 1.15, lum * 0.08, lum * 0.05);
   }
-  gl_FragColor = vec4(clamp(outCol, 0.0, 1.0), 1.0);
+  gl_FragColor = vec4(pow(clamp(outCol, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
 }
 `;
 

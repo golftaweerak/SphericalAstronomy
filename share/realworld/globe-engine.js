@@ -490,9 +490,90 @@ function initEngine() {
   oceanGyresGroup.visible = false;
   earthSpinGroup.add(oceanGyresGroup);
 
+function buildSolarBeamTubeGeo(yCenter, radius = 0.095, xStart = 2.25, segs = 28) {
+  const positions = [];
+  const uvs = [];
+  const zCenter = 0.0;
+  for (let i = 0; i < segs; i += 1) {
+    const a0 = (i / segs) * Math.PI * 2;
+    const a1 = ((i + 1) / segs) * Math.PI * 2;
+    const y0 = yCenter + Math.sin(a0) * radius;
+    const z0 = zCenter + Math.cos(a0) * radius;
+    const y1 = yCenter + Math.sin(a1) * radius;
+    const z1 = zCenter + Math.cos(a1) * radius;
+    const r0Sq = Math.max(0.01, 1.015 * 1.015 - y0 * y0 - z0 * z0);
+    const r1Sq = Math.max(0.01, 1.015 * 1.015 - y1 * y1 - z1 * z1);
+    const hx0 = Math.sqrt(r0Sq);
+    const hx1 = Math.sqrt(r1Sq);
+
+    positions.push(
+      xStart, y0, z0,   hx0, y0, z0,   hx1, y1, z1,
+      xStart, y0, z0,   hx1, y1, z1,   xStart, y1, z1
+    );
+    uvs.push(
+      0, 0,   1, 0,   1, 1,
+      0, 0,   1, 1,   0, 1
+    );
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function buildSolarFootprintGeo(yCenter, radius = 0.095, segs = 28, rSurf = 1.028) {
+  const positions = [];
+  const cxSq = Math.max(0.01, rSurf * rSurf - yCenter * yCenter);
+  const cx = Math.sqrt(cxSq);
+  for (let i = 0; i < segs; i += 1) {
+    const a0 = (i / segs) * Math.PI * 2;
+    const a1 = ((i + 1) / segs) * Math.PI * 2;
+    const y0 = clamp(yCenter + Math.sin(a0) * radius, -0.96, 0.96);
+    const z0 = Math.cos(a0) * radius;
+    const y1 = clamp(yCenter + Math.sin(a1) * radius, -0.96, 0.96);
+    const z1 = Math.cos(a1) * radius;
+    const x0 = Math.sqrt(Math.max(0.01, rSurf * rSurf - y0 * y0 - z0 * z0));
+    const x1 = Math.sqrt(Math.max(0.01, rSurf * rSurf - y1 * y1 - z1 * z1));
+    positions.push(cx, yCenter, 0, x0, y0, z0, x1, y1, z1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
   const thcGroup = new THREE.Group();
   thcGroup.visible = false;
   earthSpinGroup.add(thcGroup);
+
+  // Optional 3D Solar Beam tubes + curved surface footprints for 1A tilted Earth
+  const solarBeamGroup = new THREE.Group();
+  solarBeamGroup.visible = false;
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xfbbf24,
+    transparent: true,
+    opacity: 0.24,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  });
+  const footMat = new THREE.MeshBasicMaterial({
+    color: 0xfde047,
+    transparent: true,
+    opacity: 0.72,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2
+  });
+  const eqBeamMesh = new THREE.Mesh(buildSolarBeamTubeGeo(0.0, 0.088), beamMat);
+  const eqFootMesh = new THREE.Mesh(buildSolarFootprintGeo(0.0, 0.088), footMat);
+  const obBeamMesh = new THREE.Mesh(buildSolarBeamTubeGeo(0.68, 0.088), beamMat);
+  const obFootMesh = new THREE.Mesh(buildSolarFootprintGeo(0.68, 0.088), footMat);
+  solarBeamGroup.add(eqBeamMesh, eqFootMesh, obBeamMesh, obFootMesh);
+  rootGroup.add(solarBeamGroup);
 
   engine = {
     renderer,
@@ -515,6 +596,7 @@ function initEngine() {
     axisMesh,
     jetsGroup,
     oceanGyresGroup,
+    solarBeamGroup,
     gyreCurves: [],
     gyreParticles: null,
     gyreGlowTex: null,
@@ -1051,6 +1133,9 @@ export function renderRealWorldGlobe(ctx, rect, params = {}) {
     updateThermohalineParticles(eng, params.timeSec ?? 0, params.thcStrengthNorm ?? 1.0);
   }
 
+  // Optional 3D Solar Beams (Mode 1A tilted globe)
+  eng.solarBeamGroup.visible = Boolean(params.showSolarBeams);
+
   // Synchronous on-demand WebGL render (ZERO internal rAF!)
   eng.renderer.render(eng.scene, eng.camera);
   ctx.drawImage(eng.renderer.domElement, rect.x, rect.y, w, h);
@@ -1106,6 +1191,10 @@ export function disposeGlobeEngine() {
       obj.material?.dispose?.();
     });
     eng.thcGroup?.traverse?.((obj) => {
+      obj.geometry?.dispose?.();
+      obj.material?.dispose?.();
+    });
+    eng.solarBeamGroup?.traverse?.((obj) => {
       obj.geometry?.dispose?.();
       obj.material?.dispose?.();
     });

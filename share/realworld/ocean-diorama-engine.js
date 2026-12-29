@@ -525,7 +525,7 @@ export function renderEkmanDiorama3D(ctx, rect, ekman, cameraOpts = {}, timeSec 
       netEkman: project3D(mastX + Math.sin(netAng) * 0.65, s.seaY + 0.20, -Math.cos(netAng) * 0.65),
       coast: project3D(1.80, s.seaY + 0.88, 0),
       thermocline: project3D(-1.35, baseThY, 1.35),
-      verticalFlow: project3D(0.68, (s.seaY + s.bedY) * 0.45, 0.85)
+      verticalFlow: project3D(-0.92, (s.seaY + s.bedY) * 0.56, 1.32)
     }
   };
 }

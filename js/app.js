@@ -1695,7 +1695,7 @@
         syncSphereControlHint();
       } else {
         state.camAz = state.camAz - dx * 0.009;
-        state.camEl = clamp(state.camEl + dy * 0.008, -1.35, 1.35);
+        state.camEl = clamp(state.camEl + dy * 0.008, getMinCamEl(), 1.35);
       }
       requestSphereRedraw();
     } else if (activePointers.size >= 2) {
@@ -1906,12 +1906,12 @@
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       if (state.sphereViewMode === 'inside') { state.insideAlt = clamp(state.insideAlt + step, -82 * DEG2RAD, 85 * DEG2RAD); syncSphereControlHint(); }
-      else state.camEl = clamp(state.camEl + step, -1.35, 1.35);
+      else state.camEl = clamp(state.camEl + step, getMinCamEl(), 1.35);
       requestSphereRedraw();
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (state.sphereViewMode === 'inside') { state.insideAlt = clamp(state.insideAlt - step, -82 * DEG2RAD, 85 * DEG2RAD); syncSphereControlHint(); }
-      else state.camEl = clamp(state.camEl - step, -1.35, 1.35);
+      else state.camEl = clamp(state.camEl - step, getMinCamEl(), 1.35);
       requestSphereRedraw();
     } else if (e.key === '+' || e.key === '=') { e.preventDefault(); state.camZoom = clamp(state.camZoom * 1.1, 0.65, 2.2); syncSphereControlHint(); requestSphereRedraw(); }
     else if (e.key === '-') { e.preventDefault(); state.camZoom = clamp(state.camZoom / 1.1, 0.65, 2.2); syncSphereControlHint(); requestSphereRedraw(); }
@@ -3519,9 +3519,14 @@
 
   const shapeFullBtn = document.getElementById('shapeFullBtn');
   const shapeDomeBtn = document.getElementById('shapeDomeBtn');
+  const getMinCamEl = () => (state.sphereShapeMode === 'dome' && state.sphereViewMode === 'outside') ? 0 : -1.35;
+
   function setSphereShapeMode(mode) {
     state.sphereShapeMode = mode === 'dome' ? 'dome' : 'full';
     const isDome = state.sphereShapeMode === 'dome';
+    if (isDome && state.camEl < 0) {
+      state.camEl = 0.24;
+    }
     if (shapeFullBtn) {
       shapeFullBtn.classList.toggle('active', !isDome);
       shapeFullBtn.setAttribute('aria-pressed', String(!isDome));
