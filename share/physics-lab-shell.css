@@ -20,8 +20,19 @@
   border-color: var(--accent) !important;
   box-shadow: 0 0 0 1px var(--accent), 0 10px 24px -10px color-mix(in srgb, var(--accent) 42%, transparent) !important;
 }
-body.is-charts-mode [id^="btnResetCam"] {
+body.is-charts-mode [id^="btnResetCam"],
+body.is-2d-mode [id^="btnResetCam"],
+html.gg-embed-mode [id^="btnResetCam"] {
   display: none !important;
+}
+
+/* Instant 0ms Light/Dark theme switch — eliminate low-contrast color flash */
+.pl-sidebar-card,
+.pl-stage-panel,
+.gg-aurora-surface,
+.pl-mech-bar,
+.pl-mission-hud {
+  transition-property: transform, opacity !important;
 }
 body.is-charts-mode #weControlDock,
 body.is-charts-mode #mcControlDock,

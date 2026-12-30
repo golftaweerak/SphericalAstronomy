@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spherical-astronomy-v75';
+const CACHE_NAME = 'spherical-astronomy-v76';
 const IS_LOCAL_DEV = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
 
 const PRECACHE_URLS = [

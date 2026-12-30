@@ -6,8 +6,8 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) {
   --border: rgba(148, 163, 184, 0.20);
   --border-strong: rgba(148, 163, 184, 0.34);
   --ink: #f8fafc;
-  --ink-secondary: #cbd5e1;
-  --muted: #94a3b8;
+  --ink-secondary: #dce4f0;
+  --muted: #b6c5d9;
   --brand: #f8fafc;
   --brand-hover: #e2e8f0;
   --brand-soft: rgba(56, 189, 248, 0.14);
@@ -29,8 +29,8 @@ html[data-color-mode="dark"]:not([data-theme="night-vision"]) {
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
-  --font: "IBM Plex Sans Thai", "Sarabun", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Sarabun", "Kanit", monospace, sans-serif;
+  --font: "Sarabun", "Kanit", "Noto Sans Thai", "Leelawadee UI", "IBM Plex Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Sarabun", "Kanit", "Noto Sans Thai", monospace, sans-serif;
   color-scheme: dark;
 }
 

@@ -45,6 +45,7 @@ let sharedRendererW = 0;
 let sharedRendererH = 0;
 let sharedRendererDpr = 0;
 let contextLost = false;
+let webglInitFailed = false;
 let onLostHandler = null;
 let onRestoredHandler = null;
 const contextListeners = new Set();
@@ -56,7 +57,7 @@ function notifyWebGLContextChange(eventName) {
 }
 
 export function isWebGLContextLost() {
-  if (contextLost) return true;
+  if (contextLost || webglInitFailed) return true;
   if (!sharedRenderer) return false;
   try {
     return Boolean(sharedRenderer.getContext?.()?.isContextLost?.());
@@ -90,6 +91,7 @@ export const DIORAMA_TONE_EXPOSURE = 1.04;
 
 export function getSharedWebGLRenderer() {
   if (typeof document === 'undefined' || typeof window === 'undefined') return null;
+  if (webglInitFailed) return null;
   if (sharedRenderer) {
     if (contextLost || sharedRenderer.getContext?.()?.isContextLost?.()) {
       return null;
@@ -98,8 +100,14 @@ export function getSharedWebGLRenderer() {
   }
   try {
     const glCanvas = document.createElement('canvas');
+    const probeCtx = glCanvas.getContext('webgl2') || glCanvas.getContext('webgl');
+    if (!probeCtx) {
+      webglInitFailed = true;
+      return null;
+    }
     const renderer = new THREE.WebGLRenderer({
       canvas: glCanvas,
+      context: probeCtx,
       antialias: true,
       alpha: true,
       preserveDrawingBuffer: true,
@@ -135,6 +143,7 @@ export function getSharedWebGLRenderer() {
     sharedRendererDpr = 0;
     return renderer;
   } catch {
+    webglInitFailed = true;
     return null;
   }
 }

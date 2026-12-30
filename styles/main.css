@@ -5028,12 +5028,19 @@ html:not([data-color-mode="light"]) body.sph-immersive-tab .allsky-stage-shell.w
   border: 1px solid rgba(248, 113, 113, 0.35);
   background: rgba(248, 113, 113, 0.12);
   color: #fecaca;
+  font-family: var(--gg-font-body, 'Sarabun', 'Kanit', 'Noto Sans Thai', 'Leelawadee UI', sans-serif);
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   flex-shrink: 0;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.sph-mobile-clear-btn,
+.btn,
+.btn-compact,
+.layers-popover-title {
+  font-family: var(--gg-font-body, 'Sarabun', 'Kanit', 'Noto Sans Thai', 'Leelawadee UI', sans-serif);
 }
 .sph-hud-clear-btn svg,
 .btn-icon-sm svg,

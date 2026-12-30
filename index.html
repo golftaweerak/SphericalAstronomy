@@ -7,8 +7,8 @@
   <title>ทรงกลมท้องฟ้า — พิกัดดาราศาสตร์ &amp; แผนที่ฟ้า</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./styles/tokens.css?v=75">
-  <link rel="stylesheet" href="./styles/main.css?v=75">
+  <link rel="stylesheet" href="./styles/tokens.css?v=76">
+  <link rel="stylesheet" href="./styles/main.css?v=76">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -898,15 +898,15 @@
                   </div>
                   <div class="strip-metrics">
                     <div class="sun-metric">
-                      <span class="sun-metric-label">สุริยวิถี (λ☉, β☉)</span>
+                      <span class="sun-metric-label">สุริยวิถี (λ<sub>Sun</sub>, β<sub>Sun</sub>)</span>
                       <span class="sun-metric-val" id="valSunEcl">λ 0.00° • β 0.00°</span>
                     </div>
                     <div class="sun-metric">
-                      <span class="sun-metric-label">ศูนย์สูตร (α☉, δ☉)</span>
+                      <span class="sun-metric-label">ศูนย์สูตร (α<sub>Sun</sub>, δ<sub>Sun</sub>)</span>
                       <span class="sun-metric-val" id="valSunEq">00h 00m • +0.00°</span>
                     </div>
                     <div class="sun-metric">
-                      <span class="sun-metric-label">ขอบฟ้า (Az☉, Alt☉)</span>
+                      <span class="sun-metric-label">ขอบฟ้า (Az<sub>Sun</sub>, Alt<sub>Sun</sub>)</span>
                       <span class="sun-metric-val" id="valSunHoriz">Az 0.0° • Alt +0.0°</span>
                     </div>
                   </div>
@@ -919,15 +919,15 @@
                   </div>
                   <div class="strip-metrics">
                     <div class="sun-metric">
-                      <span class="sun-metric-label">สุริยวิถี (λ☾, β☾)</span>
+                      <span class="sun-metric-label">สุริยวิถี (λ<sub>Moon</sub>, β<sub>Moon</sub>)</span>
                       <span class="sun-metric-val" id="valMoonEcl">λ 0.0° • β +0.0°</span>
                     </div>
                     <div class="sun-metric">
-                      <span class="sun-metric-label">ศูนย์สูตร (α☾, δ☾)</span>
+                      <span class="sun-metric-label">ศูนย์สูตร (α<sub>Moon</sub>, δ<sub>Moon</sub>)</span>
                       <span class="sun-metric-val" id="valMoonEq">00h 00m • +0.0°</span>
                     </div>
                     <div class="sun-metric">
-                      <span class="sun-metric-label">ขอบฟ้า (Az☾, Alt☾)</span>
+                      <span class="sun-metric-label">ขอบฟ้า (Az<sub>Moon</sub>, Alt<sub>Moon</sub>)</span>
                       <span class="sun-metric-val" id="valMoonHoriz">Az 0.0° • Alt +0.0°</span>
                     </div>
                   </div>
@@ -1471,15 +1471,15 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                 </h3>
                 <div class="twilight-grid">
                   <div class="twilight-item">
-                    <div class="twilight-item-name">สนธยาพลเรือน (Civil, Alt☉ = −6°)</div>
+                    <div class="twilight-item-name">สนธยาพลเรือน (Civil, Alt<sub>Sun</sub> = −6°)</div>
                     <div class="twilight-item-times" id="twilightCivil">— / —</div>
                   </div>
                   <div class="twilight-item">
-                    <div class="twilight-item-name">สนธยาเดินเรือ (Nautical, Alt☉ = −12°)</div>
+                    <div class="twilight-item-name">สนธยาเดินเรือ (Nautical, Alt<sub>Sun</sub> = −12°)</div>
                     <div class="twilight-item-times" id="twilightNautical">— / —</div>
                   </div>
                   <div class="twilight-item">
-                    <div class="twilight-item-name">สนธยาดาราศาสตร์ (Astro, Alt☉ = −18°)</div>
+                    <div class="twilight-item-name">สนธยาดาราศาสตร์ (Astro, Alt<sub>Sun</sub> = −18°)</div>
                     <div class="twilight-item-times" id="twilightAstro">— / —</div>
                   </div>
                 </div>
@@ -1524,15 +1524,15 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                   <table class="params-table">
                     <tbody>
                       <tr>
-                        <td>พิกัดสุริยวิถีดวงจันทร์ (λ☾, β☾)</td>
+                        <td>พิกัดสุริยวิถีดวงจันทร์ (λ<sub>Moon</sub>, β<sub>Moon</sub>)</td>
                         <td class="num" id="moonTblEcl">—</td>
                       </tr>
                       <tr>
-                        <td>พิกัดศูนย์สูตรฟ้าดวงจันทร์ (α☾, δ☾)</td>
+                        <td>พิกัดศูนย์สูตรฟ้าดวงจันทร์ (α<sub>Moon</sub>, δ<sub>Moon</sub>)</td>
                         <td class="num" id="moonTblEq">—</td>
                       </tr>
                       <tr>
-                        <td>พิกัดขอบฟ้าดวงจันทร์ (Az☾, Alt☾)</td>
+                        <td>พิกัดขอบฟ้าดวงจันทร์ (Az<sub>Moon</sub>, Alt<sub>Moon</sub>)</td>
                         <td class="num" id="moonTblHoriz">—</td>
                       </tr>
                     </tbody>
@@ -1582,7 +1582,7 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
                   แผนภาพ Analemma ของดวงอาทิตย์ตลอดทั้งปี (Equation of Time vs Declination)
                 </h2>
                 <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-                  <span class="field-hint" id="analemmaLiveBadge">EoT: +0.0 นาที • δ☉: +0.0°</span>
+                  <span class="field-hint" id="analemmaLiveBadge">EoT: +0.0 นาที • δ<sub>Sun</sub>: +0.0°</span>
                   <button type="button" class="btn" id="setNoonAnalemmaBtn" style="padding: 4px 10px; font-size: 0.78rem;">
                     ตั้งเวลา 12:00 น.
                   </button>
@@ -1818,17 +1818,17 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=75"></script>
-  <script defer src="./js/catalogs.js?v=75"></script>
-  <script defer src="./js/stars-mag6.js?v=75"></script>
-  <script defer src="./js/astronomy.js?v=75"></script>
-  <script defer src="./js/polaris-hunt.js?v=75"></script>
-  <script defer src="./js/sphere3d.js?v=75"></script>
-  <script defer src="./js/charts.js?v=75"></script>
-  <script defer src="./js/lessons-quiz.js?v=75"></script>
-  <script defer src="./js/glossary.js?v=75"></script>
+  <script defer src="./js/math-render.js?v=76"></script>
+  <script defer src="./js/catalogs.js?v=76"></script>
+  <script defer src="./js/stars-mag6.js?v=76"></script>
+  <script defer src="./js/astronomy.js?v=76"></script>
+  <script defer src="./js/polaris-hunt.js?v=76"></script>
+  <script defer src="./js/sphere3d.js?v=76"></script>
+  <script defer src="./js/charts.js?v=76"></script>
+  <script defer src="./js/lessons-quiz.js?v=76"></script>
+  <script defer src="./js/glossary.js?v=76"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=75"></script>
+  <script defer src="./js/app.js?v=76"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';

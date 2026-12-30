@@ -91,7 +91,7 @@
     s = s.replace(/\\varphi/g, 'φ').replace(/\\phi/g, 'φ');
     s = s.replace(/\\alpha/g, 'α').replace(/\\delta/g, 'δ').replace(/\\gamma/g, 'γ');
     s = s.replace(/\\lambda/g, 'λ').replace(/\\beta/g, 'β').replace(/\\theta/g, 'θ');
-    s = s.replace(/\\varepsilon/g, 'ε').replace(/\\odot/g, '☉').replace(/\\circ/g, '°');
+    s = s.replace(/\\varepsilon/g, 'ε').replace(/\\odot/g, '⊙').replace(/\\circ/g, '°');
     s = s.replace(/\\ge\b|\\geq\b/g, '≥').replace(/\\le\b|\\leq\b/g, '≤');
     s = s.replace(/\\times/g, '×').replace(/\\bmod/g, 'mod').replace(/\\approx/g, '≈');
     s = s.replace(/\\big\|/g, '|').replace(/\\qquad|\\quad|\\;|\\,|\\!/g, ' ');

@@ -43,6 +43,10 @@ export function syncCameraHintTip({
     || isPhysicsWebGLUnavailable()
     || doc.documentElement.classList.contains('gg-embed-mode')
   );
+  doc.body?.classList?.toggle('is-2d-mode', is2D);
+  (doc.querySelectorAll?.('[id^="btnResetCam"]') || []).forEach((btn) => {
+    btn.hidden = is2D;
+  });
   spans.forEach((span) => {
     if (!span.dataset.tip3d) span.dataset.tip3d = span.textContent || '';
     if (is2D && span.dataset.tip3d.includes('3 มิติ')) {

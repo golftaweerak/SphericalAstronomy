@@ -101,9 +101,25 @@ export function plainFallbackFromTex(tex) {
     .replace(/\\pm/g, '±')
     .replace(/\\prod/g, '∏')
     .replace(/\\sum/g, 'Σ')
+    .replace(/\\arcsin/g, 'arcsin')
+    .replace(/\\arccos/g, 'arccos')
+    .replace(/\\arctan/g, 'arctan')
+    .replace(/\\sec/g, 'sec')
+    .replace(/\\csc/g, 'csc')
+    .replace(/\\cot/g, 'cot')
     .replace(/\\cos/g, 'cos')
     .replace(/\\sin/g, 'sin')
     .replace(/\\tan/g, 'tan')
+    .replace(/\\Delta/g, 'Δ')
+    .replace(/\\Sigma/g, 'Σ')
+    .replace(/\\sigma/g, 'σ')
+    .replace(/\\rho/g, 'ρ')
+    .replace(/\\tau/g, 'τ')
+    .replace(/\\varepsilon/g, 'ε')
+    .replace(/\\varphi/g, 'φ')
+    .replace(/\\omega/g, 'ω')
+    .replace(/\\gamma/g, 'γ')
+    .replace(/\\kappa/g, 'κ')
     .replace(/\\eta/g, 'η')
     .replace(/\\mu/g, 'μ')
     .replace(/\\psi/g, 'ψ')
@@ -115,7 +131,7 @@ export function plainFallbackFromTex(tex) {
     .replace(/\\alpha/g, 'α')
     .replace(/\\pi/g, 'π')
     .replace(/\\lambda/g, 'λ')
-    .replace(/\\odot/g, '☉')
+    .replace(/\\odot/g, '⊙')
     .replace(/\\oplus/g, '⊕')
     .replace(/\\star/g, '★')
     .replace(/\\prime/g, '′')
@@ -141,10 +157,10 @@ export function texToHtml(tex, displayMode = false, fallbackText = undefined) {
         output: 'htmlAndMathml'
       });
     } catch {
-      // fall through to plain text fallback
+      // fall through to offline textbook HTML renderer
     }
   }
-  return escapeHtml(fallbackText !== undefined ? fallbackText : plainFallbackFromTex(texStr));
+  return renderOfflineTexToHtml(texStr, displayMode);
 }
 
 export function renderMixedHtml(text) {
@@ -172,7 +188,9 @@ export function renderStaticMath(root = (typeof document !== 'undefined' ? docum
       el.classList.add('has-latex');
       count += 1;
     } else {
-      el.textContent = fallback;
+      el.innerHTML = renderOfflineTexToHtml(tex, displayMode);
+      el.classList.add('has-offline-math');
+      count += 1;
     }
   });
 
@@ -279,11 +297,15 @@ const OFFLINE_GREEK_VARS = {
   theta: 'θ', alpha: 'α', beta: 'β', gamma: 'γ', lambda: 'λ',
   sigma: 'σ', mu: 'μ', eta: 'η', rho: 'ρ', phi: 'φ', varphi: 'φ', psi: 'ψ', omega: 'ω', delta: 'δ', tau: 'τ', kappa: 'κ', varepsilon: 'ε'
 };
-const OFFLINE_TRIG_OPS = new Set(['sin', 'cos', 'tan', 'log', 'ln', 'exp']);
+const OFFLINE_TRIG_OPS = new Set([
+  'sin', 'cos', 'tan', 'arcsin', 'arccos', 'arctan',
+  'sec', 'csc', 'cot', 'sinh', 'cosh', 'tanh',
+  'log', 'ln', 'exp'
+]);
 const OFFLINE_SYM_MAP = {
   Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', Gamma: 'Γ', pi: 'π', circ: '°', cdot: '·', times: '×',
   pm: '±', ge: '≥', le: '≤', approx: '≈', implies: '⇒', iff: '⇔', to: '→', rightarrow: '→', leftarrow: '←', rightleftarrows: '⇄', sum: '∑', prod: '∏',
-  int: '∫', nabla: '∇', partial: '∂', perp: '⊥', propto: '∝', odot: '☉', oplus: '⊕', star: '★', prime: '′', max: 'max', min: 'min', infty: '∞', quad: ' ', qquad: '  '
+  int: '∫', nabla: '∇', partial: '∂', perp: '⊥', propto: '∝', odot: '⊙', oplus: '⊕', star: '★', prime: '′', max: 'max', min: 'min', infty: '∞', quad: ' ', qquad: '  '
 };
 
 function parseOfflineTexNodes(src, p) {

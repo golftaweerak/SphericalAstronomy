@@ -1044,7 +1044,7 @@
     const curEot = diffCur * 4;
 
     el.analemmaLiveBadge.textContent =
-      `EoT: ${curEot >= 0 ? '+' : ''}${curEot.toFixed(1)} นาที • δ☉: ${curSun.decDeg >= 0 ? '+' : ''}${curSun.decDeg.toFixed(1)}°`;
+      `EoT: ${curEot >= 0 ? '+' : ''}${curEot.toFixed(1)} นาที • δ(Sun): ${curSun.decDeg >= 0 ? '+' : ''}${curSun.decDeg.toFixed(1)}°`;
 
     const sx = xOfEot(curEot);
     const sy = yOfDec(curSun.decDeg);
