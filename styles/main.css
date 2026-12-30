@@ -4294,16 +4294,14 @@ html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-ma
     gap: 2px !important;
     padding: 5px 4px !important;
     border-radius: 20px !important;
-    background: rgba(11, 18, 34, 0.90) !important;
-    backdrop-filter: blur(26px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+    background: rgba(11, 18, 34, 0.96) !important;
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45) !important;
     overflow: visible !important;
   }
 
   html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-main-tabs {
-    background: rgba(255, 255, 255, 0.92) !important;
+    background: rgba(255, 255, 255, 0.97) !important;
     border-color: rgba(15, 23, 42, 0.12) !important;
     box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14) !important;
   }
@@ -4456,17 +4454,13 @@ html[data-color-mode="light"]:not([data-theme="night-vision"]) .gg-topbar .gg-ma
    - Eliminates text bleed-through while keeping the 3D sphere bright & clear
    ========================================================================== */
 .layers-popover {
-  background: rgba(9, 15, 30, 0.95) !important;
-  backdrop-filter: blur(24px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+  background: rgba(9, 15, 30, 0.96) !important;
   border: 1px solid rgba(148, 163, 184, 0.28) !important;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 
 html[data-color-mode="light"]:not([data-theme="night-vision"]) .layers-popover {
   background: rgba(255, 255, 255, 0.97) !important;
-  backdrop-filter: blur(20px) saturate(150%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
   border-color: rgba(15, 23, 42, 0.16) !important;
   box-shadow: 0 18px 46px rgba(15, 23, 42, 0.22) !important;
 }
@@ -6281,16 +6275,14 @@ html[data-color-mode="dark"] .sph-term-popover strong {
     bottom: max(8px, env(safe-area-inset-bottom)) !important;
     padding: 4px !important;
     border-radius: 18px !important;
-    background: rgba(10, 17, 32, 0.84) !important;
-    backdrop-filter: blur(22px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    background: rgba(10, 17, 32, 0.95) !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
     user-select: none;
     -webkit-user-select: none;
   }
   html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .gg-topbar .gg-main-tabs {
-    background: rgba(255, 255, 255, 0.88) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
     border: 1px solid rgba(15, 23, 42, 0.09) !important;
     box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
   }
@@ -6313,9 +6305,7 @@ html[data-color-mode="dark"] .sph-term-popover strong {
     height: 40px !important;
     padding: 0 10px !important;
     border-radius: 0 0 16px 16px !important;
-    background: rgba(10, 17, 32, 0.86) !important;
-    backdrop-filter: blur(22px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    background: rgba(10, 17, 32, 0.95) !important;
     border: 1px solid rgba(148, 163, 184, 0.22) !important;
     border-top: none !important;
     box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.56) !important;
@@ -6325,7 +6315,7 @@ html[data-color-mode="dark"] .sph-term-popover strong {
   }
   html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar.stage-control-bar,
   html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar.stage-control-bar {
-    background: rgba(255, 255, 255, 0.90) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
     border: 1px solid rgba(15, 23, 42, 0.11) !important;
     border-top: none !important;
     box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.18) !important;
@@ -6430,9 +6420,7 @@ html[data-color-mode="dark"] .sph-term-popover strong {
     z-index: 42;
     padding: 0 6px 0 14px;
     border-radius: 16px 16px 0 0 !important;
-    background: rgba(10, 17, 32, 0.86);
-    backdrop-filter: blur(22px) saturate(180%);
-    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    background: rgba(10, 17, 32, 0.95);
     border: 1px solid rgba(148, 163, 184, 0.22);
     border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
     color: #f1f5f9;
@@ -6442,7 +6430,7 @@ html[data-color-mode="dark"] .sph-term-popover strong {
     -webkit-user-select: none;
   }
   html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab .mobile-quick-bar {
-    background: rgba(255, 255, 255, 0.90);
+    background: rgba(255, 255, 255, 0.96);
     border: 1px solid rgba(15, 23, 42, 0.11);
     border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
     color: #0f172a;
@@ -6459,9 +6447,7 @@ html[data-color-mode="dark"] .sph-term-popover strong {
     border-radius: 9999px !important;
     gap: 4px !important;
     z-index: 41 !important;
-    background: rgba(10, 17, 32, 0.84) !important;
-    backdrop-filter: blur(20px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+    background: rgba(10, 17, 32, 0.95) !important;
     border: 1px solid rgba(148, 163, 184, 0.22) !important;
     box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
     user-select: none;
@@ -6469,7 +6455,7 @@ html[data-color-mode="dark"] .sph-term-popover strong {
   }
   html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #insideCompassBar.inside-compass-bar,
   html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sphere-stage-shell.is-inside-mode > .inside-compass-bar {
-    background: rgba(255, 255, 255, 0.88) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
     border: 1px solid rgba(15, 23, 42, 0.11) !important;
     box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
   }
@@ -6756,14 +6742,12 @@ html[data-color-mode="dark"] .sph-term-popover strong {
     padding: 3px !important;
     gap: 2px !important;
     border-radius: 14px !important;
-    background: rgba(10, 17, 32, 0.86) !important;
-    backdrop-filter: blur(22px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    background: rgba(10, 17, 32, 0.95) !important;
     border: 1px solid rgba(148, 163, 184, 0.22) !important;
     box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
   }
   html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #sphereViewModeSwitch.sphere-view-switch {
-    background: rgba(255, 255, 255, 0.90) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
     border: 1px solid rgba(15, 23, 42, 0.10) !important;
     box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
   }
@@ -6799,14 +6783,12 @@ html[data-color-mode="dark"] .sph-term-popover strong {
     height: 36px !important;
     padding: 2px !important;
     border-radius: 12px !important;
-    background: rgba(10, 17, 32, 0.84) !important;
-    backdrop-filter: blur(20px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+    background: rgba(10, 17, 32, 0.95) !important;
     border: 1px solid rgba(148, 163, 184, 0.22) !important;
     box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   }
   html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab .sph-toolbar-subrow {
-    background: rgba(255, 255, 255, 0.90) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
     border: 1px solid rgba(15, 23, 42, 0.10) !important;
     box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
   }
@@ -6848,14 +6830,12 @@ html[data-color-mode="dark"] .sph-term-popover strong {
     border-radius: 9999px !important;
     overflow-x: auto !important;
     scrollbar-width: none;
-    background: rgba(10, 17, 32, 0.84) !important;
-    backdrop-filter: blur(20px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+    background: rgba(10, 17, 32, 0.95) !important;
     border: 1px solid rgba(148, 163, 184, 0.22) !important;
     box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   }
   html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab .sphere-toolbar-actions {
-    background: rgba(255, 255, 255, 0.90) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
     border: 1px solid rgba(15, 23, 42, 0.10) !important;
     box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
   }
