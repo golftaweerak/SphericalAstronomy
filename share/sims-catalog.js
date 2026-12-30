@@ -210,6 +210,22 @@ export const SIM_CATALOG = [
       '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"></circle><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-18 12 12)"></ellipse><circle cx="20" cy="9" r="1.4" fill="currentColor"></circle></svg>'
   },
   {
+    id: 'celestial-mechanics',
+    slug: 'celestial-mechanics',
+    category: 'astronomy',
+    titleTh: 'กลศาสตร์ท้องฟ้าและพลศาสตร์วงโคจร',
+    shortTitleTh: 'กลศาสตร์ท้องฟ้า',
+    titleEn: 'Celestial Mechanics & Orbital Dynamics Lab',
+    descriptionTh: 'จำลองภาคตัดกรวย ความเร็วหลุดพ้น หลุมศักย์ยังผล ระบบสองมวล องค์ประกอบวงโคจร 6 ตัว จุดลากรองจ์ ขีดจำกัดโรช ดาวเทียมค้างฟ้า และการเหวี่ยงตัวด้วยความโน้มถ่วง',
+    topics: ['ภาคตัดกรวย & วิเรียล', 'สองมวล & องค์ประกอบ 6 ตัว', 'ลากรองจ์ L1–L5 & โรช', 'GEO & เหวี่ยงตัว'],
+    hubPath: 'astronomy/celestial-mechanics/',
+    standaloneUrl: 'https://golftaweerak.github.io/celestial-mechanics/',
+    standaloneFolder: 'celestial-mechanics',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-22 12 12)"></ellipse><ellipse cx="12" cy="12" rx="7" ry="3.2" transform="rotate(34 12 12)"></ellipse></svg>'
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     category: 'meteorology',
