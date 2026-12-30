@@ -103,6 +103,7 @@ export function getSharedWebGLRenderer() {
     const probeCtx = glCanvas.getContext('webgl2') || glCanvas.getContext('webgl');
     if (!probeCtx) {
       webglInitFailed = true;
+      document.documentElement?.setAttribute('data-webgl-fallback', 'true');
       return null;
     }
     const renderer = new THREE.WebGLRenderer({
@@ -120,6 +121,7 @@ export function getSharedWebGLRenderer() {
     onLostHandler = (e) => {
       e.preventDefault();
       contextLost = true;
+      document.documentElement?.setAttribute('data-webgl-fallback', 'true');
       sharedRendererW = 0;
       sharedRendererH = 0;
       sharedRendererDpr = 0;
@@ -128,6 +130,7 @@ export function getSharedWebGLRenderer() {
     };
     onRestoredHandler = () => {
       contextLost = false;
+      document.documentElement?.removeAttribute('data-webgl-fallback');
       sharedRendererW = 0;
       sharedRendererH = 0;
       sharedRendererDpr = 0;

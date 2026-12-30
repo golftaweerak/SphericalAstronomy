@@ -22,7 +22,12 @@
 }
 body.is-charts-mode [id^="btnResetCam"],
 body.is-2d-mode [id^="btnResetCam"],
-html.gg-embed-mode [id^="btnResetCam"] {
+html.gg-embed-mode [id^="btnResetCam"],
+body.is-charts-mode [data-webgl-only],
+body.is-2d-mode [data-webgl-only],
+body[data-view-mode="diagram"] [data-webgl-only],
+html[data-webgl-fallback="true"] [data-webgl-only],
+html.gg-embed-mode [data-webgl-only] {
   display: none !important;
 }
 

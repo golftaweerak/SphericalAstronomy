@@ -44,7 +44,11 @@ export function syncCameraHintTip({
     || doc.documentElement.classList.contains('gg-embed-mode')
   );
   doc.body?.classList?.toggle('is-2d-mode', is2D);
-  (doc.querySelectorAll?.('[id^="btnResetCam"]') || []).forEach((btn) => {
+  doc.body?.setAttribute?.('data-view-mode', state?.viewMode || (is2D ? 'diagram' : '3d'));
+  if (fellBack || isPhysicsWebGLUnavailable()) {
+    doc.documentElement?.setAttribute?.('data-webgl-fallback', 'true');
+  }
+  (doc.querySelectorAll?.('[data-webgl-only], [id^="btnResetCam"]') || []).forEach((btn) => {
     btn.hidden = is2D;
   });
   spans.forEach((span) => {
@@ -78,6 +82,8 @@ export function syncWebGLFallbackUi({
   }
 
   if (doc) {
+    doc.documentElement?.setAttribute?.('data-webgl-fallback', 'true');
+    doc.body?.setAttribute?.('data-view-mode', 'diagram');
     doc.querySelectorAll('[data-view-mode]').forEach((btn) => {
       const mode = btn.getAttribute('data-view-mode');
       if (mode === '3d' || mode === 'compare') {
@@ -515,6 +521,7 @@ export function createPhysicsLabShell({
     });
     if (exportPngBtn) exportPngBtn.hidden = state.viewMode === '3d';
     syncTouchScrollPolicy();
+    syncCameraHintTip({ state });
   };
 
   const setPlaying = (val) => {

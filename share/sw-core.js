@@ -87,7 +87,7 @@
 
       if (req.mode === 'navigate') {
         event.respondWith(
-          fetch(req)
+          fetch(req, { cache: 'no-cache' })
             .then((res) => {
               if (isCacheable(res)) {
                 const clone = res.clone();

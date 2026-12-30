@@ -55,21 +55,44 @@ function applyColorModeClass(mode) {
   }
 }
 
-export function applyExternalThemeSync({ colorMode = null, shopTheme = null } = {}) {
+export function withInstantThemeSwitch(mutateFn) {
   const root = document.documentElement;
-  if ((colorMode === 'light' || colorMode === 'dark') && root.getAttribute('data-theme') !== 'night-vision') {
-    applyColorModeClass(colorMode);
+  if (!root) {
+    if (typeof mutateFn === 'function') mutateFn();
+    return;
   }
-  if (shopTheme !== null && shopTheme !== undefined) {
-    const clean = String(shopTheme).replace(/^theme-/, '').toLowerCase();
-    SHOP_THEMES.forEach((t) => root.classList.remove(`theme-${t}`));
-    if (SHOP_THEMES.includes(clean)) {
-      root.classList.add(`theme-${clean}`);
-      root.setAttribute('data-gg-theme', clean);
+  root.classList.add('gg-theme-switching');
+  try {
+    if (typeof mutateFn === 'function') mutateFn();
+  } finally {
+    void root.offsetHeight;
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => root.classList.remove('gg-theme-switching'));
+      });
     } else {
-      root.removeAttribute('data-gg-theme');
+      root.classList.remove('gg-theme-switching');
     }
   }
+}
+
+export function applyExternalThemeSync({ colorMode = null, shopTheme = null } = {}) {
+  const root = document.documentElement;
+  withInstantThemeSwitch(() => {
+    if ((colorMode === 'light' || colorMode === 'dark') && root.getAttribute('data-theme') !== 'night-vision') {
+      applyColorModeClass(colorMode);
+    }
+    if (shopTheme !== null && shopTheme !== undefined) {
+      const clean = String(shopTheme).replace(/^theme-/, '').toLowerCase();
+      SHOP_THEMES.forEach((t) => root.classList.remove(`theme-${t}`));
+      if (SHOP_THEMES.includes(clean)) {
+        root.classList.add(`theme-${clean}`);
+        root.setAttribute('data-gg-theme', clean);
+      } else {
+        root.removeAttribute('data-gg-theme');
+      }
+    }
+  });
 }
 
 let thaiFontsPreloadStarted = false;
@@ -146,24 +169,90 @@ export function syncSharedThemeFromStorage() {
 
 export function toggleColorMode() {
   const root = document.documentElement;
-  if (root.getAttribute('data-theme') === 'night-vision') {
-    const nvBtn = document.getElementById('nightVisionBtn');
-    if (nvBtn && nvBtn.getAttribute('aria-pressed') === 'true') {
-      nvBtn.click();
-    } else {
-      root.removeAttribute('data-theme');
+  let next = 'dark';
+  withInstantThemeSwitch(() => {
+    if (root.getAttribute('data-theme') === 'night-vision') {
+      const nvBtn = document.getElementById('nightVisionBtn');
+      if (nvBtn && nvBtn.getAttribute('aria-pressed') === 'true') {
+        nvBtn.click();
+      } else {
+        root.removeAttribute('data-theme');
+      }
     }
-  }
-  const currentlyLight = root.getAttribute('data-color-mode') === 'light' && !root.classList.contains('dark');
-  const next = currentlyLight ? 'dark' : 'light';
-  applyColorModeClass(next);
-  try {
-    localStorage.setItem('theme', next);
-    localStorage.setItem('gg_color_mode', next);
-  } catch {
-    // ignore storage errors
-  }
+    const currentlyLight = root.getAttribute('data-color-mode') === 'light' && !root.classList.contains('dark');
+    next = currentlyLight ? 'dark' : 'light';
+    applyColorModeClass(next);
+    try {
+      localStorage.setItem('theme', next);
+      localStorage.setItem('gg_color_mode', next);
+    } catch {
+      // ignore storage errors
+    }
+  });
   return next;
+}
+
+let swUpdateGuardBound = false;
+export function showSwUpdateToast() {
+  if (typeof document === 'undefined' || !document.body) return null;
+  let toast = document.getElementById('ggSwUpdateToast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'ggSwUpdateToast';
+    toast.className = 'gg-sw-update-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.innerHTML =
+      '<span class="gg-sw-update-text">มีอัปเดตเวอร์ชันใหม่ • แตะเพื่อรีเฟรช</span>' +
+      '<button type="button" id="ggSwReloadBtn" class="gg-sw-reload-btn">รีเฟรช</button>' +
+      '<button type="button" id="ggSwDismissBtn" class="gg-sw-dismiss-btn" aria-label="ปิดการแจ้งเตือนอัปเดต">' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M18 6 6 18M6 6l12 12"></path></svg></button>';
+    document.body.appendChild(toast);
+    toast.querySelector('#ggSwReloadBtn')?.addEventListener('click', () => {
+      try {
+        sessionStorage.setItem(`gg_sw_reloaded:${window.location.pathname}`, String(Date.now()));
+      } catch { /* ignore */ }
+      window.location.reload();
+    });
+    toast.querySelector('#ggSwDismissBtn')?.addEventListener('click', () => {
+      toast.hidden = true;
+    });
+  }
+  toast.hidden = false;
+  return toast;
+}
+
+export function initServiceWorkerUpdateGuard() {
+  if (swUpdateGuardBound) return;
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  swUpdateGuardBound = true;
+
+  const bootTs = Date.now();
+  const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
+  let userInteracted = false;
+  const markInteracted = () => { userInteracted = true; };
+
+  window.addEventListener('pointerdown', markInteracted, { passive: true, once: true });
+  window.addEventListener('input', markInteracted, { passive: true, once: true });
+  window.addEventListener('keydown', markInteracted, { passive: true, once: true });
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadControllerAtBoot) return;
+    const guardKey = `gg_sw_reloaded:${window.location.pathname}`;
+    let recentlyReloaded = false;
+    try {
+      const prevTs = Number(sessionStorage.getItem(guardKey) || 0);
+      recentlyReloaded = prevTs > 0 && (Date.now() - prevTs) < 15000;
+    } catch { /* ignore */ }
+
+    if ((Date.now() - bootTs) < 3000 && !userInteracted && !recentlyReloaded) {
+      try { sessionStorage.setItem(guardKey, String(Date.now())); } catch { /* ignore */ }
+      window.location.reload();
+    } else {
+      showSwUpdateToast();
+    }
+  });
 }
 
 export function initAuroraSidebar({
@@ -177,6 +266,7 @@ export function initAuroraSidebar({
 } = {}) {
   syncSharedThemeFromStorage();
   preloadThaiCanvasFonts();
+  initServiceWorkerUpdateGuard();
 
   const sidebar = document.getElementById(sidebarId);
   if (!sidebar) return null;
