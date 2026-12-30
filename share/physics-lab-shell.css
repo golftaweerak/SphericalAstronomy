@@ -55,15 +55,16 @@ body.is-charts-mode #meControlDock {
 }
 
 html.dark,
-html[data-color-mode="dark"] {
+html[data-color-mode="dark"],
+html[data-theme="dark"] {
   --accent: #a5b4fc;
   --accent-hover: #818cf8;
   --accent-soft: rgba(99, 102, 241, 0.24);
   --accent-border: rgba(165, 180, 252, 0.54);
-  --panel-bg: rgba(9, 16, 32, 0.90);
-  --panel-border: rgba(255, 255, 255, 0.14);
+  --panel-bg: rgba(9, 16, 32, 0.92);
+  --panel-border: rgba(148, 163, 184, 0.24);
   --text-main: #f1f5f9;
-  --text-muted: #94a3b8;
+  --text-muted: #cbd5e1;
 }
 
 html,
@@ -847,6 +848,8 @@ html[data-color-mode="light"] .pl-dock-btn.is-primary {
 .pl-card {
   padding: 12px;
   margin-bottom: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pl-card-title {
@@ -857,6 +860,23 @@ html[data-color-mode="light"] .pl-dock-btn.is-primary {
 
 .pl-field {
   margin-bottom: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.pl-select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-family: var(--gg-font-body, 'Sarabun', 'Kanit', 'Noto Sans Thai', 'Leelawadee UI', sans-serif);
+  font-size: 0.80rem;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pl-field-head {
@@ -2037,6 +2057,32 @@ html[data-color-mode="light"]:not(.dark) {
 html[data-color-mode="light"]:not(.dark) a.gg-tree-item.gg-nav-active {
   color: #312e81 !important;
   background: rgba(224, 231, 255, 0.94) !important;
+}
+
+/* Dark Mode Sidebar & Mission Card High-Contrast Guard (>= 4.5:1) */
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) #controlSidebar.gg-aurora-sidebar .gg-aurora-surface {
+  background: rgba(10, 16, 30, 0.90) !important;
+  color: #f1f5f9;
+}
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) .pl-sb-tab {
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.55);
+  border-color: rgba(148, 163, 184, 0.26);
+}
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) .pl-sb-tab.is-active {
+  background: rgba(99, 102, 241, 0.32);
+  color: #e0e7ff;
+  border-color: rgba(165, 180, 252, 0.65);
+}
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) .pl-mission-btn,
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) .pl-preset-btn {
+  background: rgba(15, 23, 42, 0.66);
+  color: #f1f5f9;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) .pl-mission-btn small,
+:is(html.dark, html[data-color-mode="dark"], html[data-theme="dark"]) .pl-preset-btn small {
+  color: #cbd5e1;
 }
 
 /* Playback dock visible in Charts tab + bottom scroll clearance */

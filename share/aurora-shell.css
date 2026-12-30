@@ -134,8 +134,8 @@
 :root,
 html[data-sim-category="astronomy"] {
   color-scheme: light;
-  --gg-font-heading: 'Kanit', sans-serif;
-  --gg-font-body: 'Sarabun', system-ui, sans-serif;
+  --gg-font-heading: 'Kanit', 'Sarabun', 'Noto Sans Thai', 'Leelawadee UI', sans-serif;
+  --gg-font-body: 'Sarabun', 'Kanit', 'Noto Sans Thai', 'Leelawadee UI', system-ui, sans-serif;
 
   --gg-sidebar-width: 344px;
   --gg-header-height: 56px;
@@ -170,8 +170,10 @@ html[data-sim-category="astronomy"] {
 
 html.dark,
 html[data-color-mode="dark"],
+html[data-theme="dark"],
 html.dark[data-sim-category="astronomy"],
-html[data-color-mode="dark"][data-sim-category="astronomy"] {
+html[data-color-mode="dark"][data-sim-category="astronomy"],
+html[data-theme="dark"][data-sim-category="astronomy"] {
   color-scheme: dark;
   --aurora-orb-1: rgba(14, 165, 233, 0.48);
   --aurora-orb-2: rgba(34, 211, 238, 0.40);
@@ -226,7 +228,8 @@ html[data-sim-category="physics"] {
   --aurora-active-bg: rgba(79, 70, 229, 0.16);
 }
 html.dark[data-sim-category="physics"],
-html[data-color-mode="dark"][data-sim-category="physics"] {
+html[data-color-mode="dark"][data-sim-category="physics"],
+html[data-theme="dark"][data-sim-category="physics"] {
   --aurora-orb-1: rgba(79, 70, 229, 0.52);
   --aurora-orb-2: rgba(56, 189, 248, 0.40);
   --aurora-border-glow: rgba(129, 140, 248, 0.44);
@@ -778,7 +781,8 @@ html[data-color-mode="dark"] nav.main-tabs.gg-main-tabs {
   transform: scale(0.94);
 }
 html.dark .gg-collapse-tab,
-html[data-color-mode="dark"] .gg-collapse-tab {
+html[data-color-mode="dark"] .gg-collapse-tab,
+html[data-theme="dark"] .gg-collapse-tab {
   background: rgba(15, 23, 42, 0.92);
   color: #e2e8f0;
   border-color: var(--aurora-border-glow);
@@ -825,8 +829,9 @@ html[data-theme="night-vision"] .gg-collapse-tab {
 }
 
 html.dark .gg-aurora-surface,
-html[data-color-mode="dark"] .gg-aurora-surface {
-  background: rgba(12, 17, 29, 0.50);
+html[data-color-mode="dark"] .gg-aurora-surface,
+html[data-theme="dark"] .gg-aurora-surface {
+  background: rgba(10, 16, 30, 0.84);
   color: #f1f5f9;
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
@@ -902,7 +907,8 @@ html[data-theme="night-vision"] .gg-aurora-surface {
 }
 
 html.dark .gg-sidebar-header,
-html[data-color-mode="dark"] .gg-sidebar-header {
+html[data-color-mode="dark"] .gg-sidebar-header,
+html[data-theme="dark"] .gg-sidebar-header {
   border-bottom-color: rgba(255, 255, 255, 0.08);
 }
 
@@ -937,7 +943,8 @@ html[data-theme="night-vision"] .gg-sidebar-header {
 }
 
 html.dark .gg-sidebar-footer,
-html[data-color-mode="dark"] .gg-sidebar-footer {
+html[data-color-mode="dark"] .gg-sidebar-footer,
+html[data-theme="dark"] .gg-sidebar-footer {
   border-top-color: rgba(255, 255, 255, 0.08);
   background: rgba(2, 6, 23, 0.22);
 }
@@ -962,13 +969,17 @@ html[data-theme="night-vision"] .gg-sidebar-footer {
 
 html.dark .gg-rpg-card,
 html[data-color-mode="dark"] .gg-rpg-card,
+html[data-theme="dark"] .gg-rpg-card,
 html.dark .gg-aurora-surface .panel-card,
 html[data-color-mode="dark"] .gg-aurora-surface .panel-card,
+html[data-theme="dark"] .gg-aurora-surface .panel-card,
 html.dark .gg-aurora-surface .panel-accordion,
 html[data-color-mode="dark"] .gg-aurora-surface .panel-accordion,
+html[data-theme="dark"] .gg-aurora-surface .panel-accordion,
 html.dark .gg-aurora-surface .card,
-html[data-color-mode="dark"] .gg-aurora-surface .card {
-  background: rgba(15, 23, 42, 0.36) !important;
+html[data-color-mode="dark"] .gg-aurora-surface .card,
+html[data-theme="dark"] .gg-aurora-surface .card {
+  background: rgba(15, 23, 42, 0.68) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
 }
@@ -1305,6 +1316,11 @@ html[data-color-mode="dark"] .gg-tree-item::before {
 .gg-aurora-surface input[type="search"],
 .gg-aurora-surface input[type="date"],
 .gg-aurora-surface input[type="time"] {
+  font-family: var(--gg-font-body);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   background-color: rgba(15, 23, 42, 0.04) !important;
   border: 1px solid rgba(15, 23, 42, 0.10) !important;
   color: #0f172a !important;
@@ -1324,7 +1340,13 @@ html[data-color-mode="dark"] .gg-aurora-surface input[type="text"],
 html[data-color-mode="dark"] .gg-aurora-surface input[type="number"],
 html[data-color-mode="dark"] .gg-aurora-surface input[type="search"],
 html[data-color-mode="dark"] .gg-aurora-surface input[type="date"],
-html[data-color-mode="dark"] .gg-aurora-surface input[type="time"] {
+html[data-color-mode="dark"] .gg-aurora-surface input[type="time"],
+html[data-theme="dark"] .gg-aurora-surface select,
+html[data-theme="dark"] .gg-aurora-surface input[type="text"],
+html[data-theme="dark"] .gg-aurora-surface input[type="number"],
+html[data-theme="dark"] .gg-aurora-surface input[type="search"],
+html[data-theme="dark"] .gg-aurora-surface input[type="date"],
+html[data-theme="dark"] .gg-aurora-surface input[type="time"] {
   background-color: rgba(255, 255, 255, 0.05) !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   color: #f1f5f9 !important;
@@ -1349,23 +1371,27 @@ html[data-theme="night-vision"] .gg-aurora-surface input[type="time"] {
 }
 
 select optgroup {
+  font-family: var(--gg-font-body);
   background-color: #f1f5f9;
   color: #0369a1;
   font-weight: 700;
 }
 select option {
+  font-family: var(--gg-font-body);
   background-color: #ffffff;
   color: #0f172a;
   font-weight: 400;
 }
 html.dark select optgroup,
-html[data-color-mode="dark"] select optgroup {
+html[data-color-mode="dark"] select optgroup,
+html[data-theme="dark"] select optgroup {
   background-color: #0f172a;
   color: #7dd3fc;
   font-weight: 700;
 }
 html.dark select option,
-html[data-color-mode="dark"] select option {
+html[data-color-mode="dark"] select option,
+html[data-theme="dark"] select option {
   background-color: #0f172a;
   color: #f1f5f9;
   font-weight: 400;
@@ -2491,3 +2517,68 @@ html[data-color-mode="light"]:not(.dark)[data-sim-category="physics"] [class*="-
   color: #312e81 !important;
   border-color: rgba(67, 56, 202, 0.50) !important;
 }
+
+/* Shared 100% Offline-First Textbook Math Typography */
+.gg-math {
+  font-family: "Times New Roman", "Cambria Math", "Sarabun", "Kanit", "Noto Sans Thai", serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 1.04em;
+  line-height: 1.45;
+}
+.gg-math-display {
+  display: block;
+  text-align: center;
+  margin: 0.35rem 0;
+}
+.gg-math var { font-style: italic; font-weight: 600; }
+.gg-math .gg-rm {
+  font-style: normal;
+  font-family: "Sarabun", "Kanit", "Noto Sans Thai", "Leelawadee UI", sans-serif;
+  font-size: 0.92em;
+}
+.gg-math .gg-op {
+  font-family: "Times New Roman", "Cambria Math", "Sarabun", "Kanit", serif;
+  font-style: normal;
+  font-size: 0.98em;
+  margin: 0 0.14em 0 0.10em;
+}
+.gg-math sub,
+.gg-math sup {
+  font-size: 0.70em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+.gg-math sup { top: -0.46em; }
+.gg-math sub { bottom: -0.22em; }
+.gg-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  padding: 0 0.14em;
+  line-height: 1.08;
+  font-size: 0.88em;
+}
+.gg-frac .gg-num {
+  padding: 0 0.16em 0.08em;
+  border-bottom: 1px solid currentColor;
+}
+.gg-frac .gg-den { padding: 0.08em 0.16em 0; }
+.gg-sqrt { display: inline-flex; align-items: stretch; vertical-align: middle; }
+.gg-sqrt .gg-rad { font-size: 1.06em; line-height: 1.0; padding-right: 0.04em; }
+.gg-sqrt .gg-radicand { border-top: 1px solid currentColor; padding: 0.05em 0.14em 0; }
+.gg-vec { position: relative; display: inline-block; padding-top: 0.16em; }
+.gg-vec::before {
+  content: "→";
+  position: absolute;
+  top: -0.34em;
+  left: 50%;
+  transform: translateX(-50%) scaleX(0.82);
+  font-size: 0.62em;
+  line-height: 1;
+}
+.gg-overline { text-decoration: overline; }
+.gg-int { display: inline-flex; align-items: center; vertical-align: middle; gap: 0.06em; }
+.gg-int-sym { font-size: 1.24em; line-height: 0.9; }
+.gg-limits { display: inline-flex; flex-direction: column; line-height: 0.95; font-size: 0.64em; }

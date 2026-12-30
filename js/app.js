@@ -1517,7 +1517,7 @@
     closeBtn.setAttribute('data-tooltip', 'ปิดการเลือกวัตถุเป้าหมาย');
     closeBtn.setAttribute('data-tooltip-kbd', 'Esc');
     closeBtn.setAttribute('aria-label', 'ปิดการเลือกวัตถุเป้าหมาย');
-    closeBtn.textContent = '✕';
+    closeBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
     closeBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       clearTargetSelection();
@@ -1544,7 +1544,7 @@
 
     const sunAltPrefix = state.sunAltDeg >= 0 ? '+' : '';
     const moonAltPrefix = state.moonAltDeg >= 0 ? '+' : '';
-    n.l3Span.textContent = `☉ Alt ${sunAltPrefix}${state.sunAltDeg.toFixed(1)}° • ☾ ${(state.moonIllumFrac * 100).toFixed(0)}% Alt ${moonAltPrefix}${state.moonAltDeg.toFixed(1)}°`;
+    n.l3Span.textContent = `อาทิตย์ Alt ${sunAltPrefix}${state.sunAltDeg.toFixed(1)}° • จันทร์ ${(state.moonIllumFrac * 100).toFixed(0)}% Alt ${moonAltPrefix}${state.moonAltDeg.toFixed(1)}°`;
 
     if (state.targetHidden) {
       el.cornerCoordHud.classList.add('is-empty');
@@ -1563,14 +1563,18 @@
     const isSunTarget = state.selectedStarId === 'sun';
     const isMoonTarget = state.selectedStarId === 'moon';
     const starTitle = getTargetDisplayName();
-    const targetIcon = isSunTarget ? '☉' : (isMoonTarget ? '☾' : '★');
+    const targetIconSvg = isSunTarget
+      ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-1px"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>'
+      : (isMoonTarget
+        ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-1px"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+        : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-1px"><path d="m12 2 2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>');
     const haHms = degToHmsParts(state.haDeg);
     const altPrefix = state.altDeg >= 0 ? '+' : '';
     const dispAlt = state.useRefraction ? state.altDeg : state.altGeomDeg;
     const zDeg = 90 - dispAlt;
 
     n.line1.style.color = state.altDeg >= 0 ? '#fde047' : '#fca5a5';
-    n.l1Icon.textContent = targetIcon;
+    n.l1Icon.innerHTML = targetIconSvg;
     n.l1Name.textContent = starTitle;
     n.l1Coords.textContent = `Az ${state.azDeg.toFixed(1)}° | Alt ${altPrefix}${dispAlt.toFixed(1)}°`;
     setHmsText(n.l2Span, `HA ${pad2(haHms.h)}h ${pad2(haHms.m)}m (${state.haDeg.toFixed(1)}°) | ${state.useRefraction ? 'z' : 'z₀'} ${zDeg.toFixed(1)}°`);
@@ -3761,7 +3765,7 @@
     closeBtn.setAttribute('data-tooltip', 'ซ่อนวงเป้าหมาย');
     closeBtn.setAttribute('data-tooltip-kbd', 'Esc');
     closeBtn.setAttribute('aria-label', 'ซ่อนวงเป้าหมาย');
-    closeBtn.textContent = '✕';
+    closeBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
     closeBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       clearTargetSelection();
@@ -4454,5 +4458,8 @@
   if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
+
+  document.fonts?.ready?.then(() => { renderOutputs(); }).catch(() => {});
+  window.addEventListener('gg-fonts-ready', () => { renderOutputs(); }, { once: true });
 
 })();

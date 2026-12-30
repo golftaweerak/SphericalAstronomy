@@ -682,11 +682,18 @@
       ctx.lineWidth = 1.8;
       ctx.stroke();
 
-      ctx.fillStyle = palette.rulerAccent;
-      ctx.font = "700 12px 'Sarabun', 'Kanit', sans-serif";
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('↻', g.hx, g.hy + 0.5);
+      // Vector circular rotate glyph (avoids Linux Unicode '↻' tofu)
+      ctx.strokeStyle = palette.rulerAccent;
+      ctx.lineWidth = 1.65;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(g.hx, g.hy, 4.4, -Math.PI * 0.25, Math.PI * 1.35, false);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(g.hx + 1.8, g.hy - 5.2);
+      ctx.lineTo(g.hx + 3.4, g.hy - 3.0);
+      ctx.lineTo(g.hx + 1.0, g.hy - 2.3);
+      ctx.stroke();
       ctx.restore();
 
       // Halo labels outside rotated context so Thai text stays upright

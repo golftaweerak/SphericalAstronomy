@@ -2242,7 +2242,7 @@
         ctx.fillStyle = '#38bdf8';
         ctx.fill();
         if (isInside || pAries.depth >= -0.1) {
-          drawHaloLabel(ctx, 'γ 0ʰ', pAries.px, pAries.py - 11, '#7dd3fc', '600 10px monospace', 0.9);
+          drawHaloLabel(ctx, 'γ 0ʰ', pAries.px, pAries.py - 11, '#7dd3fc', '600 10px "Sarabun", "Kanit", "Noto Sans Thai", monospace, sans-serif', 0.9);
         }
       }
     }
@@ -2682,7 +2682,7 @@
       ctx.globalAlpha = 1.0;
 
       if (!isMoonTarget) {
-        drawHaloLabel(ctx, '☾', pMoon.px, pMoon.py + 13, '#ddd6fe', '600 11px sans-serif', (isInside || pMoon.depth >= -0.05) ? 0.9 : 0.42);
+        drawHaloLabel(ctx, 'Moon', pMoon.px, pMoon.py + 13, '#ddd6fe', '600 10px "Sarabun", "Kanit", "Noto Sans Thai", sans-serif', (isInside || pMoon.depth >= -0.05) ? 0.9 : 0.42);
       }
     }
 
@@ -2711,7 +2711,7 @@
       ctx.globalAlpha = 1.0;
 
       if (!isSunTarget) {
-        drawHaloLabel(ctx, '☉', pSun.px, pSun.py + 14, '#fdba74', '600 11px sans-serif', (isInside || pSun.depth >= -0.05) ? 0.95 : 0.42);
+        drawHaloLabel(ctx, 'Sun', pSun.px, pSun.py + 14, '#fdba74', '600 10px "Sarabun", "Kanit", "Noto Sans Thai", sans-serif', (isInside || pSun.depth >= -0.05) ? 0.95 : 0.42);
       }
     }
 

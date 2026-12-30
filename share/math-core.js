@@ -71,12 +71,31 @@ export function isKaTeXReady() {
 }
 
 export function plainFallbackFromTex(tex) {
-  return String(tex == null ? '' : tex)
-    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)')
-    .replace(/\\(?:mathrm|text|mathbf|mathit)\{([^}]*)\}/g, '$1')
+  let s = String(tex == null ? '' : tex)
+    .replace(/\^\\circ|\^\{\\circ\}/g, '°')
+    .replace(/\\%/g, '%')
+    .replace(/\\left|\\right/g, '');
+  // Balanced-brace \frac{num}{den} replacement (supports arbitrary nesting)
+  for (let pass = 0; pass < 6 && s.includes('\\frac{'); pass += 1) {
+    const idx = s.indexOf('\\frac{');
+    const num = readBraced(s, idx + 5);
+    if (!num) break;
+    let denStart = num.end;
+    while (s[denStart] === ' ') denStart += 1;
+    const den = readBraced(s, denStart);
+    if (!den) break;
+    s = s.slice(0, idx) + `(${num.content})/(${den.content})` + s.slice(den.end);
+  }
+  return s
+    .replace(/\\(?:mathrm|text|mathbf|mathit|operatorname)\{([^}]*)\}/g, '$1')
+    .replace(/\\bar\{([^}]*)\}/g, '$1̄')
+    .replace(/\\sqrt\{([^}]*)\}/g, '√($1)')
     .replace(/\\ge/g, '≥')
     .replace(/\\le/g, '≤')
     .replace(/\\approx/g, '≈')
+    .replace(/\\propto/g, '∝')
+    .replace(/\\implies/g, '⇒')
+    .replace(/\\iff/g, '⇔')
     .replace(/\\times/g, '×')
     .replace(/\\cdot/g, '·')
     .replace(/\\pm/g, '±')
@@ -98,12 +117,12 @@ export function plainFallbackFromTex(tex) {
     .replace(/\\lambda/g, 'λ')
     .replace(/\\odot/g, '☉')
     .replace(/\\oplus/g, '⊕')
+    .replace(/\\star/g, '★')
+    .replace(/\\prime/g, '′')
     .replace(/\\circ/g, '°')
     .replace(/\\infty/g, '∞')
     .replace(/\\to/g, '→')
     .replace(/\\Rightarrow/g, '⇒')
-    .replace(/\\left|\\right/g, '')
-    .replace(/\\%/g, '%')
     .replace(/\\(?:qquad|quad)/g, ' ')
     .replace(/\\[,;:! ]/g, ' ')
     .replace(/[{}]/g, '')
@@ -160,18 +179,18 @@ export function renderStaticMath(root = (typeof document !== 'undefined' ? docum
   return count;
 }
 
-export function getMathTokenFont(kind, basePx = 11, baseWeight = '600', baseFamily = 'Sarabun, sans-serif') {
+export function getMathTokenFont(kind, basePx = 11, baseWeight = '600', baseFamily = "'Sarabun', 'Kanit', 'Noto Sans Thai', 'Leelawadee UI', sans-serif") {
   if (kind === 'var') {
-    return `italic 600 ${basePx}px "Times New Roman", "Cambria Math", "Sarabun", "Kanit", serif`;
+    return `italic 600 ${basePx}px "Times New Roman", "Cambria Math", "Sarabun", "Kanit", "Noto Sans Thai", "Leelawadee UI", serif`;
   }
   if (kind === 'sub') {
     const subPx = Math.max(7.5, Math.round(basePx * 0.72 * 10) / 10);
-    return `600 ${subPx}px "Times New Roman", "Cambria Math", "Sarabun", "Kanit", serif`;
+    return `600 ${subPx}px "Times New Roman", "Cambria Math", "Sarabun", "Kanit", "Noto Sans Thai", "Leelawadee UI", serif`;
   }
   return `${baseWeight} ${basePx}px ${baseFamily}`;
 }
 
-export function measureMathTokens(ctx, tokens, basePx = 11, baseWeight = '600', baseFamily = 'Sarabun, sans-serif') {
+export function measureMathTokens(ctx, tokens, basePx = 11, baseWeight = '600', baseFamily = "'Sarabun', 'Kanit', 'Noto Sans Thai', 'Leelawadee UI', sans-serif") {
   let width = 0;
   for (const tok of tokens) {
     ctx.font = getMathTokenFont(tok.kind, basePx, baseWeight, baseFamily);
@@ -194,7 +213,7 @@ export function drawMathTokens(
   color,
   basePx = 11,
   baseWeight = '600',
-  baseFamily = 'Sarabun, sans-serif',
+  baseFamily = "'Sarabun', 'Kanit', 'Noto Sans Thai', 'Leelawadee UI', sans-serif",
   alignOrHalo = 'center',
   haloOptsArg = null
 ) {
@@ -260,20 +279,26 @@ const OFFLINE_GREEK_VARS = {
   theta: 'θ', alpha: 'α', beta: 'β', gamma: 'γ', lambda: 'λ',
   sigma: 'σ', mu: 'μ', eta: 'η', rho: 'ρ', phi: 'φ', varphi: 'φ', psi: 'ψ', omega: 'ω', delta: 'δ', tau: 'τ', kappa: 'κ', varepsilon: 'ε'
 };
-const OFFLINE_TRIG_OPS = new Set(['sin', 'cos', 'tan', 'log', 'ln']);
+const OFFLINE_TRIG_OPS = new Set(['sin', 'cos', 'tan', 'log', 'ln', 'exp']);
 const OFFLINE_SYM_MAP = {
   Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', Gamma: 'Γ', pi: 'π', circ: '°', cdot: '·', times: '×',
-  pm: '±', ge: '≥', le: '≤', approx: '≈', implies: '⇒', to: '→', rightleftarrows: '⇄', sum: '∑', prod: '∏',
-  int: '∫', nabla: '∇', partial: '∂', perp: '⊥', propto: '∝', max: 'max', min: 'min', infty: '∞', quad: ' ', qquad: '  '
+  pm: '±', ge: '≥', le: '≤', approx: '≈', implies: '⇒', iff: '⇔', to: '→', rightarrow: '→', leftarrow: '←', rightleftarrows: '⇄', sum: '∑', prod: '∏',
+  int: '∫', nabla: '∇', partial: '∂', perp: '⊥', propto: '∝', odot: '☉', oplus: '⊕', star: '★', prime: '′', max: 'max', min: 'min', infty: '∞', quad: ' ', qquad: '  '
 };
 
 function parseOfflineTexNodes(src, p) {
   let out = '';
   let i = 0;
-  const s = String(src == null ? '' : src);
+  const s = String(src == null ? '' : src)
+    .replace(/\\begin\{aligned\}/g, '')
+    .replace(/\\end\{aligned\}/g, '')
+    .replace(/\{,\}/g, ',')
+    .replace(/\\\\/g, '\n')
+    .replace(/&/g, ' ');
 
   while (i < s.length) {
     const ch = s[i];
+    if (ch === '\n') { out += '<br>'; i += 1; continue; }
     if (s.startsWith('\\left', i)) { i += 5; continue; }
     if (s.startsWith('\\right', i)) { i += 6; continue; }
 
@@ -349,12 +374,31 @@ function parseOfflineTexNodes(src, p) {
       }
     }
 
-    const textCmd = s.slice(i).match(/^\\(text|mathrm|mathbf)\{/);
+    if (s.startsWith('\\bar', i) && !/^\\bar[A-Za-z]/.test(s.slice(i))) {
+      i += 4;
+      while (s[i] === ' ') i += 1;
+      const bv = readBraced(s, i);
+      if (bv) {
+        i = bv.end;
+        out += `<span class="${p}-overline">${parseOfflineTexNodes(bv.content, p)}</span>`;
+        continue;
+      }
+    }
+
+    const textCmd = s.slice(i).match(/^\\(text|mathrm|mathbf|operatorname)\{/);
     if (textCmd) {
       const b = readBraced(s, i + textCmd[0].length - 1);
       if (b) {
         i = b.end;
-        out += `<span class="${p}-rm">${escapeHtml(b.content)}</span>`;
+        const inner = b.content
+          .replace(/\\cdot/g, '·')
+          .replace(/\\times/g, '×')
+          .replace(/\\circ/g, '°')
+          .replace(/\\pm/g, '±')
+          .replace(/\\,/g, ' ')
+          .replace(/\\;/g, ' ')
+          .replace(/\\ /g, ' ');
+        out += `<span class="${p}-rm">${escapeHtml(inner)}</span>`;
         continue;
       }
     }
@@ -395,7 +439,15 @@ function parseOfflineTexNodes(src, p) {
       let inner = '';
       if (s[i] === '{') {
         const b = readBraced(s, i);
-        if (b) { inner = parseOfflineTexNodes(b.content, p); i = b.end; }
+        if (b) {
+          if (tag === 'sup' && b.content.trim() === '\\circ') {
+            out += '°';
+            i = b.end;
+            continue;
+          }
+          inner = parseOfflineTexNodes(b.content, p);
+          i = b.end;
+        }
       } else if (s[i] === '\\') {
         const m = s.slice(i + 1).match(/^[A-Za-z]+/);
         if (m) {
@@ -414,6 +466,15 @@ function parseOfflineTexNodes(src, p) {
       }
       out += `<${tag}>${inner}</${tag}>`;
       continue;
+    }
+
+    if (ch === '{') {
+      const b = readBraced(s, i);
+      if (b) {
+        i = b.end;
+        out += parseOfflineTexNodes(b.content, p);
+        continue;
+      }
     }
 
     if (ch === '-') { out += '−'; i += 1; continue; }

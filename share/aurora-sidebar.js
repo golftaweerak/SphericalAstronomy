@@ -72,6 +72,28 @@ export function applyExternalThemeSync({ colorMode = null, shopTheme = null } = 
   }
 }
 
+let thaiFontsPreloadStarted = false;
+export function preloadThaiCanvasFonts() {
+  if (thaiFontsPreloadStarted) return;
+  if (typeof document === 'undefined' || !document.fonts?.load) return;
+  thaiFontsPreloadStarted = true;
+  const specs = [
+    '400 12px Sarabun',
+    '500 12px Sarabun',
+    '600 12px Sarabun',
+    '700 12px Sarabun',
+    '500 12px Kanit',
+    '600 12px Kanit',
+    '700 12px Kanit'
+  ];
+  const loads = specs.map((spec) => document.fonts.load(spec, 'กข').catch(() => null));
+  Promise.allSettled([...loads, document.fonts.ready]).then(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('gg-fonts-ready'));
+    }
+  });
+}
+
 export function syncSharedThemeFromStorage() {
   const root = document.documentElement;
 
@@ -154,6 +176,7 @@ export function initAuroraSidebar({
   currentLab = ''
 } = {}) {
   syncSharedThemeFromStorage();
+  preloadThaiCanvasFonts();
 
   const sidebar = document.getElementById(sidebarId);
   if (!sidebar) return null;

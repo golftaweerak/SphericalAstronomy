@@ -30,7 +30,7 @@ export function measureCleanLabel(ctx, text, opts = {}) {
     padY = 2,
     tier = 'secondary',
     weight = null,
-    family = 'Sarabun, sans-serif',
+    family = "'Sarabun', 'Kanit', 'Noto Sans Thai', 'Leelawadee UI', sans-serif",
     measureTextWidth = null
   } = opts;
   const wStr = weight || (tier === 'primary' ? '600' : '500');
@@ -156,7 +156,7 @@ export function drawCleanLabel(ctx, text, sx, sy, bounds = null, opts = {}) {
     padY = 2,
     haloWidth = 3.2,
     weight = null,
-    family = 'Sarabun, sans-serif',
+    family = "'Sarabun', 'Kanit', 'Noto Sans Thai', 'Leelawadee UI', sans-serif",
     color = null,
     haloColor = null,
     leaderFrom = null,
