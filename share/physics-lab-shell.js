@@ -28,6 +28,30 @@ import {
 import { applyExternalThemeSync } from './aurora-sidebar.js?v=10';
 
 export const WEBGL_FALLBACK_MESSAGE_TH = 'โหมด 2 มิติอัตโนมัติ (อุปกรณ์ไม่รองรับ WebGL)';
+export const DIAGRAM_2D_HINT_TH = 'โหมด Diagram 2 มิติ • เปิด FBD เพื่อดูเวกเตอร์แรงและสมการ';
+
+export function syncCameraHintTip({
+  state,
+  fellBack = false,
+  doc = typeof document !== 'undefined' ? document : null
+} = {}) {
+  if (!doc) return;
+  const spans = doc.querySelectorAll('.pl-first-tip > span');
+  const is2D = Boolean(
+    state?.viewMode === 'diagram'
+    || fellBack
+    || isPhysicsWebGLUnavailable()
+    || doc.documentElement.classList.contains('gg-embed-mode')
+  );
+  spans.forEach((span) => {
+    if (!span.dataset.tip3d) span.dataset.tip3d = span.textContent || '';
+    if (is2D && span.dataset.tip3d.includes('3 มิติ')) {
+      span.textContent = DIAGRAM_2D_HINT_TH;
+    } else if (!is2D && span.dataset.tip3d) {
+      span.textContent = span.dataset.tip3d;
+    }
+  });
+}
 
 /**
  * Syncs [data-view-mode] buttons and status banner when WebGL2 is unavailable or lost.
@@ -85,6 +109,7 @@ export function syncWebGLFallbackUi({
     syncViewModeUi?.();
     onAutoSwitch?.();
   }
+  syncCameraHintTip({ state, fellBack: unavailable, doc });
   return true;
 }
 
@@ -570,12 +595,15 @@ export function createPhysicsLabShell({
     drawCurrent();
   };
 
+  syncCameraHintTip({ state });
+
   // Wire viewMode / FBD / g toggle
   document.querySelectorAll('[data-view-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
       const next = btn.getAttribute('data-view-mode') || '3d';
       state.viewMode = next;
+      syncCameraHintTip({ state });
       if (next === 'compare') {
         if (tipEl) tipEl.hidden = true;
         hooks.onEnterCompare?.(state);

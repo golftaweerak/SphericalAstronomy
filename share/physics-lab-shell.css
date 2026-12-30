@@ -347,10 +347,20 @@ html[data-color-mode="dark"] .pl-toolbar-pill {
 
 .pl-mech-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
+}
+
+.pl-mission-hud .pl-mech-head > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  line-height: 1.45;
 }
 
 .pl-mech-formula {
@@ -515,13 +525,16 @@ html[data-color-mode="dark"] .pl-toolbar-pill {
 }
 
 .pl-mission-badge {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 7px;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0;
+  padding: 2px 8px;
   border-radius: 9999px;
   background: var(--accent-soft);
   color: var(--accent);
   font-size: 0.72rem;
+  line-height: 1.3;
+  flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -586,8 +599,9 @@ body:not(.is-charts-mode) .pl-charts-param-wrap {
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   font-size: 0.74rem;
-  white-space: nowrap;
-  max-width: min(420px, calc(100% - 28px));
+  line-height: 1.38;
+  white-space: normal;
+  max-width: min(480px, calc(100% - 28px));
   overflow: hidden;
 }
 
@@ -614,7 +628,8 @@ body:not(.is-charts-mode) .pl-charts-param-wrap {
   right: 14px;
   bottom: 68px;
   z-index: 19;
-  width: 266px;
+  width: min(296px, calc(100% - 28px));
+  box-sizing: border-box;
   padding: 6px 8px 8px;
   border-radius: 14px;
   background: var(--panel-bg);
@@ -641,7 +656,8 @@ body:not(.is-charts-mode) .pl-charts-param-wrap {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
   margin-bottom: 5px;
 }
 
@@ -649,27 +665,43 @@ body:not(.is-charts-mode) .pl-charts-param-wrap {
   margin-bottom: 0;
 }
 
-.pl-mini-tabs,
+.pl-mini-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pl-mini-tabs::-webkit-scrollbar {
+  display: none;
+}
+
 .pl-mini-actions {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  flex: 0 0 auto;
+  flex-shrink: 0;
 }
 
 .pl-mini-tab,
 .pl-mini-icon-btn {
   appearance: none;
   min-height: 34px;
-  padding: 0 8px;
+  padding: 0 7px;
   border-radius: 9999px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--gg-font-body);
-  font-size: 0.70rem;
+  font-size: 0.69rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -895,10 +927,48 @@ html[data-color-mode="light"] .pl-dock-btn.is-primary {
 }
 
 .pl-field input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
   width: 100%;
+  height: 34px;
   min-height: 34px;
-  accent-color: var(--accent);
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  outline: none;
   cursor: pointer;
+}
+.pl-field input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.34);
+  border: none;
+}
+.pl-field input[type="range"]::-moz-range-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.34);
+  border: none;
+}
+.pl-field input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5.5px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.32);
+}
+.pl-field input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.32);
 }
 
 .pl-field-hint {
@@ -1357,10 +1427,49 @@ body.pl-split-active .pl-first-tip {
 }
 
 .pl-quick-slider input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
   flex: 1 1 auto;
   min-width: 80px;
-  accent-color: var(--accent);
+  height: 34px;
   min-height: 34px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+}
+.pl-quick-slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.34);
+  border: none;
+}
+.pl-quick-slider input[type="range"]::-moz-range-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.34);
+  border: none;
+}
+.pl-quick-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -5.5px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.32);
+}
+.pl-quick-slider input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--accent);
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.32);
 }
 
 .pl-quick-val {
@@ -1552,18 +1661,19 @@ html.gg-embed-mode.is-touch-orbit-locked .pl-touch-orbit-pill {
 
 .pl-webgl-fallback-notice {
   position: absolute;
-  top: 56px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 54px;
+  right: 14px;
+  left: auto;
+  transform: none;
   z-index: 26;
-  max-width: calc(100% - 24px);
-  padding: 5px 12px;
+  max-width: calc(100% - 28px);
+  padding: 3px 10px;
   border-radius: 9999px;
   border: 1px solid rgba(245, 158, 11, 0.48);
   background: rgba(255, 251, 235, 0.96);
   color: #92400e;
   font-family: var(--gg-font-body, "Sarabun", "Kanit", sans-serif);
-  font-size: 0.74rem;
+  font-size: 0.71rem;
   font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
@@ -2096,4 +2206,13 @@ body.is-charts-mode .pl-dock-wrap .pl-quick-toggle {
   body.is-charts-mode .pl-charts-panel {
     padding-bottom: 132px !important;
   }
+}
+
+/* Sidebar Switcher Containment (prevents bottom border overlap) */
+.gg-lab-switcher-slot {
+  margin-top: 12px;
+  padding-top: 10px;
+  padding-bottom: 12px;
+  border-top: 1px solid var(--panel-border);
+  flex-shrink: 0;
 }

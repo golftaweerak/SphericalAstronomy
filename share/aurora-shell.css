@@ -928,6 +928,7 @@ html[data-theme="night-vision"] .gg-sidebar-header {
 
 .gg-sidebar-body {
   flex: 1;
+  min-height: 0;
   box-sizing: border-box;
   overflow-x: hidden;
   overflow-y: auto;
