@@ -7,8 +7,8 @@
   <title>ทรงกลมท้องฟ้า — พิกัดดาราศาสตร์ &amp; แผนที่ฟ้า</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./styles/tokens.css?v=78">
-  <link rel="stylesheet" href="./styles/main.css?v=78">
+  <link rel="stylesheet" href="./styles/tokens.css?v=79">
+  <link rel="stylesheet" href="./styles/main.css?v=79">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -1818,17 +1818,17 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=78"></script>
-  <script defer src="./js/catalogs.js?v=78"></script>
-  <script defer src="./js/stars-mag6.js?v=78"></script>
-  <script defer src="./js/astronomy.js?v=78"></script>
-  <script defer src="./js/polaris-hunt.js?v=78"></script>
-  <script defer src="./js/sphere3d.js?v=78"></script>
-  <script defer src="./js/charts.js?v=78"></script>
-  <script defer src="./js/lessons-quiz.js?v=78"></script>
-  <script defer src="./js/glossary.js?v=78"></script>
+  <script defer src="./js/math-render.js?v=79"></script>
+  <script defer src="./js/catalogs.js?v=79"></script>
+  <script defer src="./js/stars-mag6.js?v=79"></script>
+  <script defer src="./js/astronomy.js?v=79"></script>
+  <script defer src="./js/polaris-hunt.js?v=79"></script>
+  <script defer src="./js/sphere3d.js?v=79"></script>
+  <script defer src="./js/charts.js?v=79"></script>
+  <script defer src="./js/lessons-quiz.js?v=79"></script>
+  <script defer src="./js/glossary.js?v=79"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=78"></script>
+  <script defer src="./js/app.js?v=79"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
@@ -1864,6 +1864,7 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     bindSimInteractListeners('spherical-astronomy');
     import { loadWorldGeoData, getGeoData, bakePhysicalEarthTextures } from './share/realworld/cartography-engine.js?v=10';
     import { renderCelestialCenterEarth3D, renderMilkyWaySky3D, disposeAstroBodies3D } from './share/realworld/astro-bodies-3d.js?v=10';
+    import { onWebGLContextChange, registerDprSettleCallback } from './share/realworld/diorama-core.js?v=10';
 
     let cachedEarthTex = null;
     function getBakedEarthTextures() {
@@ -1889,6 +1890,10 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     loadWorldGeoData().then(() => {
       window.dispatchEvent(new Event('resize'));
     }).catch(() => {});
+    onWebGLContextChange((ev) => {
+      if (ev === 'restored') window.dispatchEvent(new Event('resize'));
+    });
+    registerDprSettleCallback(() => window.dispatchEvent(new Event('resize')));
     window.addEventListener('pagehide', () => disposeAstroBodies3D());
 
     // Lightweight 3-tab Sidebar switcher (preserves all DOM IDs)

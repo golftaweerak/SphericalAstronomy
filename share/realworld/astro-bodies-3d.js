@@ -1,11 +1,11 @@
 /**
- * Aurora Real-World Engine v3.5 — WebGL2 3D Astronomical Bodies & Roche-Lobe Binary Engine
+ * Aurora Real-World Engine v3.6 — WebGL2 3D Astronomical Bodies & Roche-Lobe Binary Engine
  * Pure Vanilla ES Module (zero external CDN, zero d3-geo/topojson dependency).
  * Shares the SINGLE offscreen WebGLRenderer owned by diorama-core.js (1 context per page).
  *
  * Modules:
- *  1. Procedural High-Res Lunar Albedo + Sobel Normal Map Baker (1024x512, named Maria & rayed craters)
- *  2. renderLunarOrbit3D — Exact off-axis perspective Earth (Blue-Marble + solar eclipse shadow),
+ *  1. Procedural High-Res Lunar Albedo + Sobel Normal Map Baker (1024x512, named Maria & rayed craters, IndexedDB cached)
+ *  2. renderLunarOrbit3D — Exact off-axis perspective Earth (Blue-Marble + Rayleigh Fresnel/twilight + solar eclipse shadow),
  *     3D cratered Moon (tidal locking + Rayleigh Blood Moon), 3D translucent tidal bulge ellipsoid,
  *     and open-ended translucent Umbra/Penumbra shadow frustums
  *  3. renderLunarCloseUp3D — High-res 3D Moon phase / Blood Moon with ozone fringe / Solar Corona + Diamond Ring
@@ -28,6 +28,7 @@ import {
   getSharedWebGLRenderer,
   getSharedRendererSize,
   setSharedRendererSize,
+  onWebGLContextChange,
   getGlowDotTexture,
   projectWorldPt
 } from './diorama-core.js?v=10';
@@ -103,6 +104,136 @@ let cachedLunarTextures = null;
 let lunarUpgradeStarted = false;
 let lunarUpgradeCancelled = false;
 let onAstroHiResReadyCb = null;
+let astroCtxHookBound = false;
+
+export const ASTRO_TEX_CACHE_DB_NAME = 'ggie_engine_tex_v36';
+const ASTRO_TEX_CACHE_STORE = 'textures';
+
+export function getLunarTexCacheKey(width = 1024, height = 512) {
+  return `lunar_v36_${width}x${height}`;
+}
+
+function hasAstroIndexedDB() {
+  try {
+    return typeof indexedDB !== 'undefined' && indexedDB !== null && typeof indexedDB.open === 'function';
+  } catch {
+    return false;
+  }
+}
+
+function openAstroTexCacheDb() {
+  if (!hasAstroIndexedDB()) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(ASTRO_TEX_CACHE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        try {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(ASTRO_TEX_CACHE_STORE)) {
+            db.createObjectStore(ASTRO_TEX_CACHE_STORE);
+          }
+        } catch { /* ignore */ }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function astroBufferToCanvas(buf, width, height) {
+  const expected = width * height * 4;
+  if (!buf || buf.byteLength !== expected) return null;
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(buf), width, height), 0, 0);
+  return c;
+}
+
+export async function readLunarTextureCache(width = 1024, height = 512) {
+  if (typeof document === 'undefined' || !hasAstroIndexedDB()) return null;
+  const db = await openAstroTexCacheDb();
+  if (!db) return null;
+  const key = getLunarTexCacheKey(width, height);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      try { db.close(); } catch { /* ignore */ }
+      resolve(val);
+    };
+    try {
+      const tx = db.transaction(ASTRO_TEX_CACHE_STORE, 'readonly');
+      const req = tx.objectStore(ASTRO_TEX_CACHE_STORE).get(key);
+      req.onsuccess = () => {
+        const rec = req.result;
+        if (!rec || rec.width !== width || rec.height !== height) {
+          finish(null);
+          return;
+        }
+        try {
+          const albedoCanvas = astroBufferToCanvas(rec.albedo, width, height);
+          const normalCanvas = astroBufferToCanvas(rec.normal, width, height);
+          if (albedoCanvas && normalCanvas) {
+            finish({ albedoCanvas, normalCanvas, width, height, fromCache: true });
+          } else {
+            finish(null);
+          }
+        } catch {
+          finish(null);
+        }
+      };
+      req.onerror = () => finish(null);
+      tx.onabort = () => finish(null);
+    } catch {
+      finish(null);
+    }
+  });
+}
+
+async function writeLunarTextureCache(width, height, albedoBuf, normalBuf) {
+  if (typeof document === 'undefined' || !hasAstroIndexedDB()) return false;
+  const db = await openAstroTexCacheDb();
+  if (!db) return false;
+  const key = getLunarTexCacheKey(width, height);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      try { db.close(); } catch { /* ignore */ }
+      resolve(val);
+    };
+    try {
+      const tx = db.transaction(ASTRO_TEX_CACHE_STORE, 'readwrite');
+      tx.objectStore(ASTRO_TEX_CACHE_STORE).put({ width, height, albedo: albedoBuf, normal: normalBuf }, key);
+      tx.oncomplete = () => finish(true);
+      tx.onerror = () => finish(false);
+      tx.onabort = () => finish(false);
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+function ensureAstroContextRecovery() {
+  if (astroCtxHookBound || typeof document === 'undefined') return;
+  astroCtxHookBound = true;
+  onWebGLContextChange((ev) => {
+    if (ev === 'lost') {
+      disposeAstroBodies3D();
+    } else if (ev === 'restored') {
+      disposeAstroBodies3D();
+      onAstroHiResReadyCb?.();
+    }
+  });
+}
 
 export function setAstroHiResCallback(cb) {
   onAstroHiResReadyCb = typeof cb === 'function' ? cb : null;
@@ -151,6 +282,34 @@ function scheduleLunarHiResUpgrade(width = 1024, height = 512, sliceBudgetMs = 1
     const wx = ((x % width) + width) % width;
     const wy = clamp(y, 0, height - 1);
     return heightBuf[wy * width + wx];
+  };
+
+  const applyLunarCanvases = (aCanvas, nCanvas) => {
+    if (lunarUpgradeCancelled) return;
+    const oldTex = cachedLunarTextures;
+    const albedoTex = new THREE.CanvasTexture(aCanvas);
+    albedoTex.colorSpace = THREE.SRGBColorSpace;
+    albedoTex.wrapS = THREE.RepeatWrapping;
+    albedoTex.anisotropy = 4;
+    albedoTex.needsUpdate = true;
+
+    const normalTex = new THREE.CanvasTexture(nCanvas);
+    normalTex.wrapS = THREE.RepeatWrapping;
+    normalTex.anisotropy = 4;
+    normalTex.needsUpdate = true;
+
+    cachedLunarTextures = { albedoTex, normalTex };
+    if (loState?.moonMat?.uniforms) {
+      loState.moonMat.uniforms.uAlbedo.value = albedoTex;
+      loState.moonMat.uniforms.uNormalMap.value = normalTex;
+    }
+    if (cuState?.moonMat?.uniforms) {
+      cuState.moonMat.uniforms.uAlbedo.value = albedoTex;
+      cuState.moonMat.uniforms.uNormalMap.value = normalTex;
+    }
+    oldTex?.albedoTex?.dispose?.();
+    oldTex?.normalTex?.dispose?.();
+    onAstroHiResReadyCb?.();
   };
 
   const step = () => {
@@ -279,34 +438,30 @@ function scheduleLunarHiResUpgrade(width = 1024, height = 512, sliceBudgetMs = 1
       nCtx.putImageData(nImg, 0, 0);
 
       if (lunarUpgradeCancelled) return;
-      const oldTex = cachedLunarTextures;
-      const albedoTex = new THREE.CanvasTexture(albedoCanvas);
-      albedoTex.colorSpace = THREE.SRGBColorSpace;
-      albedoTex.wrapS = THREE.RepeatWrapping;
-      albedoTex.anisotropy = 4;
-      albedoTex.needsUpdate = true;
-
-      const normalTex = new THREE.CanvasTexture(normalCanvas);
-      normalTex.wrapS = THREE.RepeatWrapping;
-      normalTex.anisotropy = 4;
-      normalTex.needsUpdate = true;
-
-      cachedLunarTextures = { albedoTex, normalTex };
-      if (loState?.moonMat?.uniforms) {
-        loState.moonMat.uniforms.uAlbedo.value = albedoTex;
-        loState.moonMat.uniforms.uNormalMap.value = normalTex;
-      }
-      if (cuState?.moonMat?.uniforms) {
-        cuState.moonMat.uniforms.uAlbedo.value = albedoTex;
-        cuState.moonMat.uniforms.uNormalMap.value = normalTex;
-      }
-      oldTex?.albedoTex?.dispose?.();
-      oldTex?.normalTex?.dispose?.();
-      onAstroHiResReadyCb?.();
+      applyLunarCanvases(albedoCanvas, normalCanvas);
+      scheduleIdleSlice(() => {
+        try {
+          writeLunarTextureCache(width, height, aData.buffer.slice(0), nData.buffer.slice(0)).catch(() => {});
+        } catch { /* ignore */ }
+      });
     }
   };
 
-  setTimeout(() => scheduleIdleSlice(step), 40);
+  setTimeout(() => {
+    if (lunarUpgradeCancelled) return;
+    readLunarTextureCache(width, height)
+      .then((cached) => {
+        if (lunarUpgradeCancelled) return;
+        if (cached?.albedoCanvas && cached?.normalCanvas) {
+          applyLunarCanvases(cached.albedoCanvas, cached.normalCanvas);
+          return;
+        }
+        scheduleIdleSlice(step);
+      })
+      .catch(() => {
+        if (!lunarUpgradeCancelled) scheduleIdleSlice(step);
+      });
+  }, 40);
 }
 
 // Named lunar basaltic Maria basins [latDeg, lonDeg, rLatDeg, rLonDeg, depth, darkness]
@@ -575,11 +730,16 @@ const EARTH_ORBIT_FRAG = /* glsl */ `
     vec3 nightCity = texture2D(uNightLights, vUv).rgb;
 
     float ndl = dot(N, L);
+    float ndv = max(dot(N, V), 0.0);
+    float fres = pow(1.0 - ndv, 3.0);
     float dayFactor = smoothstep(-0.12, 0.12, ndl);
     float diff = max(ndl, 0.0);
 
-    float twilight = exp(-pow(ndl * 10.5, 2.0)) * 0.10;
-    vec3 twilightCol = vec3(0.95, 0.48, 0.22) * twilight;
+    // Subtle warm amber twilight band along terminator (N · L ≈ 0)
+    float twilightCore = exp(-pow((ndl + 0.02) * 6.4, 2.0));
+    float twilightWide = exp(-pow(ndl * 3.8, 2.0));
+    float twilight = (twilightCore * 0.14 + twilightWide * 0.06) * (0.75 + 0.45 * fres);
+    vec3 twilightCol = mix(vec3(0.96, 0.42, 0.16), vec3(1.0, 0.64, 0.28), smoothstep(-0.08, 0.10, ndl)) * twilight * mix(0.82, 1.0, uIsDark);
 
     vec3 H = normalize(L + V);
     float spec = pow(max(dot(N, H), 0.0), 38.0) * (1.0 - land) * dayFactor * 0.48;
@@ -591,7 +751,7 @@ const EARTH_ORBIT_FRAG = /* glsl */ `
     vec3 dayLand = albedo * 1.06;
     vec3 dayBase = mix(dayOcean, dayLand, land);
     vec3 dayCol = dayBase * (0.06 + 1.08 * diff) + vec3(0.85, 0.94, 1.0) * spec;
-    vec3 color = mix(nightCol, dayCol, dayFactor) + twilightCol * 0.42;
+    vec3 color = mix(nightCol, dayCol, dayFactor) + twilightCol * 0.68;
 
     // GLSL Ray-Sphere Solar Eclipse Shadow cast onto Earth continents/oceans
     if (uSolarEclipseActive > 0.5 && ndl > -0.05) {
@@ -609,8 +769,9 @@ const EARTH_ORBIT_FRAG = /* glsl */ `
       }
     }
 
-    float fres = pow(1.0 - max(dot(N, V), 0.0), 2.8);
-    color += vec3(0.24, 0.62, 1.0) * fres * (0.25 + 0.45 * dayFactor);
+    vec3 rayleighRim = mix(vec3(0.14, 0.44, 0.94), vec3(0.32, 0.72, 1.0), dayFactor);
+    vec3 limbTint = mix(rayleighRim, vec3(0.96, 0.52, 0.22), twilightCore * 0.50);
+    color += limbTint * fres * (0.26 + 0.44 * dayFactor) * mix(0.75, 1.0, uIsDark);
 
     // Ensure proper sRGB output encoding for ShaderMaterial (matches SRGBColorSpace textures)
     gl_FragColor = vec4(pow(max(color, vec3(0.0)), vec3(1.0 / 2.2)), 1.0);
@@ -631,16 +792,22 @@ const ATMO_RIM_VERT = /* glsl */ `
 const ATMO_RIM_FRAG = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uIntensity;
+  uniform float uIsDark;
   varying vec3 vNormalWorld;
   varying vec3 vPosWorld;
   void main() {
     vec3 N = normalize(vNormalWorld);
     vec3 V = normalize(cameraPosition - vPosWorld);
     float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-    float sunAmt = smoothstep(-0.20, 0.35, dot(N, normalize(uSunDir)));
-    vec3 col = mix(vec3(0.05, 0.14, 0.42), vec3(0.36, 0.76, 1.0), sunAmt);
-    float alpha = rim * uIntensity * (0.22 + 0.78 * sunAmt);
-    gl_FragColor = vec4(col * alpha, alpha);
+    float ndl = dot(N, normalize(uSunDir));
+    float sunAmt = smoothstep(-0.22, 0.36, ndl);
+    float twilight = exp(-pow((ndl + 0.02) * 5.2, 2.0));
+    vec3 dayBlue = mix(vec3(0.02, 0.52, 0.80), vec3(0.36, 0.76, 1.0), uIsDark);
+    vec3 nightBlue = mix(vec3(0.11, 0.23, 0.54), vec3(0.05, 0.14, 0.42), uIsDark);
+    vec3 twiAmber = mix(vec3(0.92, 0.36, 0.08), vec3(0.98, 0.56, 0.22), uIsDark);
+    vec3 col = mix(mix(nightBlue, dayBlue, sunAmt), twiAmber, twilight * 0.56);
+    float alpha = clamp(rim * uIntensity * (0.26 + 0.74 * sunAmt + twilight * 0.20), 0.0, 0.90);
+    gl_FragColor = vec4(mix(col, col * alpha, uIsDark), alpha);
   }
 `;
 
@@ -1047,7 +1214,8 @@ function initLunarOrbitScene() {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uSunDir: { value: new THREE.Vector3(1, 0, 0) },
-      uIntensity: { value: 1.08 }
+      uIntensity: { value: 1.08 },
+      uIsDark: { value: 1.0 }
     }
   });
   const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(1.068, 40, 28), atmoMat);
@@ -1132,6 +1300,7 @@ function initLunarOrbitScene() {
  * Render the 3D Lunar Orbit bodies with exact projection match to projection3d.js!
  */
 export function renderLunarOrbit3D(ctx, rect, params = {}) {
+  ensureAstroContextRecovery();
   const renderer = getSharedWebGLRenderer();
   if (!renderer || typeof document === 'undefined') return { rendered: false };
   const s = initLunarOrbitScene();
@@ -1203,10 +1372,17 @@ export function renderLunarOrbit3D(ctx, rect, params = {}) {
   const spinDeg = (params.localTimeHours ?? 12) * 15 - 180 - observerLonDeg;
   s.earthGroup.rotation.set(0, spinDeg * DEG2RAD, 0);
   s.earthGroup.scale.setScalar(earthR);
+  const isDarkOrbit = params.isDark !== false;
   s.earthMat.uniforms.uSunDir.value.copy(sunWorld);
-  s.earthMat.uniforms.uIsDark.value = params.isDark !== false ? 1.0 : 0.0;
+  s.earthMat.uniforms.uIsDark.value = isDarkOrbit ? 1.0 : 0.0;
   s.atmoMat.uniforms.uSunDir.value.copy(sunWorld);
-  s.atmoMat.uniforms.uIntensity.value = params.isDark !== false ? 1.12 : 0.68;
+  s.atmoMat.uniforms.uIsDark.value = isDarkOrbit ? 1.0 : 0.0;
+  s.atmoMat.uniforms.uIntensity.value = isDarkOrbit ? 1.12 : 0.72;
+  const nextOrbitAtmoBlend = isDarkOrbit ? THREE.AdditiveBlending : THREE.NormalBlending;
+  if (s.atmoMat.blending !== nextOrbitAtmoBlend) {
+    s.atmoMat.blending = nextOrbitAtmoBlend;
+    s.atmoMat.needsUpdate = true;
+  }
 
   const moonWorld = new THREE.Vector3(moonPos.x, moonPos.y, moonPos.z).applyQuaternion(s.rootGroup.quaternion);
   s.earthMat.uniforms.uMoonPos.value.copy(moonWorld);
@@ -1362,6 +1538,7 @@ function initCloseUpScene() {
 
 export function renderLunarCloseUp3D(ctx, cx, cy, radius, elongationDeg, opts = {}) {
   if (radius < 10) return { rendered: false };
+  ensureAstroContextRecovery();
   const renderer = getSharedWebGLRenderer();
   if (!renderer || typeof document === 'undefined') return { rendered: false };
   const s = initCloseUpScene();
@@ -1736,6 +1913,7 @@ function initStar3DScene() {
 }
 
 export function renderStar3D(ctx, rect, params = {}) {
+  ensureAstroContextRecovery();
   const renderer = getSharedWebGLRenderer();
   if (!renderer || typeof document === 'undefined') return { rendered: false };
   const s = initStar3DScene();
@@ -1744,8 +1922,10 @@ export function renderStar3D(ctx, rect, params = {}) {
   const dpr = Math.max(1, Math.min(2, params.dpr || 1));
 
   setSharedRendererSize(w, h, dpr);
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setClearColor(0x000000, 0);
+  const prevToneMapping = renderer.toneMapping;
+  try {
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setClearColor(0x000000, 0);
 
   const aspect = w / h;
   const halfH = 1.0;
@@ -1863,9 +2043,12 @@ export function renderStar3D(ctx, rect, params = {}) {
     }
   }
 
-  renderer.render(s.scene, s.camera);
-  ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
-  return { rendered: true };
+    renderer.render(s.scene, s.camera);
+    ctx.drawImage(renderer.domElement, rect.x, rect.y, w, h);
+    return { rendered: true };
+  } finally {
+    renderer.toneMapping = prevToneMapping;
+  }
 }
 
 // =========================================================================
@@ -2165,6 +2348,7 @@ function initBinary3DScene() {
 }
 
 export function renderBinaryOrbit3D(ctx, rect, params = {}) {
+  ensureAstroContextRecovery();
   const renderer = getSharedWebGLRenderer();
   if (!renderer || typeof document === 'undefined') return { rendered: false };
   const s = initBinary3DScene();
@@ -2173,8 +2357,10 @@ export function renderBinaryOrbit3D(ctx, rect, params = {}) {
   const dpr = Math.max(1, Math.min(2, params.dpr || 1));
 
   setSharedRendererSize(w, h, dpr);
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setClearColor(0x000000, 0);
+  const prevToneMapping = renderer.toneMapping;
+  try {
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setClearColor(0x000000, 0);
 
   const aspect = w / h;
   s.camera.aspect = aspect;
@@ -2352,18 +2538,21 @@ export function renderBinaryOrbit3D(ctx, rect, params = {}) {
   const r1Px = Math.max(18, Math.abs(p1Screen.sy - r1Top.sy));
   const r2Px = Math.max(18, Math.abs(p2Screen.sy - r2Top.sy));
 
-  return {
-    rendered: true,
-    mode: 'binary',
-    anchors: {
-      star1: p1Screen,
-      star2: p2Screen,
-      l1: proj(l1World),
-      com: projectWorldPt(0, 0, 0, s.camera, rect, tmp),
-      r1Px,
-      r2Px
-    }
-  };
+    return {
+      rendered: true,
+      mode: 'binary',
+      anchors: {
+        star1: p1Screen,
+        star2: p2Screen,
+        l1: proj(l1World),
+        com: projectWorldPt(0, 0, 0, s.camera, rect, tmp),
+        r1Px,
+        r2Px
+      }
+    };
+  } finally {
+    renderer.toneMapping = prevToneMapping;
+  }
 }
 
 // =========================================================================
@@ -2409,7 +2598,8 @@ function initCelestialEarthScene() {
     blending: THREE.AdditiveBlending,
     uniforms: {
       uSunDir: { value: new THREE.Vector3(1, 0, 0) },
-      uIntensity: { value: 1.05 }
+      uIntensity: { value: 1.05 },
+      uIsDark: { value: 1.0 }
     }
   });
   const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(1.075, 36, 26), atmoMat);
@@ -2428,6 +2618,7 @@ function initCelestialEarthScene() {
 
 export function renderCelestialCenterEarth3D(ctx, cx, cy, earthR, opts = {}) {
   if (earthR < 8) return { rendered: false };
+  ensureAstroContextRecovery();
   const renderer = getSharedWebGLRenderer();
   if (!renderer || typeof document === 'undefined') return { rendered: false };
   const s = initCelestialEarthScene();
@@ -2446,8 +2637,10 @@ export function renderCelestialCenterEarth3D(ctx, cx, cy, earthR, opts = {}) {
   const boxSize = Math.max(24, Math.round(earthR * 2 * padMult));
   const dpr = Math.max(1, Math.min(2, opts.dpr || 1));
   setSharedRendererSize(boxSize, boxSize, dpr);
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.setClearColor(0x000000, 0);
+  const prevToneMapping = renderer.toneMapping;
+  try {
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setClearColor(0x000000, 0);
 
   // Build Earth-local -> target frame matrix M_obs
   const lat = (opts.latDeg ?? 13.76) * DEG2RAD;
@@ -2488,10 +2681,17 @@ export function renderCelestialCenterEarth3D(ctx, cx, cy, earthR, opts = {}) {
 
   const sunVec = opts.sunVec || { x: 0.7, y: 0.5, z: 0.4 };
   const sunCam = new THREE.Vector3(sunVec.x, sunVec.y, sunVec.z).applyMatrix4(mCam).normalize();
+  const isDarkCe = opts.isDark !== false;
   s.earthMat.uniforms.uSunDir.value.copy(sunCam);
-  s.earthMat.uniforms.uIsDark.value = opts.isDark !== false ? 1.0 : 0.0;
+  s.earthMat.uniforms.uIsDark.value = isDarkCe ? 1.0 : 0.0;
   s.atmoMat.uniforms.uSunDir.value.copy(sunCam);
-  s.atmoMat.uniforms.uIntensity.value = opts.isDark !== false ? 1.06 : 0.72;
+  s.atmoMat.uniforms.uIsDark.value = isDarkCe ? 1.0 : 0.0;
+  s.atmoMat.uniforms.uIntensity.value = isDarkCe ? 1.06 : 0.72;
+  const nextCeAtmoBlend = isDarkCe ? THREE.AdditiveBlending : THREE.NormalBlending;
+  if (s.atmoMat.blending !== nextCeAtmoBlend) {
+    s.atmoMat.blending = nextCeAtmoBlend;
+    s.atmoMat.needsUpdate = true;
+  }
 
   // Observer city marker sits at (cos φ, 0, sin φ) in NCP-Up or Zenith (0, 0, 1.02) in horizontal frame
   const obsPos = isNcpUp
@@ -2500,9 +2700,12 @@ export function renderCelestialCenterEarth3D(ctx, cx, cy, earthR, opts = {}) {
   s.obsDot.position.copy(obsPos);
   s.obsDot.visible = obsPos.z > -0.15;
 
-  renderer.render(s.scene, s.camera);
-  ctx.drawImage(renderer.domElement, cx - boxSize * 0.5, cy - boxSize * 0.5, boxSize, boxSize);
-  return { rendered: true, obsPos };
+    renderer.render(s.scene, s.camera);
+    ctx.drawImage(renderer.domElement, cx - boxSize * 0.5, cy - boxSize * 0.5, boxSize, boxSize);
+    return { rendered: true, obsPos };
+  } finally {
+    renderer.toneMapping = prevToneMapping;
+  }
 }
 
 // =========================================================================

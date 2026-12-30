@@ -1,6 +1,8 @@
 /**
- * Aurora Real-World Engine v3 — Shared Natural Earth Cartography & Texture Baker
+ * Aurora Real-World Engine v3.6 — Shared Natural Earth Cartography & Texture Baker
  * Pure Vanilla ES Module using offline d3-geo + topojson-client + Natural Earth TopoJSON.
+ * Includes version-keyed IndexedDB cache (ggie_engine_tex_v36) for Stage-2 Earth textures
+ * with safe no-op fallback in Node/restricted contexts.
  * Zero-Build, Zero Emoji, Zero roundRect, graceful Node.js fallback.
  */
 
@@ -798,9 +800,132 @@ export function bakePhysicalEarthTextures(width = 2048, height = 1024) {
  * Two-stage friendly async Earth texture baker (non-blocking idle chunks <= sliceBudgetMs).
  * Never uses requestAnimationFrame so IdleRAF(300ms) remains 0.
  */
-export function bakePhysicalEarthTexturesAsync(width = 1024, height = 512, { sliceBudgetMs = 10 } = {}) {
+export const TEX_CACHE_DB_NAME = 'ggie_engine_tex_v36';
+export const TEX_CACHE_STORE = 'textures';
+
+export function getEarthTexCacheKey(width = 1024, height = 512) {
+  return `earth_v36_${width}x${height}`;
+}
+
+function hasIndexedDB() {
+  try {
+    return typeof indexedDB !== 'undefined' && indexedDB !== null && typeof indexedDB.open === 'function';
+  } catch {
+    return false;
+  }
+}
+
+function openTexCacheDb() {
+  if (!hasIndexedDB()) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(TEX_CACHE_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        try {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(TEX_CACHE_STORE)) {
+            db.createObjectStore(TEX_CACHE_STORE);
+          }
+        } catch { /* ignore */ }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function bufferToCanvas(buf, width, height) {
+  const expected = width * height * 4;
+  if (!buf || buf.byteLength !== expected) return null;
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.putImageData(new ImageData(new Uint8ClampedArray(buf), width, height), 0, 0);
+  return c;
+}
+
+export async function readEarthTextureCache(width = 1024, height = 512) {
+  if (typeof document === 'undefined' || !hasIndexedDB()) return null;
+  const db = await openTexCacheDb();
+  if (!db) return null;
+  const key = getEarthTexCacheKey(width, height);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      try { db.close(); } catch { /* ignore */ }
+      resolve(val);
+    };
+    try {
+      const tx = db.transaction(TEX_CACHE_STORE, 'readonly');
+      const req = tx.objectStore(TEX_CACHE_STORE).get(key);
+      req.onsuccess = () => {
+        const rec = req.result;
+        if (!rec || rec.width !== width || rec.height !== height) {
+          finish(null);
+          return;
+        }
+        try {
+          const albedoCanvas = bufferToCanvas(rec.albedo, width, height);
+          const landMaskCanvas = bufferToCanvas(rec.landMask, width, height);
+          const nightLightsCanvas = bufferToCanvas(rec.nightLights, width, height);
+          if (albedoCanvas && landMaskCanvas && nightLightsCanvas) {
+            finish({ albedoCanvas, landMaskCanvas, nightLightsCanvas, width, height, fromCache: true });
+          } else {
+            finish(null);
+          }
+        } catch {
+          finish(null);
+        }
+      };
+      req.onerror = () => finish(null);
+      tx.onabort = () => finish(null);
+    } catch {
+      finish(null);
+    }
+  });
+}
+
+async function writeEarthTextureCache(width, height, { albedoCanvas, landMaskCanvas, nightLightsCanvas }) {
+  if (typeof document === 'undefined' || !hasIndexedDB()) return false;
+  const db = await openTexCacheDb();
+  if (!db) return false;
+  try {
+    const aBuf = albedoCanvas.getContext('2d').getImageData(0, 0, width, height).data.buffer.slice(0);
+    const mBuf = landMaskCanvas.getContext('2d').getImageData(0, 0, width, height).data.buffer.slice(0);
+    const nBuf = nightLightsCanvas.getContext('2d').getImageData(0, 0, width, height).data.buffer.slice(0);
+    const key = getEarthTexCacheKey(width, height);
+    return await new Promise((resolve) => {
+      try {
+        const tx = db.transaction(TEX_CACHE_STORE, 'readwrite');
+        tx.objectStore(TEX_CACHE_STORE).put({ width, height, albedo: aBuf, landMask: mBuf, nightLights: nBuf }, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  } catch {
+    return false;
+  } finally {
+    try { db.close(); } catch { /* ignore */ }
+  }
+}
+
+export async function bakePhysicalEarthTexturesAsync(width = 1024, height = 512, { sliceBudgetMs = 10, useCache = true } = {}) {
   if (typeof document === 'undefined' || !geoState.ready || !geoState.worldLand) {
-    return Promise.resolve(null);
+    return null;
+  }
+  if (useCache) {
+    const cached = await readEarthTextureCache(width, height);
+    if (cached) return cached;
   }
   const scheduleSlice = (fn) => {
     if (typeof requestIdleCallback === 'function') {
@@ -1001,7 +1126,13 @@ export function bakePhysicalEarthTexturesAsync(width = 1024, height = 512, { sli
       }
       nctx.restore();
 
-      resolve({ albedoCanvas, landMaskCanvas, nightLightsCanvas, width, height });
+      const result = { albedoCanvas, landMaskCanvas, nightLightsCanvas, width, height, fromCache: false };
+      resolve(result);
+      if (useCache) {
+        scheduleSlice(() => {
+          writeEarthTextureCache(width, height, result).catch(() => {});
+        });
+      }
     };
 
     scheduleSlice(processRows);

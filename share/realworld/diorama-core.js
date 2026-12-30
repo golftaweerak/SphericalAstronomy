@@ -1,6 +1,8 @@
 /**
- * Aurora Real-World Engine v3.5 — Shared WebGL2 Diorama Core
+ * Aurora Real-World Engine v3.6 — Shared WebGL2 Diorama Core
  * Single reusable offscreen WebGLRenderer singleton, deterministic FBM/Ridged noise,
+ * procedural in-memory PMREM sky/studio environment (Light & Dark cached),
+ * dynamic interaction-aware DPR scaling with full resting DPR settle,
  * cached procedural textures (including projected soft cloud shadows),
  * streamlined 4-face dart vectors, CatmullRomCurve3 flow ribbons,
  * heightmap terrain with geological cutaway skirts, aspect-safe orbit camera,
@@ -50,6 +52,329 @@ let onLostHandler = null;
 let onRestoredHandler = null;
 const contextListeners = new Set();
 
+// =========================================================================
+// PROCEDURAL IN-MEMORY PMREM SKY/STUDIO ENVIRONMENT (v3.6, ZERO EXTERNAL HDRI)
+// =========================================================================
+const pmremCache = new Map();
+let pmremRendererRef = null;
+
+export function createProceduralEnvDataTexture(mode = 'dark', width = 64, height = 32) {
+  const w = Math.max(8, Math.round(width));
+  const h = Math.max(4, Math.round(height));
+  const data = new Uint8Array(w * h * 4);
+
+  let zenith;
+  let midSky;
+  let horizon;
+  let nadir;
+  let keyCol;
+  let fillCol;
+  let keyDir;
+  let fillDir;
+  let keyPower;
+  let keyStrength;
+  let fillStrength;
+
+  if (mode === 'light') {
+    zenith = [107, 165, 224];   // #6ba5e0
+    midSky = [184, 218, 246];   // #b8daf6
+    horizon = [230, 241, 250];  // #e6f1fa
+    nadir = [90, 107, 130];     // #5a6b82
+    keyCol = [255, 248, 232];
+    fillCol = [165, 208, 248];
+    keyDir = [0.52, 0.72, 0.46];
+    fillDir = [-0.70, 0.45, -0.55];
+    keyPower = 10;
+    keyStrength = 0.45;
+    fillStrength = 0.18;
+  } else if (mode === 'studio-dark') {
+    zenith = [225, 236, 252];
+    midSky = [42, 60, 92];
+    horizon = [28, 40, 64];
+    nadir = [19, 29, 51];       // #131d33
+    keyCol = [253, 230, 138];   // #fde68a
+    fillCol = [147, 197, 253];  // #93c5fd
+    keyDir = [0.76, 0.44, 0.48];
+    fillDir = [-0.78, 0.42, 0.46];
+    keyPower = 8;
+    keyStrength = 0.78;
+    fillStrength = 0.72;
+  } else if (mode === 'studio-light') {
+    zenith = [245, 249, 255];
+    midSky = [186, 206, 232];
+    horizon = [212, 224, 240];
+    nadir = [71, 85, 105];      // #475569
+    keyCol = [255, 244, 214];
+    fillCol = [186, 218, 255];
+    keyDir = [0.76, 0.44, 0.48];
+    fillDir = [-0.78, 0.42, 0.46];
+    keyPower = 8;
+    keyStrength = 0.56;
+    fillStrength = 0.48;
+  } else {
+    // 'dark' diorama sky
+    zenith = [20, 36, 66];      // #142442
+    midSky = [59, 105, 152];    // #3b6998
+    horizon = [122, 168, 204];  // #7aa8cc
+    nadir = [16, 24, 40];       // #101828
+    keyCol = [255, 212, 158];
+    fillCol = [110, 168, 232];
+    keyDir = [0.58, 0.55, 0.60];
+    fillDir = [-0.72, 0.40, -0.56];
+    keyPower = 9;
+    keyStrength = 0.48;
+    fillStrength = 0.24;
+  }
+
+  const kLen = Math.hypot(keyDir[0], keyDir[1], keyDir[2]) || 1;
+  const kx = keyDir[0] / kLen; const ky = keyDir[1] / kLen; const kz = keyDir[2] / kLen;
+  const fLen = Math.hypot(fillDir[0], fillDir[1], fillDir[2]) || 1;
+  const fx = fillDir[0] / fLen; const fy = fillDir[1] / fLen; const fz = fillDir[2] / fLen;
+
+  for (let y = 0; y < h; y += 1) {
+    // Equirectangular v: 0 = bottom (nadir), 1 = top (zenith) when flipY=false
+    const v = (y + 0.5) / h;
+    const phi = (v - 0.5) * Math.PI;
+    const cosPhi = Math.cos(phi);
+    const dy = Math.sin(phi);
+
+    let br; let bg; let bb;
+    if (dy >= 0) {
+      const tMid = smoothstep(0.0, 0.42, dy);
+      const tZen = smoothstep(0.32, 0.98, dy);
+      br = lerp(lerp(horizon[0], midSky[0], tMid), zenith[0], tZen);
+      bg = lerp(lerp(horizon[1], midSky[1], tMid), zenith[1], tZen);
+      bb = lerp(lerp(horizon[2], midSky[2], tMid), zenith[2], tZen);
+    } else {
+      const tGnd = smoothstep(0.0, 0.65, -dy);
+      br = lerp(horizon[0] * 0.72, nadir[0], tGnd);
+      bg = lerp(horizon[1] * 0.72, nadir[1], tGnd);
+      bb = lerp(horizon[2] * 0.72, nadir[2], tGnd);
+    }
+
+    for (let x = 0; x < w; x += 1) {
+      const u = (x + 0.5) / w;
+      const theta = u * Math.PI * 2;
+      const dx = cosPhi * Math.cos(theta);
+      const dz = cosPhi * Math.sin(theta);
+
+      const dotK = Math.max(0, dx * kx + dy * ky + dz * kz);
+      const dotF = Math.max(0, dx * fx + dy * fy + dz * fz);
+      const lobeK = Math.pow(dotK, keyPower) * keyStrength;
+      const lobeF = Math.pow(dotF, 5) * fillStrength;
+
+      const idx = (y * w + x) * 4;
+      data[idx] = Math.round(clamp(br + keyCol[0] * lobeK + fillCol[0] * lobeF, 0, 255));
+      data[idx + 1] = Math.round(clamp(bg + keyCol[1] * lobeK + fillCol[1] * lobeF, 0, 255));
+      data[idx + 2] = Math.round(clamp(bb + keyCol[2] * lobeK + fillCol[2] * lobeF, 0, 255));
+      data[idx + 3] = 255;
+    }
+  }
+
+  const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function disposeProceduralEnvMaps() {
+  pmremCache.forEach((entry) => {
+    try { entry?.rt?.dispose?.(); } catch { /* ignore */ }
+  });
+  pmremCache.clear();
+  pmremRendererRef = null;
+}
+
+export function getProceduralEnvMap(renderer, { isDark = true, preset = 'diorama' } = {}) {
+  if (!renderer || typeof renderer.getContext !== 'function' || isWebGLContextLost()) {
+    return null;
+  }
+  if (pmremRendererRef && pmremRendererRef !== renderer) {
+    disposeProceduralEnvMaps();
+  }
+  const key = `${preset}:${isDark ? 'dark' : 'light'}`;
+  const cached = pmremCache.get(key);
+  if (cached?.texture) return cached.texture;
+
+  let pmrem = null;
+  let dataTex = null;
+  try {
+    const texMode = preset === 'studio'
+      ? (isDark ? 'studio-dark' : 'studio-light')
+      : (isDark ? 'dark' : 'light');
+    dataTex = createProceduralEnvDataTexture(texMode, 64, 32);
+    pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader?.();
+    const rt = pmrem.fromEquirectangular(dataTex);
+    pmremRendererRef = renderer;
+    pmremCache.set(key, { rt, texture: rt.texture });
+    return rt.texture;
+  } catch {
+    return null;
+  } finally {
+    try { dataTex?.dispose?.(); } catch { /* ignore */ }
+    try { pmrem?.dispose?.(); } catch { /* ignore */ }
+  }
+}
+
+export function withSceneEnvironment(scene, renderer, renderFn, {
+  isDark = true,
+  preset = 'diorama',
+  intensity = null,
+  dayFactor = 1.0,
+  toneMapping = DIORAMA_TONE_MAPPING,
+  toneExposure = DIORAMA_TONE_EXPOSURE
+} = {}) {
+  if (typeof renderFn !== 'function') return undefined;
+  if (!scene || !renderer) return renderFn();
+
+  const prevEnv = scene.environment;
+  const prevEnvInt = scene.environmentIntensity;
+  const prevTM = renderer.toneMapping;
+  const prevExp = renderer.toneMappingExposure;
+
+  const baseInt = intensity ?? (preset === 'studio' ? (isDark ? 0.62 : 0.72) : (isDark ? 0.34 : 0.44));
+  const effInt = preset === 'studio'
+    ? baseInt
+    : baseInt * lerp(0.14, 1.0, clamp(dayFactor, 0, 1));
+  const envTex = getProceduralEnvMap(renderer, { isDark, preset });
+
+  try {
+    if (envTex) {
+      scene.environment = envTex;
+      if ('environmentIntensity' in scene) scene.environmentIntensity = effInt;
+    }
+    renderer.toneMapping = toneMapping;
+    renderer.toneMappingExposure = toneExposure;
+    return renderFn();
+  } finally {
+    scene.environment = prevEnv;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = prevEnvInt;
+    renderer.toneMapping = prevTM;
+    renderer.toneMappingExposure = prevExp;
+  }
+}
+
+// =========================================================================
+// DYNAMIC INTERACTION DPR SCALING (v3.6, ZERO-IDLE-GPU FULL-DPR SETTLE)
+// =========================================================================
+export const INTERACTION_DPR_CAP = 1.35;
+export const RESTING_DPR_CAP = 2.0;
+export const WHEEL_SETTLE_DEBOUNCE_MS = 140;
+
+let interactionActive = false;
+let wheelSettleTimer = 0;
+let globalDprListenersBound = false;
+const canvasPointerIds = new Set();
+const dprSettleCallbacks = new Set();
+
+export function resolveEffectiveRenderDpr(requestedDpr = 1, {
+  interacting = interactionActive,
+  maxDpr = RESTING_DPR_CAP,
+  interactionCap = INTERACTION_DPR_CAP
+} = {}) {
+  const base = Math.max(1, Math.min(maxDpr, Number(requestedDpr) || 1));
+  return interacting && base > 1.5 ? Math.min(base, interactionCap) : base;
+}
+
+export function isInteractionDprActive() {
+  return interactionActive;
+}
+
+export function registerDprSettleCallback(cb) {
+  if (typeof cb !== 'function') return () => {};
+  dprSettleCallbacks.add(cb);
+  return () => { dprSettleCallbacks.delete(cb); };
+}
+
+function clearWheelSettleTimer() {
+  if (wheelSettleTimer) {
+    clearTimeout(wheelSettleTimer);
+    wheelSettleTimer = 0;
+  }
+}
+
+export function beginInteractionDpr() {
+  clearWheelSettleTimer();
+  interactionActive = true;
+}
+
+export function endInteractionDpr({ immediate = false } = {}) {
+  clearWheelSettleTimer();
+  if (!interactionActive && !immediate) return;
+  const wasActive = interactionActive;
+  interactionActive = false;
+  if (!wasActive) return;
+
+  if (sharedRenderer && !contextLost && sharedRendererW > 0 && sharedRendererH > 0) {
+    const restDpr = Math.max(1, Math.min(RESTING_DPR_CAP, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1));
+    if (Math.abs(sharedRendererDpr - restDpr) > 0.01) {
+      sharedRenderer.setPixelRatio(restDpr);
+      sharedRenderer.setSize(sharedRendererW, sharedRendererH, false);
+      sharedRendererDpr = restDpr;
+    }
+  }
+  dprSettleCallbacks.forEach((cb) => {
+    try { cb(); } catch { /* ignore listener errors */ }
+  });
+}
+
+export function pulseWheelInteractionDpr(debounceMs = WHEEL_SETTLE_DEBOUNCE_MS) {
+  interactionActive = true;
+  clearWheelSettleTimer();
+  if (typeof setTimeout === 'function') {
+    wheelSettleTimer = setTimeout(() => {
+      wheelSettleTimer = 0;
+      if (canvasPointerIds.size === 0) {
+        endInteractionDpr({ immediate: true });
+      }
+    }, Math.max(32, debounceMs));
+  }
+}
+
+function onGlobalPointerDown(e) {
+  if (e?.target?.tagName === 'CANVAS') {
+    canvasPointerIds.add(e.pointerId);
+    if (canvasPointerIds.size >= 2) {
+      beginInteractionDpr();
+    }
+  }
+}
+
+function onGlobalPointerMove(e) {
+  if (!canvasPointerIds.has(e?.pointerId)) return;
+  if ((e.buttons || 0) > 0 || e.pointerType === 'touch') {
+    beginInteractionDpr();
+  }
+}
+
+function onGlobalPointerEnd(e) {
+  if (!canvasPointerIds.has(e?.pointerId)) return;
+  canvasPointerIds.delete(e.pointerId);
+  if (canvasPointerIds.size === 0 && interactionActive && !wheelSettleTimer) {
+    endInteractionDpr({ immediate: true });
+  }
+}
+
+function onGlobalWheel(e) {
+  if (e?.target?.tagName === 'CANVAS') {
+    pulseWheelInteractionDpr(WHEEL_SETTLE_DEBOUNCE_MS);
+  }
+}
+
+function ensureGlobalInteractionDprListeners() {
+  if (globalDprListenersBound || typeof window === 'undefined') return;
+  globalDprListenersBound = true;
+  window.addEventListener('pointerdown', onGlobalPointerDown, { passive: true });
+  window.addEventListener('pointermove', onGlobalPointerMove, { passive: true });
+  window.addEventListener('pointerup', onGlobalPointerEnd, { passive: true });
+  window.addEventListener('pointercancel', onGlobalPointerEnd, { passive: true });
+  window.addEventListener('wheel', onGlobalWheel, { passive: true });
+}
+
 function notifyWebGLContextChange(eventName) {
   contextListeners.forEach((cb) => {
     try { cb(eventName); } catch { /* ignore listener errors */ }
@@ -73,6 +398,7 @@ export function onWebGLContextChange(cb) {
 }
 
 function disposeTexCache() {
+  disposeProceduralEnvMaps();
   Object.keys(texCache).forEach((k) => {
     const tex = texCache[k];
     if (tex && typeof tex.dispose === 'function') {
@@ -83,6 +409,13 @@ function disposeTexCache() {
   if (typeof sharedDartGeo !== 'undefined' && sharedDartGeo) {
     try { sharedDartGeo.dispose(); } catch { /* ignore */ }
     sharedDartGeo = null;
+  }
+  if (typeof forestGeoCache !== 'undefined' && forestGeoCache) {
+    forestGeoCache.forEach((entry) => {
+      try { entry?.trunkGeo?.dispose?.(); } catch { /* ignore */ }
+      try { entry?.canopyGeo?.dispose?.(); } catch { /* ignore */ }
+    });
+    forestGeoCache.clear();
   }
 }
 
@@ -130,14 +463,22 @@ export function getSharedWebGLRenderer() {
     };
     onRestoredHandler = () => {
       contextLost = false;
+      webglInitFailed = false;
       document.documentElement?.removeAttribute('data-webgl-fallback');
       sharedRendererW = 0;
       sharedRendererH = 0;
       sharedRendererDpr = 0;
+      disposeTexCache();
+      try {
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = DIORAMA_TONE_MAPPING;
+        renderer.toneMappingExposure = DIORAMA_TONE_EXPOSURE;
+      } catch { /* ignore */ }
       notifyWebGLContextChange('restored');
     };
     glCanvas.addEventListener('webglcontextlost', onLostHandler, false);
     glCanvas.addEventListener('webglcontextrestored', onRestoredHandler, false);
+    ensureGlobalInteractionDprListeners();
 
     contextLost = false;
     sharedRenderer = renderer;
@@ -152,6 +493,9 @@ export function getSharedWebGLRenderer() {
 }
 
 export function disposeSharedWebGLRenderer() {
+  clearWheelSettleTimer();
+  canvasPointerIds.clear();
+  interactionActive = false;
   disposeTexCache();
   if (!sharedRenderer) {
     contextLost = false;
@@ -184,11 +528,13 @@ export function getSharedRendererSize() {
   return { w: sharedRendererW, h: sharedRendererH, dpr: sharedRendererDpr };
 }
 
-export function setSharedRendererSize(w, h, dpr = 1) {
+export function setSharedRendererSize(w, h, dpr = 1, opts = {}) {
   if (!sharedRenderer || contextLost) return false;
   const tw = Math.max(1, Math.round(w));
   const th = Math.max(1, Math.round(h));
-  const tdpr = Math.max(1, Math.min(2, dpr || 1));
+  const tdpr = opts.ignoreInteractionDpr
+    ? Math.max(1, Math.min(RESTING_DPR_CAP, dpr || 1))
+    : resolveEffectiveRenderDpr(dpr);
   if (sharedRendererW !== tw || sharedRendererH !== th || sharedRendererDpr !== tdpr) {
     sharedRenderer.setPixelRatio(tdpr);
     sharedRenderer.setSize(tw, th, false);
