@@ -3,7 +3,7 @@
  * Zero-Build ES Module — Synced with Physics-and-EarthScience-Quiz
  */
 
-import { QUIZ_HUB_URL, SIM_HUB_URL, resolveSimHubUrl, SIM_CATEGORIES, SIM_CATALOG, findSimByKey, getCategoryById } from './sims-catalog.js?v=12';
+import { QUIZ_HUB_URL, SIM_HUB_URL, resolveSimHubUrl, SIM_CATEGORIES, SIM_CATALOG, findSimByKey, getCategoryById } from './sims-catalog.js?v=13';
 
 const THEME_KEYS = ['selectedTheme', 'quiz_theme', 'gg_theme'];
 const COLOR_MODE_KEYS = ['theme', 'gg_color_mode', 'color-theme'];

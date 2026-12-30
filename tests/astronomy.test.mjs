@@ -490,7 +490,7 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
   const htmlEarly = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v83'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v84'"));
   assert.ok(sw.includes('./js/polaris-hunt.js'), 'polaris-hunt.js must be precached in sw.js');
   assert.ok(sw.includes('share/sim-bridge.js'), 'sim-bridge.js must be precached in sw.js');
   assert.ok(sw.includes('share/realworld/physics-solvers.js'), 'physics-solvers.js must be precached in sw.js');
@@ -512,13 +512,13 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=83'));
-  assert.ok(html.includes('./js/polaris-hunt.js?v=83'));
+  assert.ok(html.includes('./js/sphere3d.js?v=84'));
+  assert.ok(html.includes('./js/polaris-hunt.js?v=84'));
   assert.ok(html.includes('id="allSkyExportPngBtn"'));
   assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('id="sphToggleHudBtn"'));
   assert.ok(html.includes('renderCelestialCenterEarth3D'));
-  assert.ok(/\/share\/aurora-shell\.css\?v=12/.test(html));
+  assert.ok(/\/share\/aurora-shell\.css\?v=13/.test(html));
 
   const s3d = fs.readFileSync(path.join(ROOT_DIR, 'js/sphere3d.js'), 'utf8');
   assert.equal(s3d.includes('roundRect'), false, 'sphere3d.js must not draw roundRect pill boxes');

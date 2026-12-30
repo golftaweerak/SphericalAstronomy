@@ -31,7 +31,7 @@ import {
   onWebGLContextChange,
   getGlowDotTexture,
   projectWorldPt
-} from './diorama-core.js?v=12';
+} from './diorama-core.js?v=13';
 
 // =========================================================================
 // SHARED 3D SIMPLEX NOISE GLSL SNIPPET
@@ -1300,6 +1300,7 @@ function initLunarOrbitScene() {
  * Render the 3D Lunar Orbit bodies with exact projection match to projection3d.js!
  */
 export function renderLunarOrbit3D(ctx, rect, params = {}) {
+  if (isEmbedPrefer2D()) return { rendered: false };
   ensureAstroContextRecovery();
   const renderer = getSharedWebGLRenderer();
   if (!renderer || typeof document === 'undefined') return { rendered: false };
@@ -1537,6 +1538,7 @@ function initCloseUpScene() {
 }
 
 export function renderLunarCloseUp3D(ctx, cx, cy, radius, elongationDeg, opts = {}) {
+  if (isEmbedPrefer2D()) return { rendered: false };
   if (radius < 10) return { rendered: false };
   ensureAstroContextRecovery();
   const renderer = getSharedWebGLRenderer();
@@ -1912,7 +1914,18 @@ function initStar3DScene() {
   return starState3D;
 }
 
+function isEmbedPrefer2D() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return false;
+  if (!document.documentElement.classList.contains('gg-embed-mode')) return false;
+  try {
+    return new URLSearchParams(window.location.search || '').get('view') !== '3d';
+  } catch {
+    return true;
+  }
+}
+
 export function renderStar3D(ctx, rect, params = {}) {
+  if (isEmbedPrefer2D()) return { rendered: false };
   ensureAstroContextRecovery();
   const renderer = getSharedWebGLRenderer();
   if (!renderer || typeof document === 'undefined') return { rendered: false };
@@ -2348,6 +2361,7 @@ function initBinary3DScene() {
 }
 
 export function renderBinaryOrbit3D(ctx, rect, params = {}) {
+  if (isEmbedPrefer2D()) return { rendered: false };
   ensureAstroContextRecovery();
   const renderer = getSharedWebGLRenderer();
   if (!renderer || typeof document === 'undefined') return { rendered: false };
@@ -2617,6 +2631,7 @@ function initCelestialEarthScene() {
 }
 
 export function renderCelestialCenterEarth3D(ctx, cx, cy, earthR, opts = {}) {
+  if (isEmbedPrefer2D()) return { rendered: false };
   if (earthR < 8) return { rendered: false };
   ensureAstroContextRecovery();
   const renderer = getSharedWebGLRenderer();
@@ -2808,6 +2823,7 @@ function initMilkyWaySkyScene() {
  * inverse conformal stereographic projection matching `projectObserverInside`.
  */
 export function renderMilkyWaySky3D(ctx, w, h, opts = {}) {
+  if (isEmbedPrefer2D()) return { rendered: false };
   const brightness = Math.max(0, Math.min(1, opts.brightness ?? 0.65));
   const skyFade = Math.max(0, Math.min(1, opts.skyFade ?? 1.0));
   const img = opts.image;
