@@ -3,7 +3,7 @@
  * Zero-Build ES Module — Synced with Physics-and-EarthScience-Quiz
  */
 
-import { QUIZ_HUB_URL, SIM_HUB_URL, resolveSimHubUrl, SIM_CATEGORIES, SIM_CATALOG, findSimByKey, getCategoryById } from './sims-catalog.js?v=11';
+import { QUIZ_HUB_URL, SIM_HUB_URL, resolveSimHubUrl, SIM_CATEGORIES, SIM_CATALOG, findSimByKey, getCategoryById } from './sims-catalog.js?v=12';
 
 const THEME_KEYS = ['selectedTheme', 'quiz_theme', 'gg_theme'];
 const COLOR_MODE_KEYS = ['theme', 'gg_color_mode', 'color-theme'];
@@ -309,9 +309,53 @@ export function initAuroraSidebar({
       toggleBtn.setAttribute('aria-expanded', String(open));
     }
     document.body.classList.toggle('gg-sidebar-open', open);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('gg-sidebar-change', { detail: { open } }));
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+      if (!instant) {
+        let settled = false;
+        const fireSettle = () => {
+          if (settled) return;
+          settled = true;
+          window.dispatchEvent(new Event('resize'));
+        };
+        const target = document.querySelector('.gg-workspace-main') || document.querySelector('main') || sidebar;
+        target?.addEventListener?.('transitionend', fireSettle, { once: true });
+        window.setTimeout(fireSettle, 340);
+      }
+    }
     if (instant) {
       void sidebar.offsetWidth;
       requestAnimationFrame(() => sidebar.classList.remove('gg-no-transition'));
+    }
+  }
+
+  // Coalesced ResizeObserver on main workspace prevents CanvasSquish during sidebar slide (Zero-Idle-GPU)
+  if (typeof ResizeObserver !== 'undefined') {
+    const mainHost = document.querySelector('.gg-workspace-main') || document.querySelector('main');
+    if (mainHost) {
+      let lastW = Math.round(mainHost.getBoundingClientRect().width);
+      let lastH = Math.round(mainHost.getBoundingClientRect().height);
+      let roRaf = 0;
+      const wsRo = new ResizeObserver((entries) => {
+        const cr = entries[0]?.contentRect;
+        if (!cr) return;
+        const nw = Math.round(cr.width);
+        const nh = Math.round(cr.height);
+        if (Math.abs(nw - lastW) < 1 && Math.abs(nh - lastH) < 1) return;
+        lastW = nw;
+        lastH = nh;
+        if (roRaf) return;
+        roRaf = requestAnimationFrame(() => {
+          roRaf = 0;
+          window.dispatchEvent(new Event('resize'));
+        });
+      });
+      wsRo.observe(mainHost);
+      window.addEventListener('pagehide', () => {
+        if (roRaf) { cancelAnimationFrame(roRaf); roRaf = 0; }
+        wsRo.disconnect();
+      }, { once: true });
     }
   }
 

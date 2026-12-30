@@ -31,7 +31,7 @@ import {
   onWebGLContextChange,
   getGlowDotTexture,
   projectWorldPt
-} from './diorama-core.js?v=11';
+} from './diorama-core.js?v=12';
 
 // =========================================================================
 // SHARED 3D SIMPLEX NOISE GLSL SNIPPET

@@ -156,7 +156,7 @@
       formulaTex: 'H = (\\mathrm{LST} - \\alpha) \\bmod 24^{\\mathrm{h}} \\quad\\big|\\quad \\mathrm{Alt}_{\\max} = 90^\\circ - |\\varphi - \\delta|',
       actions: [
         {
-          label: 'จำลองมุม HA และ Dec บนทรงกลม 3 มิติ →',
+          label: 'จำลองมุม HA และ Dec บนทรงกลม →',
           run: () => {
             state.targetHidden = false;
             setConversionDirection('eq2horiz');
@@ -193,7 +193,7 @@
       formulaTex: '\\mathrm{EoT} = \\mathrm{LAST} - \\mathrm{LMT}',
       actions: [
         {
-          label: 'จำลองรอยทางเลข 8 (Analemma) บนทรงกลม 3 มิติ →',
+          label: 'จำลองรอยทางเลข 8 (Analemma) บนทรงกลม →',
           run: () => {
             state.targetHidden = false;
             setConversionDirection('eq2horiz');
@@ -547,7 +547,7 @@
       }
     } else {
       el.calcQuizFeedback.classList.add('wrong');
-      el.calcQuizFeedback.textContent = `ยังไม่ตรง คำตอบที่ถูกต้องคือ ${activeCalcQuiz.answer.toFixed(2)} ${activeCalcQuiz.unit} — กดเปิดดูวิธีแทนค่าสมการด้านล่างหรือกดจำลองบนทรงกลม 3 มิติได้เลย`;
+      el.calcQuizFeedback.textContent = `ยังไม่ตรง คำตอบที่ถูกต้องคือ ${activeCalcQuiz.answer.toFixed(2)} ${activeCalcQuiz.unit} — กดเปิดดูวิธีแทนค่าสมการด้านล่างหรือกดจำลองบนทรงกลมได้เลย`;
     }
   }
 

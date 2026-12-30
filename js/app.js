@@ -1824,7 +1824,7 @@
     const constPopTitle = document.getElementById('sphereConstPopoverTitle');
     const constBtnLbl = document.getElementById('sphereConstBtnLabel');
     if (constPop) constPop.classList.toggle('is-inside-mode', isInside);
-    if (constPopTitle) constPopTitle.textContent = isInside ? 'ป้าย & เส้นท้องฟ้าจริง' : 'กลุ่มดาวสำคัญบนทรงกลม 3 มิติ';
+    if (constPopTitle) constPopTitle.textContent = isInside ? 'ป้าย & เส้นท้องฟ้าจริง' : 'กลุ่มดาวสำคัญบนทรงกลม';
     if (constBtnLbl) constBtnLbl.textContent = isInside ? 'ป้าย/เส้น' : 'กลุ่มดาว';
     if (el.sphereShapeSwitch) {
       el.sphereShapeSwitch.hidden = isInside || isNcpEarth;

@@ -7,9 +7,9 @@
   <title>ทรงกลมท้องฟ้า — พิกัดดาราศาสตร์ &amp; แผนที่ฟ้า</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./styles/tokens.css?v=82">
-  <link rel="stylesheet" href="./styles/main.css?v=82">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=11">
+  <link rel="stylesheet" href="./styles/tokens.css?v=83">
+  <link rel="stylesheet" href="./styles/main.css?v=83">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=12">
 </head>
 <body>
   <a href="#panelGui" class="gg-skip-link">ข้ามไปยังภาพจำลอง</a>
@@ -47,8 +47,8 @@
     <nav class="main-tabs gg-main-tabs" role="tablist" aria-label="เมนูหลัก">
       <button type="button" class="tab-btn" role="tab" id="tabBtnGui" aria-selected="true" aria-controls="panelGui">
         <svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-24 12 12)"></ellipse><path d="M12 3v18"></path></svg>
-        <span class="gg-tab-label-desktop">ทรงกลม 3 มิติ</span>
-        <span class="gg-tab-label-mobile">3 มิติ</span>
+        <span class="gg-tab-label-desktop">ทรงกลมฟ้า</span>
+        <span class="gg-tab-label-mobile">ทรงกลม</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tabBtnAllSky" aria-selected="false" aria-controls="panelAllSky">
         <svg class="gg-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
@@ -550,9 +550,9 @@
                 <div class="sphere-toolbar-row">
                   <div class="sphere-toolbar-main">
                     <h2 class="card-title" style="margin:0;">
-                      <span>ทรงกลมท้องฟ้า<span class="title-short-hide-xs">จำลอง</span> 3 มิติ<span class="title-sub-hide-sm"> (Interactive Celestial Sphere)</span></span>
+                      <span>ทรงกลมท้องฟ้า<span class="title-short-hide-xs">จำลอง</span><span class="title-sub-hide-sm"> (Interactive Celestial Sphere)</span></span>
                     </h2>
-                    <div class="seg-switch sphere-view-switch" id="sphereViewModeSwitch" role="group" aria-label="สลับมุมมองทรงกลมท้องฟ้า 3 มิติ">
+                    <div class="seg-switch sphere-view-switch" id="sphereViewModeSwitch" role="group" aria-label="สลับมุมมองทรงกลมท้องฟ้า">
                       <button type="button" class="seg-btn active" id="viewModeOutsideBtn" aria-pressed="true" data-tooltip="มองทรงกลมท้องฟ้าจากภายนอก (ผู้สังเกตอยู่จุดศูนย์กลาง)"><span class="sph-lbl-d">ทรงกลมผู้สังเกต</span><span class="sph-lbl-m">ผู้สังเกต</span></button>
                       <button type="button" class="seg-btn" id="viewModeInsideBtn" aria-pressed="false" data-tooltip="ยืนที่ศูนย์กลางทรงกลม เงยหน้ามองท้องฟ้าจริง">ท้องฟ้าจริง</button>
                       <button type="button" class="seg-btn" id="viewModeNcpEarthBtn" aria-pressed="false" data-tooltip="แสดงโลกแกนขั้วฟ้าเหนือตั้งตรง พร้อมโดมผู้สังเกตไต่ตามละติจูด φ"><span class="sph-lbl-d">โลก (แกนเหนือตั้งตรง)</span><span class="sph-lbl-m">โลก (แกนเหนือ)</span></button>
@@ -570,7 +570,7 @@
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
                     </button>
 
-                    <button type="button" class="btn btn-compact" id="sphereConstBtn" popovertarget="sphereConstPopover" data-tooltip="เปิด/ปิดกลุ่มดาวสำคัญ ชื่อกลุ่มดาว ชื่อดาว และเส้นเชื่อมดาวบนทรงกลม 3 มิติ">
+                    <button type="button" class="btn btn-compact" id="sphereConstBtn" popovertarget="sphereConstPopover" data-tooltip="เปิด/ปิดกลุ่มดาวสำคัญ ชื่อกลุ่มดาว ชื่อดาว และเส้นเชื่อมดาวบนทรงกลม">
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="5" cy="17" r="2"></circle>
                         <circle cx="11" cy="7" r="2"></circle>
@@ -581,7 +581,7 @@
                       <span class="layer-count-badge" id="sphereConstBadge">0</span>
                     </button>
 
-                    <button type="button" class="btn btn-compact" id="sphereLayersBtn" popovertarget="sphereLayersPopover" data-tooltip="ปรับแต่งการแสดงผลและตำแหน่งป้ายบนทรงกลม 3 มิติ">
+                    <button type="button" class="btn btn-compact" id="sphereLayersBtn" popovertarget="sphereLayersPopover" data-tooltip="ปรับแต่งการแสดงผลและตำแหน่งป้ายบนทรงกลม">
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
                         <polyline points="2 17 12 22 22 17"></polyline>
@@ -611,12 +611,12 @@
 
                 </div>
 
-                <div id="spherePresetPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay sph-preset-popover" aria-label="เลือกพรีเซ็ตมุมมองทรงกลม 3 มิติ">
+                <div id="spherePresetPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay sph-preset-popover" aria-label="เลือกพรีเซ็ตมุมมองทรงกลม">
                   <div class="layers-popover-head">
                     <span class="layers-popover-title">พรีเซ็ตมุมมองด่วน</span>
                     <button type="button" class="btn btn-icon-sm" popovertarget="spherePresetPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างพรีเซ็ต"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                   </div>
-                  <div class="sph-preset-list" role="group" aria-label="โหมดมุมมองด่วนทรงกลม 3 มิติ">
+                  <div class="sph-preset-list" role="group" aria-label="โหมดมุมมองด่วนทรงกลม">
                     <button type="button" class="seg-btn active" id="viewPresetCleanBtn">มุมมองพื้นฐาน</button>
                     <button type="button" class="seg-btn" id="viewPresetTriBtn">สามเหลี่ยม P-Z-X</button>
                     <button type="button" class="seg-btn" id="viewPresetSolarBtn">ระบบสุริยะ</button>
@@ -632,9 +632,9 @@
                   </div>
                 </div>
 
-                <div id="sphereConstPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay const3d-popover" aria-label="ตั้งค่ากลุ่มดาวสำคัญบนทรงกลม 3 มิติ">
+                <div id="sphereConstPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay const3d-popover" aria-label="ตั้งค่ากลุ่มดาวสำคัญบนทรงกลม">
                   <div class="layers-popover-head">
-                    <span class="layers-popover-title" id="sphereConstPopoverTitle">กลุ่มดาวสำคัญบนทรงกลม 3 มิติ</span>
+                    <span class="layers-popover-title" id="sphereConstPopoverTitle">กลุ่มดาวสำคัญบนทรงกลม</span>
                     <button type="button" class="btn btn-icon-sm" popovertarget="sphereConstPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างกลุ่มดาว"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                   </div>
                   <p class="sph-inside-sky-note">แสดงดาวจริง Hipparcos กว่า 5,000 ดวง (ถึงโชติมาตร +6.0) อัตโนมัติ เลือกปิดชื่อและเส้นด้านล่างเพื่อฝึกดูดาวจริง</p>
@@ -645,7 +645,7 @@
                   <div class="const3d-master-row">
                     <label class="chk-label const3d-master-chk">
                       <input type="checkbox" id="chkShow3DConstellations">
-                      แสดงกลุ่มดาว 3 มิติ
+                      แสดงกลุ่มดาว
                     </label>
                     <div class="const3d-quick-btns">
                       <button type="button" class="btn btn-xs" id="btn3DConstAll">เลือกทั้งหมด</button>
@@ -677,12 +677,12 @@
                     </div>
                     <input type="range" id="milkyWayBrightnessSlider" min="0" max="100" step="5" value="65" aria-label="ปรับความสว่างทางช้างเผือก">
                   </div>
-                  <div id="const3DList" class="const3d-chip-grid" role="group" aria-label="เลือกกลุ่มดาวทีละกลุ่มบนทรงกลม 3 มิติ"></div>
+                  <div id="const3DList" class="const3d-chip-grid" role="group" aria-label="เลือกกลุ่มดาวทีละกลุ่มบนทรงกลม"></div>
                 </div>
 
-                <div id="sphereLayersPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay" aria-label="ตั้งค่าการแสดงผลทรงกลม 3 มิติ">
+                <div id="sphereLayersPopover" popover="auto" role="dialog" class="layers-popover anchored-overlay" aria-label="ตั้งค่าการแสดงผลทรงกลม">
                   <div class="layers-popover-head">
-                    <span class="layers-popover-title">ตั้งค่าการแสดงผลทรงกลม 3 มิติ</span>
+                    <span class="layers-popover-title">ตั้งค่าการแสดงผลทรงกลม</span>
                     <button type="button" class="btn btn-icon-sm" popovertarget="sphereLayersPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างตั้งค่าการแสดงผล"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
                   </div>
                   <div class="sph-layers-const-row" style="flex-direction:column;align-items:stretch;gap:6px;">
@@ -693,7 +693,7 @@
                       <button type="button" class="seg-btn" data-proxy-preset="viewPresetSolarBtn">ระบบสุริยะ</button>
                       <button type="button" class="seg-btn" data-proxy-preset="viewPresetAllBtn">ดาวทั้งหมด</button>
                     </div>
-                    <button type="button" class="btn btn-xs" popovertarget="sphereConstPopover" style="align-self:flex-start;">ตั้งค่ากลุ่มดาว 3 มิติ…</button>
+                    <button type="button" class="btn btn-xs" popovertarget="sphereConstPopover" style="align-self:flex-start;">ตั้งค่ากลุ่มดาว…</button>
                   </div>
                   <div class="layers-popover-grid">
                     <label class="chk-label">
@@ -783,7 +783,7 @@
               <div class="stage-shell sphere-stage-shell" id="sphereStageShell">
 
                 <div class="canvas-stage" id="canvasStage">
-                  <canvas id="celestialCanvas" tabindex="0" aria-label="แผนภาพจำลองทรงกลมท้องฟ้า 3 มิติ"></canvas>
+                  <canvas id="celestialCanvas" tabindex="0" aria-label="แผนภาพจำลองทรงกลมท้องฟ้า"></canvas>
                 </div>
                 <div class="inside-compass-bar" id="insideCompassBar" role="group" aria-label="ปุ่มลัดหันทิศในมุมมองจากศูนย์กลาง">
                   <span class="inside-heading-chip" id="insideHeadingChip">S 180°</span>
@@ -805,7 +805,7 @@
                 </div>
                 <div class="stage-control-bar" id="sphereControlBar">
                   <div class="canvas-overlay-hint stage-control-hint" id="sphereControlHint">ลากเพื่อหมุน • คลิกวัตถุเพื่อเลือก • เลื่อนซูม</div>
-                  <div class="canvas-float-dock stage-dock-inline" role="group" aria-label="ควบคุมมุมมองและเวลาบนทรงกลม 3 มิติ">
+                  <div class="canvas-float-dock stage-dock-inline" role="group" aria-label="ควบคุมมุมมองและเวลาบนทรงกลม">
                     <button type="button" class="canvas-dock-btn fs-only-btn" id="fsViewModeToggleBtn" aria-pressed="false" aria-label="สลับมุมมองภายนอก / จากศูนย์กลาง" data-tooltip="สลับมุมมองภายนอก / จากศูนย์กลาง">
                       <svg class="gg-svg-icon" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                     </button>
@@ -829,7 +829,7 @@
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
                       <span class="sph-dock-lbl">สัญลักษณ์สี</span>
                     </button>
-                    <button type="button" class="canvas-dock-btn" id="sphereFullscreenBtn" aria-pressed="false" aria-label="เต็มจอทรงกลม 3 มิติ" data-tooltip="เปิด/ปิดเต็มจอทรงกลม 3 มิติ" data-tooltip-kbd="F">
+                    <button type="button" class="canvas-dock-btn" id="sphereFullscreenBtn" aria-pressed="false" aria-label="เต็มจอทรงกลม" data-tooltip="เปิด/ปิดเต็มจอทรงกลม" data-tooltip-kbd="F">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
                     </button>
                   </div>
@@ -1110,7 +1110,7 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
               <div style="margin-bottom: var(--space-3);">
                 <label class="chk-label">
                   <input type="checkbox" id="chkShowSepArc3D">
-                  วาดส่วนโค้งเชื่อมบนทรงกลม 3 มิติ
+                  วาดส่วนโค้งเชื่อมบนทรงกลม
                 </label>
               </div>
 
@@ -1145,9 +1145,9 @@ Az        = atan2(-cos(δ)·sin(H), sin(δ)·cos(φ) - cos(δ)·sin(φ)·cos(H))
               </div>
             </div>
 
-            <div id="sphereLegendPopover" popover="auto" role="dialog" class="layers-popover sph-legend-popover" aria-label="คำอธิบายสัญลักษณ์สีทรงกลม 3 มิติ">
+            <div id="sphereLegendPopover" popover="auto" role="dialog" class="layers-popover sph-legend-popover" aria-label="คำอธิบายสัญลักษณ์สีทรงกลม">
               <div class="layers-popover-head">
-                <span class="layers-popover-title">สัญลักษณ์สีทรงกลม 3 มิติ</span>
+                <span class="layers-popover-title">สัญลักษณ์สีทรงกลม</span>
                 <button type="button" class="btn btn-icon-sm" popovertarget="sphereLegendPopover" popovertargetaction="hide" aria-label="ปิดหน้าต่างสัญลักษณ์สี"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
               </div>
               <div class="legend-bar">
@@ -1650,7 +1650,7 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
                 <span class="dot-indicator" style="background: var(--accent-emerald);"></span>
                 บทเรียนทรงกลมท้องฟ้าแบบโต้ตอบ (ตั้งแต่พื้นฐานสู่ระดับประยุกต์ท้าทาย)
               </h2>
-              <span class="field-hint">กดปุ่มจำลองในแต่ละบทเพื่อตั้งค่าและดูภาพเรขาคณิตบนทรงกลม 3 มิติทันที</span>
+              <span class="field-hint">กดปุ่มจำลองในแต่ละบทเพื่อตั้งค่าและดูภาพเรขาคณิตบนทรงกลมทันที</span>
             </div>
 
             <div class="lessons-layout">
@@ -1690,9 +1690,9 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
                 <button type="button" class="btn btn-primary" id="checkCalcQuizBtn">ตรวจคำตอบ</button>
                 <button type="button" class="btn" id="calcQuizHintBtn">คำใบ้</button>
                 <button type="button" class="btn" id="calcQuizSolveBtn" disabled>เฉลยตั้งค่า</button>
-                <button type="button" class="btn" id="simCalcQuiz3DBtn">จำลองโจทย์ข้อนี้บนทรงกลม 3 มิติ →</button>
+                <button type="button" class="btn" id="simCalcQuiz3DBtn">จำลองโจทย์ข้อนี้บนทรงกลม →</button>
               </div>
-              <div id="calcQuizHintBox" class="sph-hint-box" hidden>ลองสังเกตความสัมพันธ์ φ, δ และ HA จากสมการ cos(z) = sin φ sin δ + cos φ cos δ cos HA แล้วกดจำลองบนทรงกลม 3 มิติเพื่อตรวจแนวเส้น</div>
+              <div id="calcQuizHintBox" class="sph-hint-box" hidden>ลองสังเกตความสัมพันธ์ φ, δ และ HA จากสมการ cos(z) = sin φ sin δ + cos φ cos δ cos HA แล้วกดจำลองบนทรงกลมเพื่อตรวจแนวเส้น</div>
 
               <div id="calcQuizFeedback" class="quiz-feedback hidden"></div>
 
@@ -1759,7 +1759,7 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
 
   <dialog id="guideDialog" class="guide-dialog" closedby="any" aria-labelledby="guideDialogTitle">
     <div class="guide-dialog-header">
-      <h2 id="guideDialogTitle">วิธีใช้งานทรงกลมท้องฟ้า 3 มิติ &amp; โปรแกรมแปลงพิกัด</h2>
+      <h2 id="guideDialogTitle">วิธีใช้งานทรงกลมท้องฟ้า &amp; โปรแกรมแปลงพิกัด</h2>
       <form method="dialog">
         <button type="submit" class="btn btn-icon-sm" aria-label="ปิดหน้าต่างคู่มือ"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       </form>
@@ -1767,7 +1767,7 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
 
     <div class="guide-dialog-body">
       <article class="guide-step">
-        <h2>1. สำรวจทรงกลม 3 มิติ (3 มุมมอง)</h2>
+        <h2>1. สำรวจทรงกลม (3 มุมมอง)</h2>
         <p>
           สลับมุมมองระหว่าง <strong>ทรงกลมผู้สังเกต</strong>, <strong>ท้องฟ้าจริง</strong> (ยืนเงยหน้ามองฟ้า พร้อมปุ่มลัดทิศ N/E/S/W/Z) และ <strong>โลก (แกนเหนือตั้งตรง)</strong>
           ลากเมาส์หรือใช้นิ้วหมุน/กวาดสายตา ซูมด้วย <strong>+ / −</strong> กดปุ่ม <strong><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>ยกเลิก</span></strong> เพื่อล้างวัตถุที่เลือก และกด <strong>เต็มจอ (F)</strong> สำหรับสอนหน้าชั้นเรียน
@@ -1794,7 +1794,7 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
         <h2>4. สำรวจครบ 5 แท็บการเรียนรู้</h2>
         <p>
           ใช้แท็บ <strong>แผนที่ดาว 2 มิติ</strong> สำหรับเงยหน้ามองฟ้าครบ 88 กลุ่มดาว (ดาวจริงจากแค็ตตาล็อก Hipparcos กว่า 5,000 ดวง) พร้อมปุ่ม <strong>พับแถบ</strong> และ <strong>ส่งออก PNG</strong> วงกลมพื้นหลังโปร่งใส, <strong>เวลา &amp; วงโคจร</strong> ดูกราฟขึ้น-ตก/เฟสดวงจันทร์/Analemma,
-          <strong>บทเรียนโต้ตอบ</strong> และ <strong>แบบฝึกหัด</strong> ที่ส่งโจทย์ไปจำลองบนทรงกลม 3 มิติได้ในคลิกเดียว
+          <strong>บทเรียนโต้ตอบ</strong> และ <strong>แบบฝึกหัด</strong> ที่ส่งโจทย์ไปจำลองบนทรงกลมได้ในคลิกเดียว
         </p>
       </article>
     </div>
@@ -1818,21 +1818,21 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=82"></script>
-  <script defer src="./js/catalogs.js?v=82"></script>
-  <script defer src="./js/stars-mag6.js?v=82"></script>
-  <script defer src="./js/astronomy.js?v=82"></script>
-  <script defer src="./js/polaris-hunt.js?v=82"></script>
-  <script defer src="./js/sphere3d.js?v=82"></script>
-  <script defer src="./js/charts.js?v=82"></script>
-  <script defer src="./js/lessons-quiz.js?v=82"></script>
-  <script defer src="./js/glossary.js?v=82"></script>
-  <script defer src="./share/tooltip.js?v=11"></script>
-  <script defer src="./js/app.js?v=82"></script>
+  <script defer src="./js/math-render.js?v=83"></script>
+  <script defer src="./js/catalogs.js?v=83"></script>
+  <script defer src="./js/stars-mag6.js?v=83"></script>
+  <script defer src="./js/astronomy.js?v=83"></script>
+  <script defer src="./js/polaris-hunt.js?v=83"></script>
+  <script defer src="./js/sphere3d.js?v=83"></script>
+  <script defer src="./js/charts.js?v=83"></script>
+  <script defer src="./js/lessons-quiz.js?v=83"></script>
+  <script defer src="./js/glossary.js?v=83"></script>
+  <script defer src="./share/tooltip.js?v=12"></script>
+  <script defer src="./js/app.js?v=83"></script>
 
   <script type="module">
-    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=11';
-    import { parseSimBridgeParams, initBridgeMessenger } from './share/sim-bridge.js?v=11';
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=12';
+    import { parseSimBridgeParams, initBridgeMessenger } from './share/sim-bridge.js?v=12';
     import {
       registerLabMissions,
       recordMissionComplete,
@@ -1840,7 +1840,7 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
       clearMissionAssisted,
       isMissionAssisted,
       bindSimInteractListeners
-    } from './share/sim-gamification.js?v=11';
+    } from './share/sim-gamification.js?v=12';
 
     const bridgeMessenger = initBridgeMessenger({
       labSlug: 'spherical-astronomy',
@@ -1862,9 +1862,9 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     };
     registerLabMissions('spherical-astronomy', 10);
     bindSimInteractListeners('spherical-astronomy');
-    import { loadWorldGeoData, getGeoData, bakePhysicalEarthTextures } from './share/realworld/cartography-engine.js?v=11';
-    import { renderCelestialCenterEarth3D, renderMilkyWaySky3D, disposeAstroBodies3D } from './share/realworld/astro-bodies-3d.js?v=11';
-    import { onWebGLContextChange, registerDprSettleCallback } from './share/realworld/diorama-core.js?v=11';
+    import { loadWorldGeoData, getGeoData, bakePhysicalEarthTextures } from './share/realworld/cartography-engine.js?v=12';
+    import { renderCelestialCenterEarth3D, renderMilkyWaySky3D, disposeAstroBodies3D } from './share/realworld/astro-bodies-3d.js?v=12';
+    import { onWebGLContextChange, registerDprSettleCallback } from './share/realworld/diorama-core.js?v=12';
 
     let cachedEarthTex = null;
     function getBakedEarthTextures() {

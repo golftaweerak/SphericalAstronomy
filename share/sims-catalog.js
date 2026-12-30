@@ -184,7 +184,7 @@ export const SIM_CATALOG = [
     titleTh: 'ดิถีดวงจันทร์และอุปราคา',
     shortTitleTh: 'ดิถี & อุปราคา',
     titleEn: 'Lunar Phases & Eclipses Lab',
-    descriptionTh: 'จำลองวงโคจรดวงจันทร์ 3 มิติ ข้างขึ้น–ข้างแรมไทย สุริยุปราคา จันทรุปราคา ระนาบโหนด 5.1° และท้องฟ้าผู้สังเกตบนโลก',
+    descriptionTh: 'จำลองวงโคจรดวงจันทร์ ข้างขึ้น–ข้างแรมไทย สุริยุปราคา จันทรุปราคา ระนาบโหนด 5.1° และท้องฟ้าผู้สังเกตบนโลก',
     topics: ['ข้างขึ้น–ข้างแรมไทย', 'สุริยุปราคา & จันทรุปราคา', 'ระนาบโหนด 5.1°', 'Tidal Locking'],
     hubPath: 'astronomy/lunar-phases/',
     standaloneUrl: 'https://golftaweerak.github.io/lunar-phases/',
