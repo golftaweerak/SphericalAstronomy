@@ -194,6 +194,22 @@ export const SIM_CATALOG = [
       '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" opacity="0.5"></ellipse></svg>'
   },
   {
+    id: 'planetary-motion',
+    slug: 'planetary-motion',
+    category: 'astronomy',
+    titleTh: 'กลศาสตร์วงโคจร ฤดูกาล และดาวเคราะห์ปรากฏ',
+    shortTitleTh: 'กลศาสตร์วงโคจร',
+    titleEn: 'Planetary Motion & Orbital Mechanics Lab',
+    descriptionTh: 'จำลองแกนโลกขนาน 23.44° ฤดูกาล วันสุริยคติ–ดาราคติ การส่ายแกนโลก 25,772 ปี มุมห่างดาวเคราะห์ บ่วงถอยหลัง กฎเคปเลอร์ 3 ข้อ และวงโคจรถ่ายโอนโฮมันน์',
+    topics: ['แกนขนาน & ฤดูกาล', 'เวลา & ส่ายแกนโลก', 'มุมห่าง & บ่วงถอยหลัง', 'เคปเลอร์ & โฮมันน์'],
+    hubPath: 'astronomy/planetary-motion/',
+    standaloneUrl: 'https://golftaweerak.github.io/planetary-motion/',
+    standaloneFolder: 'planetary-motion',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"></circle><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-18 12 12)"></ellipse><circle cx="20" cy="9" r="1.4" fill="currentColor"></circle></svg>'
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     category: 'meteorology',
