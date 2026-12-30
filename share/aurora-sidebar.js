@@ -3,7 +3,7 @@
  * Zero-Build ES Module — Synced with Physics-and-EarthScience-Quiz
  */
 
-import { QUIZ_HUB_URL, SIM_HUB_URL, resolveSimHubUrl, SIM_CATEGORIES, SIM_CATALOG, findSimByKey, getCategoryById } from './sims-catalog.js?v=10';
+import { QUIZ_HUB_URL, SIM_HUB_URL, resolveSimHubUrl, SIM_CATEGORIES, SIM_CATALOG, findSimByKey, getCategoryById } from './sims-catalog.js?v=11';
 
 const THEME_KEYS = ['selectedTheme', 'quiz_theme', 'gg_theme'];
 const COLOR_MODE_KEYS = ['theme', 'gg_color_mode', 'color-theme'];
@@ -758,4 +758,59 @@ export function initLabTransitionLoader() {
     navOverlayTimer = 0;
     navSafetyTimer = 0;
   });
+}
+
+// ==========================================================================
+// Universal Zero-rAF Range Slider Progress Fill (--gg-slider-pct)
+// ==========================================================================
+function syncOneRangeFill(el) {
+  if (!el || el.tagName !== 'INPUT' || el.type !== 'range') return;
+  const min = Number(el.min === '' ? 0 : el.min);
+  const max = Number(el.max === '' ? 100 : el.max);
+  const val = Number(el.value === '' ? min : el.value);
+  const pct = Number.isFinite(min) && Number.isFinite(max) && Number.isFinite(val) && max > min
+    ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100))
+    : 0;
+  el.style.setProperty('--gg-slider-pct', `${pct.toFixed(1)}%`);
+}
+
+let rangeFillHookInstalled = false;
+export function syncRangeSliderFills(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  if (typeof document !== 'undefined' && !rangeFillHookInstalled) {
+    rangeFillHookInstalled = true;
+    const onEv = (e) => {
+      if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'range') {
+        syncOneRangeFill(e.target);
+      }
+    };
+    document.addEventListener('input', onEv, true);
+    document.addEventListener('change', onEv, true);
+    // Sync programmatic slider.value = ... updates without rAF polling
+    const hookKey = Symbol.for('ggRangeFillHook');
+    if (typeof HTMLInputElement !== 'undefined' && !HTMLInputElement.prototype[hookKey]) {
+      const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+      if (desc && desc.get && desc.set) {
+        Object.defineProperty(HTMLInputElement.prototype, hookKey, { value: true, configurable: false });
+        Object.defineProperty(HTMLInputElement.prototype, 'value', {
+          configurable: true,
+          enumerable: desc.enumerable,
+          get() { return desc.get.call(this); },
+          set(v) {
+            desc.set.call(this, v);
+            if (this.type === 'range') syncOneRangeFill(this);
+          }
+        });
+      }
+    }
+  }
+  root.querySelectorAll('input[type="range"]').forEach(syncOneRangeFill);
+}
+
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => syncRangeSliderFills(document), { once: true });
+  } else {
+    syncRangeSliderFills(document);
+  }
 }

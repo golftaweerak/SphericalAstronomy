@@ -7,9 +7,9 @@
   <title>ทรงกลมท้องฟ้า — พิกัดดาราศาสตร์ &amp; แผนที่ฟ้า</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./styles/tokens.css?v=81">
-  <link rel="stylesheet" href="./styles/main.css?v=81">
-  <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
+  <link rel="stylesheet" href="./styles/tokens.css?v=82">
+  <link rel="stylesheet" href="./styles/main.css?v=82">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=11">
 </head>
 <body>
   <a href="#panelGui" class="gg-skip-link">ข้ามไปยังภาพจำลอง</a>
@@ -1818,21 +1818,21 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=81"></script>
-  <script defer src="./js/catalogs.js?v=81"></script>
-  <script defer src="./js/stars-mag6.js?v=81"></script>
-  <script defer src="./js/astronomy.js?v=81"></script>
-  <script defer src="./js/polaris-hunt.js?v=81"></script>
-  <script defer src="./js/sphere3d.js?v=81"></script>
-  <script defer src="./js/charts.js?v=81"></script>
-  <script defer src="./js/lessons-quiz.js?v=81"></script>
-  <script defer src="./js/glossary.js?v=81"></script>
-  <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=81"></script>
+  <script defer src="./js/math-render.js?v=82"></script>
+  <script defer src="./js/catalogs.js?v=82"></script>
+  <script defer src="./js/stars-mag6.js?v=82"></script>
+  <script defer src="./js/astronomy.js?v=82"></script>
+  <script defer src="./js/polaris-hunt.js?v=82"></script>
+  <script defer src="./js/sphere3d.js?v=82"></script>
+  <script defer src="./js/charts.js?v=82"></script>
+  <script defer src="./js/lessons-quiz.js?v=82"></script>
+  <script defer src="./js/glossary.js?v=82"></script>
+  <script defer src="./share/tooltip.js?v=11"></script>
+  <script defer src="./js/app.js?v=82"></script>
 
   <script type="module">
-    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { parseSimBridgeParams, initBridgeMessenger } from './share/sim-bridge.js?v=10';
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=11';
+    import { parseSimBridgeParams, initBridgeMessenger } from './share/sim-bridge.js?v=11';
     import {
       registerLabMissions,
       recordMissionComplete,
@@ -1840,7 +1840,7 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
       clearMissionAssisted,
       isMissionAssisted,
       bindSimInteractListeners
-    } from './share/sim-gamification.js?v=10';
+    } from './share/sim-gamification.js?v=11';
 
     const bridgeMessenger = initBridgeMessenger({
       labSlug: 'spherical-astronomy',
@@ -1862,9 +1862,9 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     };
     registerLabMissions('spherical-astronomy', 10);
     bindSimInteractListeners('spherical-astronomy');
-    import { loadWorldGeoData, getGeoData, bakePhysicalEarthTextures } from './share/realworld/cartography-engine.js?v=10';
-    import { renderCelestialCenterEarth3D, renderMilkyWaySky3D, disposeAstroBodies3D } from './share/realworld/astro-bodies-3d.js?v=10';
-    import { onWebGLContextChange, registerDprSettleCallback } from './share/realworld/diorama-core.js?v=10';
+    import { loadWorldGeoData, getGeoData, bakePhysicalEarthTextures } from './share/realworld/cartography-engine.js?v=11';
+    import { renderCelestialCenterEarth3D, renderMilkyWaySky3D, disposeAstroBodies3D } from './share/realworld/astro-bodies-3d.js?v=11';
+    import { onWebGLContextChange, registerDprSettleCallback } from './share/realworld/diorama-core.js?v=11';
 
     let cachedEarthTex = null;
     function getBakedEarthTextures() {

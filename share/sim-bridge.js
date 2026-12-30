@@ -8,7 +8,7 @@
  *   - Explicit URL params (?g=, ?view=, ?mode=, ?sub=, ?fbd=, ...) always win
  */
 
-import { G_DEFAULT, G_EMBED_DEFAULT, clampNum, resolveGravity } from './realworld/physics-solvers.js?v=10';
+import { G_DEFAULT, G_EMBED_DEFAULT, clampNum, resolveGravity } from './realworld/physics-solvers.js?v=11';
 
 export const BRIDGE_ALLOWED_ORIGINS = Object.freeze([
   'https://golftaweerak.github.io'
