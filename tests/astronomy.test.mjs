@@ -490,7 +490,7 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
   const htmlEarly = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v72'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v73'"));
   assert.ok(sw.includes('./js/polaris-hunt.js'), 'polaris-hunt.js must be precached in sw.js');
   assert.ok(sw.includes('share/sim-bridge.js'), 'sim-bridge.js must be precached in sw.js');
   assert.ok(sw.includes('share/realworld/physics-solvers.js'), 'physics-solvers.js must be precached in sw.js');
@@ -512,8 +512,8 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=72'));
-  assert.ok(html.includes('./js/polaris-hunt.js?v=72'));
+  assert.ok(html.includes('./js/sphere3d.js?v=73'));
+  assert.ok(html.includes('./js/polaris-hunt.js?v=73'));
   assert.ok(html.includes('id="allSkyExportPngBtn"'));
   assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('id="sphToggleHudBtn"'));
@@ -718,4 +718,6 @@ test('v71: unified mobile Aurora Control Deck binds clock dayMinutesSlider, hide
   assert.ok(css.includes('border-radius: 0 0 16px 16px !important;'), 'Lower tier playback bar must fuse flush under Quick Bar');
   assert.ok(css.includes('body.sph-immersive-tab #insideCompassBar .inside-heading-chip'), 'Compass heading chip must strip boxed border on mobile');
   assert.ok(css.includes('body.sph-immersive-tab #insideCompassBar .inside-dir-btn'), 'Compass direction buttons must be borderless ghost controls on mobile');
+  assert.ok(css.includes('v73: Unified Mobile Top Aurora Toolbar'), 'Mobile top toolbar must strip Light-Mode outer white blob');
+  assert.ok(css.includes('body.sph-immersive-tab .sphere-toolbar-actions .btn-compact:not(.sph-mobile-clear-btn)'), 'Mobile top Row 2 buttons must be borderless ghost controls');
 });
