@@ -4849,9 +4849,8 @@ html[data-color-mode="light"]:not(.dark) .sph-hud-pill {
   border-color: var(--aurora-accent);
 }
 
-/* Single-Row Compact Glass Chip Bar */
-body.sph-immersive-tab .sphere-toolbar-row,
-body.sph-immersive-tab .allsky-chip-bar {
+/* Single-Row Compact Glass Chip Bar (3D toolbar) */
+body.sph-immersive-tab .sphere-toolbar-row {
   display: inline-flex !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
@@ -4868,19 +4867,37 @@ body.sph-immersive-tab .allsky-chip-bar {
   box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight) !important;
 }
 
+/* Wrapping Glass Chip Bar (2D Star Map — prevents left/right edge clipping) */
+body.sph-immersive-tab .allsky-chip-bar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  row-gap: 0.28rem !important;
+  column-gap: 0.30rem !important;
+  width: fit-content !important;
+  max-width: calc(100% - 16px) !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  padding: 0.30rem 0.48rem !important;
+  margin: 0 !important;
+  border-radius: 18px !important;
+  background: rgba(9, 17, 32, 0.90) !important;
+  border: 1px solid var(--gg-glass-border) !important;
+  box-shadow: var(--gg-glass-shadow), var(--gg-glass-highlight) !important;
+}
+
 html[data-color-mode="light"]:not(.dark) body.sph-immersive-tab .sphere-toolbar-row,
 html[data-color-mode="light"]:not(.dark) body.sph-immersive-tab .allsky-chip-bar {
   background: rgba(255, 255, 255, 0.94) !important;
 }
 
-body.sph-immersive-tab .sphere-toolbar-row::-webkit-scrollbar,
-body.sph-immersive-tab .allsky-chip-bar::-webkit-scrollbar {
+body.sph-immersive-tab .sphere-toolbar-row::-webkit-scrollbar {
   display: none;
 }
 
 body.sph-immersive-tab .sphere-toolbar-main,
-body.sph-immersive-tab .sphere-toolbar-actions,
-body.sph-immersive-tab .allsky-head-actions {
+body.sph-immersive-tab .sphere-toolbar-actions {
   display: inline-flex !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
@@ -4888,13 +4905,34 @@ body.sph-immersive-tab .allsky-head-actions {
   flex-shrink: 0 !important;
 }
 
-body.sph-immersive-tab .sphere-toolbar-row .seg-switch,
-body.sph-immersive-tab .allsky-chip-bar .seg-switch {
+body.sph-immersive-tab .allsky-head-actions {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.32rem !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+body.sph-immersive-tab .sphere-toolbar-row .seg-switch {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
   gap: 2px !important;
   flex-shrink: 0 !important;
+}
+
+body.sph-immersive-tab .allsky-chip-bar .seg-switch {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  gap: 2px !important;
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
 }
 
 body.sph-immersive-tab .sphere-toolbar-row .seg-btn,
@@ -5210,8 +5248,14 @@ html[data-color-mode="light"]:not(.dark) .sph-legend-popover {
   }
 
   body.sph-immersive-tab .allsky-chip-bar {
-    justify-content: flex-start !important;
+    justify-content: center !important;
     max-width: calc(100vw - 16px) !important;
+  }
+
+  @media (max-width: 640px) {
+    body.sph-immersive-tab .allsky-wrap {
+      padding-top: 122px !important;
+    }
   }
 
   body.sph-immersive-tab #sphereControlBar.stage-control-bar,
