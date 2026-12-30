@@ -7281,3 +7281,12 @@ html.gg-embed-mode body.sph-immersive-tab .polaris-hunt-shell {
     line-height: 1.35;
   }
 }
+
+/* Inline scrollable lab switcher inside .gg-sidebar-body (matches lunar-phases) */
+.gg-lab-switcher-slot {
+  margin-top: 14px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-top: 1px solid var(--border, rgba(148, 163, 184, 0.22));
+  background: transparent;
+}
