@@ -7,8 +7,8 @@
   <title>ทรงกลมท้องฟ้า — พิกัดดาราศาสตร์ &amp; แผนที่ฟ้า</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./styles/tokens.css?v=68">
-  <link rel="stylesheet" href="./styles/main.css?v=68">
+  <link rel="stylesheet" href="./styles/tokens.css?v=72">
+  <link rel="stylesheet" href="./styles/main.css?v=72">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
 </head>
 <body>
@@ -133,9 +133,9 @@
         <input type="range" id="sphQuickLatSlider" min="-90" max="90" step="0.5" value="13.8" aria-label="ปรับละติจูดด่วน">
         <span id="sphQuickLatVal">13.8°</span>
       </div>
-      <button type="button" class="btn" id="mobileOpenSidebarBtn" aria-expanded="false" aria-controls="converterSidebar" style="padding: 7px 12px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
-        <svg class="gg-svg-icon" style="width:15px;height:15px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"></path></svg>
-        <span>ปรับค่าทั้งหมด</span>
+      <button type="button" class="btn" id="mobileOpenSidebarBtn" aria-expanded="false" aria-controls="converterSidebar" aria-label="ปรับค่าทั้งหมด" title="ปรับค่าทั้งหมด">
+        <svg class="gg-svg-icon" style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z"></path></svg>
+        <span class="sph-mob-btn-lbl">ปรับค่าทั้งหมด</span>
       </button>
       <button type="button" class="btn icon-play-btn" id="mobilePlayBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" title="เดินเวลา / หยุดเวลา"></button>
     </div>
@@ -786,7 +786,7 @@
                   <canvas id="celestialCanvas" tabindex="0" aria-label="แผนภาพจำลองทรงกลมท้องฟ้า 3 มิติ"></canvas>
                 </div>
                 <div class="inside-compass-bar" id="insideCompassBar" role="group" aria-label="ปุ่มลัดหันทิศในมุมมองจากศูนย์กลาง">
-                  <span class="inside-heading-chip" id="insideHeadingChip">S 180° • เงย +25° • FOV 79°</span>
+                  <span class="inside-heading-chip" id="insideHeadingChip">S 180°</span>
                   <div class="inside-compass-btns">
                     <button type="button" class="inside-dir-btn" data-compass="N" title="หันไปทางทิศเหนือ (N)">N</button>
                     <button type="button" class="inside-dir-btn" data-compass="E" title="หันไปทางทิศตะวันออก (E)">E</button>
@@ -1818,17 +1818,17 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=68"></script>
-  <script defer src="./js/catalogs.js?v=68"></script>
-  <script defer src="./js/stars-mag6.js?v=68"></script>
-  <script defer src="./js/astronomy.js?v=68"></script>
-  <script defer src="./js/polaris-hunt.js?v=68"></script>
-  <script defer src="./js/sphere3d.js?v=68"></script>
-  <script defer src="./js/charts.js?v=68"></script>
-  <script defer src="./js/lessons-quiz.js?v=68"></script>
-  <script defer src="./js/glossary.js?v=68"></script>
+  <script defer src="./js/math-render.js?v=72"></script>
+  <script defer src="./js/catalogs.js?v=72"></script>
+  <script defer src="./js/stars-mag6.js?v=72"></script>
+  <script defer src="./js/astronomy.js?v=72"></script>
+  <script defer src="./js/polaris-hunt.js?v=72"></script>
+  <script defer src="./js/sphere3d.js?v=72"></script>
+  <script defer src="./js/charts.js?v=72"></script>
+  <script defer src="./js/lessons-quiz.js?v=72"></script>
+  <script defer src="./js/glossary.js?v=72"></script>
   <script defer src="./share/tooltip.js?v=10"></script>
-  <script defer src="./js/app.js?v=68"></script>
+  <script defer src="./js/app.js?v=72"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
@@ -1979,9 +1979,14 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     tzInput?.addEventListener('input', syncTzBadge);
     syncTzBadge();
 
-    // Mobile Quick Dock (tab-aware: φ on 3D sphere, LST time on 2D all-sky & time/orbit tabs) + Swipe-down Bottom Sheet
+    // Mobile Quick Dock (tab-aware: φ on 3D sphere, clock/LST time on 2D all-sky; hidden on non-stage tabs) + Swipe-down Bottom Sheet
     const latSlider = document.getElementById('latSlider');
     const lstSlider = document.getElementById('lstDirectSlider');
+    const dayMinSlider = document.getElementById('dayMinutesSlider');
+    const obsTimeInput = document.getElementById('obsTime');
+    const timeModeClockBtn = document.getElementById('timeModeClockBtn');
+    const timeModeLstBtn = document.getElementById('timeModeLstBtn');
+    const nowBtn = document.getElementById('nowBtn');
     const qWrap = document.querySelector('.sph-quick-lat-wrap');
     const qLabel = qWrap?.querySelector('span:first-child');
     const qLatSlider = document.getElementById('sphQuickLatSlider');
@@ -1991,24 +1996,41 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     const isSheetMode = () => window.innerWidth < 1024 && window.innerHeight > 540;
     const isTimeQuickTab = () => {
       const id = document.querySelector('.tab-btn[aria-selected="true"]')?.id;
-      return id === 'tabBtnAllSky' || id === 'tabBtnAnalysis';
+      return id === 'tabBtnAllSky';
     };
+    const isLstTimeMode = () => Boolean(timeModeLstBtn?.classList.contains('active'));
     const fmtLst = (deg) => {
       const hTotal = ((Number(deg) % 360) + 360) % 360 / 15;
       const hh = Math.floor(hTotal) % 24;
       const mm = Math.floor((hTotal - Math.floor(hTotal)) * 60);
       return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
     };
+    const fmtClockMin = (mins) => {
+      const m = ((Math.round(Number(mins)) % 1440) + 1440) % 1440;
+      const hh = Math.floor(m / 60);
+      const mm = m % 60;
+      return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} น.`;
+    };
     const syncQLat = () => {
       if (!qLatSlider) return;
-      if (isTimeQuickTab() && lstSlider) {
-        if (qLabel) qLabel.textContent = 'เวลา';
-        qLatSlider.min = '0';
-        qLatSlider.max = '360';
-        qLatSlider.step = '0.5';
-        qLatSlider.value = lstSlider.value;
-        qLatSlider.setAttribute('aria-label', 'ปรับเวลาดาราคติท้องถิ่นด่วน');
-        if (qLatVal) qLatVal.textContent = fmtLst(lstSlider.value);
+      if (isTimeQuickTab()) {
+        if (isLstTimeMode() && lstSlider) {
+          if (qLabel) qLabel.textContent = 'LST';
+          qLatSlider.min = '0';
+          qLatSlider.max = '360';
+          qLatSlider.step = '0.5';
+          qLatSlider.value = lstSlider.value;
+          qLatSlider.setAttribute('aria-label', 'ปรับเวลาดาราคติท้องถิ่นด่วน');
+          if (qLatVal) qLatVal.textContent = fmtLst(lstSlider.value);
+        } else if (dayMinSlider) {
+          if (qLabel) qLabel.textContent = 'เวลา';
+          qLatSlider.min = '0';
+          qLatSlider.max = '1439';
+          qLatSlider.step = '1';
+          qLatSlider.value = dayMinSlider.value;
+          qLatSlider.setAttribute('aria-label', 'ปรับเวลาท้องฟ้าด่วน');
+          if (qLatVal) qLatVal.textContent = fmtClockMin(dayMinSlider.value);
+        }
       } else if (latSlider) {
         if (qLabel) qLabel.textContent = 'φ';
         qLatSlider.min = '-90';
@@ -2020,23 +2042,38 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
       }
     };
     qLatSlider?.addEventListener('input', () => {
-      if (isTimeQuickTab() && lstSlider) {
-        lstSlider.value = qLatSlider.value;
-        lstSlider.dispatchEvent(new Event('input', { bubbles: true }));
-        if (qLatVal) qLatVal.textContent = fmtLst(qLatSlider.value);
+      if (isTimeQuickTab()) {
+        if (isLstTimeMode() && lstSlider) {
+          lstSlider.value = qLatSlider.value;
+          lstSlider.dispatchEvent(new Event('input', { bubbles: true }));
+          if (qLatVal) qLatVal.textContent = fmtLst(qLatSlider.value);
+        } else if (dayMinSlider) {
+          dayMinSlider.value = qLatSlider.value;
+          dayMinSlider.dispatchEvent(new Event('input', { bubbles: true }));
+          if (qLatVal) qLatVal.textContent = fmtClockMin(qLatSlider.value);
+        }
       } else if (latSlider) {
         latSlider.value = qLatSlider.value;
         latSlider.dispatchEvent(new Event('input', { bubbles: true }));
-        if (qLatVal) qLatVal.textContent = `${Number(qLatSlider.value).toFixed(1)}°`;
+        if (qLatVal) qLatVal.textContent = `${Number(latSlider.value).toFixed(1)}°`;
       }
     });
     latSlider?.addEventListener('input', syncQLat);
     lstSlider?.addEventListener('input', syncQLat);
+    dayMinSlider?.addEventListener('input', syncQLat);
+    obsTimeInput?.addEventListener('input', syncQLat);
+    nowBtn?.addEventListener('click', () => setTimeout(syncQLat, 20));
+    timeModeClockBtn?.addEventListener('click', () => setTimeout(syncQLat, 20));
+    timeModeLstBtn?.addEventListener('click', () => setTimeout(syncQLat, 20));
+    ['allSkyStepBackBtn', 'allSkyStepFwdBtn', 'sphereStepBackBtn', 'sphereStepFwdBtn', 'allSkyPlayBtn', 'spherePlayBtn'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('click', () => setTimeout(syncQLat, 30));
+    });
     const sphTabs = [...document.querySelectorAll('.tab-btn[role="tab"]')];
     sphTabs.forEach((b) => b.addEventListener('click', () => setTimeout(syncQLat, 30)));
     const sphTabObs = new MutationObserver(syncQLat);
     sphTabs.forEach((b) => sphTabObs.observe(b, { attributes: true, attributeFilter: ['aria-selected'] }));
     syncQLat();
+    setTimeout(syncQLat, 120);
 
     if (sbEl) {
       const syncMobBtn = () => mobOpenBtn?.setAttribute('aria-expanded', String(sbEl.classList.contains('is-open')));

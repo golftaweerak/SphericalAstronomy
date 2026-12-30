@@ -490,7 +490,7 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
   const htmlEarly = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v68'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v72'"));
   assert.ok(sw.includes('./js/polaris-hunt.js'), 'polaris-hunt.js must be precached in sw.js');
   assert.ok(sw.includes('share/sim-bridge.js'), 'sim-bridge.js must be precached in sw.js');
   assert.ok(sw.includes('share/realworld/physics-solvers.js'), 'physics-solvers.js must be precached in sw.js');
@@ -512,8 +512,8 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
 
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=68'));
-  assert.ok(html.includes('./js/polaris-hunt.js?v=68'));
+  assert.ok(html.includes('./js/sphere3d.js?v=72'));
+  assert.ok(html.includes('./js/polaris-hunt.js?v=72'));
   assert.ok(html.includes('id="allSkyExportPngBtn"'));
   assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('id="sphToggleHudBtn"'));
@@ -704,4 +704,18 @@ test('v64: serializeSkyParams lst mode, circular faint stars, no external precon
   assert.ok(s3d.includes('const lstR = state.lstDeg * DEG2RAD;'), 'NCP-Up ecliptic must rotate by lstDeg');
   assert.ok(s3d.includes('x: x0 * cLst + y0 * sLst'), 'NCP-Up ecliptic must use clockwise LST rotation');
   assert.ok(s3d.includes('(vStar.x * uZ.x + vStar.y * uZ.y + vStar.z * uZ.z) >= 0'), 'NCP-Up aboveLocal must test direction dot uZ');
+});
+
+test('v71: unified mobile Aurora Control Deck binds clock dayMinutesSlider, hides on non-stage tabs, removes pill-in-pill boxes, and clears #insideCompassBar', () => {
+  const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
+  assert.ok(html.includes("const dayMinSlider = document.getElementById('dayMinutesSlider');"), 'Quick Bar must bind #dayMinutesSlider for clock mode');
+  assert.ok(html.includes('dayMinSlider.value = qLatSlider.value'), 'Quick Bar input must update #dayMinutesSlider');
+
+  const css = fs.readFileSync(path.join(ROOT_DIR, 'styles/main.css'), 'utf8');
+  assert.ok(css.includes('body:not(.sph-immersive-tab) .mobile-quick-bar'), 'Quick Bar must hide on non-stage tabs');
+  assert.ok(css.includes('bottom: calc(152px + env(safe-area-inset-bottom)) !important;'), '#insideCompassBar must sit cleanly above unified control deck');
+  assert.ok(css.includes('border-radius: 16px 16px 0 0 !important;'), 'Upper tier Quick Bar must fuse flush onto playback bar');
+  assert.ok(css.includes('border-radius: 0 0 16px 16px !important;'), 'Lower tier playback bar must fuse flush under Quick Bar');
+  assert.ok(css.includes('body.sph-immersive-tab #insideCompassBar .inside-heading-chip'), 'Compass heading chip must strip boxed border on mobile');
+  assert.ok(css.includes('body.sph-immersive-tab #insideCompassBar .inside-dir-btn'), 'Compass direction buttons must be borderless ghost controls on mobile');
 });

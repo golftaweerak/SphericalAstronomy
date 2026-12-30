@@ -1961,6 +1961,7 @@
     if (resizeRaf) return;
     resizeRaf = requestAnimationFrame(() => {
       resizeRaf = 0;
+      syncSphereControlHint();
       renderOutputs();
     });
   };

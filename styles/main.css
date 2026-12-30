@@ -6223,57 +6223,391 @@ html[data-color-mode="dark"] .sph-term-popover strong {
   display: none;
 }
 @media (max-width: 1023px) and (min-height: 541px) {
-  body.sph-immersive-tab .mobile-quick-bar,
-  .mobile-quick-bar {
+  /* Refined Floating Bottom Nav */
+  .gg-topbar .gg-main-tabs {
+    left: 12px !important;
+    right: 12px !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    padding: 4px !important;
+    border-radius: 18px !important;
+    background: rgba(10, 17, 32, 0.84) !important;
+    backdrop-filter: blur(22px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 10px 28px -6px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .gg-topbar .gg-main-tabs {
+    background: rgba(255, 255, 255, 0.88) !important;
+    border: 1px solid rgba(15, 23, 42, 0.09) !important;
+    box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  }
+  .gg-topbar .gg-main-tabs .tab-btn {
+    min-height: 44px !important;
+    padding: 4px 2px !important;
+    border-radius: 14px !important;
+    gap: 2px !important;
+  }
+
+  /* Unified 2-Tier Frosted Control Deck — Lower Tier: Playback Bar */
+  body.sph-immersive-tab #sphereControlBar.stage-control-bar,
+  body.sph-immersive-tab #allSkyControlBar.stage-control-bar {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: min(368px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    bottom: calc(66px + env(safe-area-inset-bottom)) !important;
+    height: 40px !important;
+    padding: 0 10px !important;
+    border-radius: 0 0 16px 16px !important;
+    background: rgba(10, 17, 32, 0.86) !important;
+    backdrop-filter: blur(22px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    border-top: none !important;
+    box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.56) !important;
+    z-index: 41 !important;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar.stage-control-bar,
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar.stage-control-bar {
+    background: rgba(255, 255, 255, 0.90) !important;
+    border: 1px solid rgba(15, 23, 42, 0.11) !important;
+    border-top: none !important;
+    box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.18) !important;
+  }
+  body.sph-immersive-tab #sphereControlBar .canvas-float-dock,
+  body.sph-immersive-tab #allSkyControlBar .canvas-float-dock {
+    width: 100% !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 2px !important;
+  }
+  body.sph-immersive-tab #sphereControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn),
+  body.sph-immersive-tab #allSkyControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn),
+  body.sph-immersive-tab #sphereControlBar .canvas-rate-pill,
+  body.sph-immersive-tab #allSkyControlBar .canvas-rate-pill,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn),
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn),
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar .canvas-rate-pill,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar .canvas-rate-pill {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    border-radius: 9999px !important;
+    color: #e2e8f0 !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn),
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn),
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar .canvas-rate-pill,
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar .canvas-rate-pill {
+    color: #0f172a !important;
+  }
+  body.sph-immersive-tab #sphereControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn):hover,
+  body.sph-immersive-tab #allSkyControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn):hover,
+  body.sph-immersive-tab #sphereControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn):active,
+  body.sph-immersive-tab #allSkyControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn):active {
+    background: rgba(255, 255, 255, 0.11) !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn):hover,
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn):hover,
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn):active,
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar .canvas-dock-btn:not(#spherePlayBtn):not(#allSkyPlayBtn):active {
+    background: rgba(15, 23, 42, 0.08) !important;
+  }
+  body.sph-immersive-tab #sphereControlBar .canvas-rate-pill,
+  body.sph-immersive-tab #allSkyControlBar .canvas-rate-pill,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar .canvas-rate-pill,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar .canvas-rate-pill {
+    padding: 0 8px !important;
+    font-weight: 700 !important;
+    font-size: 0.74rem !important;
+    color: #7dd3fc !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar .canvas-rate-pill,
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar .canvas-rate-pill {
+    color: #0369a1 !important;
+  }
+  body.sph-immersive-tab #resetCamBtn {
+    width: 34px !important;
+    padding: 0 !important;
+  }
+  body.sph-immersive-tab #resetCamBtn .sph-mobile-dock-lbl {
+    display: none !important;
+  }
+  body.sph-immersive-tab #sphereControlBar #spherePlayBtn,
+  body.sph-immersive-tab #allSkyControlBar #allSkyPlayBtn,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar #spherePlayBtn,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar #allSkyPlayBtn {
+    width: 34px !important;
+    height: 34px !important;
+    background: #38bdf8 !important;
+    color: #082f49 !important;
+    border: none !important;
+    box-shadow: 0 2px 10px rgba(56, 189, 248, 0.36) !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #sphereControlBar #spherePlayBtn,
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #allSkyControlBar #allSkyPlayBtn {
+    background: #0369a1 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 10px rgba(3, 105, 161, 0.28) !important;
+  }
+
+  /* Unified 2-Tier Frosted Control Deck — Upper Tier: Quick Scrubber (immersive stage tabs only) */
+  body:not(.sph-immersive-tab) .mobile-quick-bar,
+  body.gg-sidebar-open .mobile-quick-bar,
+  body.sph-polarishunt-active .mobile-quick-bar {
+    display: none !important;
+  }
+  body.sph-immersive-tab .mobile-quick-bar {
     display: flex !important;
     align-items: center;
     gap: 8px;
     position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: calc(126px + env(safe-area-inset-bottom));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(368px, calc(100vw - 24px));
+    height: 38px;
+    bottom: calc(106px + env(safe-area-inset-bottom));
     z-index: 42;
-    padding: 5px 10px;
-    border-radius: 14px;
-    background: #0a1220;
-    border: 1px solid rgba(125, 211, 252, 0.34);
+    padding: 0 6px 0 14px;
+    border-radius: 16px 16px 0 0 !important;
+    background: rgba(10, 17, 32, 0.86);
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
     color: #f1f5f9;
-    box-shadow: 0 8px 24px rgba(2, 6, 23, 0.55);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
     margin: 0 !important;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  html[data-color-mode="light"]:not(.dark) .mobile-quick-bar {
-    background: #f8fafc;
-    border-color: rgba(2, 132, 199, 0.32);
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab .mobile-quick-bar {
+    background: rgba(255, 255, 255, 0.90);
+    border: 1px solid rgba(15, 23, 42, 0.11);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
     color: #0f172a;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94) !important;
+  }
+
+  /* Featherlight Floating Compass Pill (Inside-Out Mode only, zero pill-in-pill) */
+  body.sph-immersive-tab #insideCompassBar.inside-compass-bar,
+  .sphere-stage-shell.is-inside-mode > .inside-compass-bar {
+    bottom: calc(152px + env(safe-area-inset-bottom)) !important;
+    height: 34px !important;
+    padding: 0 4px 0 12px !important;
+    max-width: min(368px, calc(100vw - 24px)) !important;
+    border-radius: 9999px !important;
+    gap: 4px !important;
+    z-index: 41 !important;
+    background: rgba(10, 17, 32, 0.84) !important;
+    backdrop-filter: blur(20px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #insideCompassBar.inside-compass-bar,
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sphere-stage-shell.is-inside-mode > .inside-compass-bar {
+    background: rgba(255, 255, 255, 0.88) !important;
+    border: 1px solid rgba(15, 23, 42, 0.11) !important;
+    box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  }
+  body.sph-immersive-tab #insideCompassBar .inside-heading-chip,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #insideCompassBar .inside-heading-chip {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-right: 1px solid rgba(148, 163, 184, 0.28) !important;
+    border-radius: 0 !important;
+    padding: 0 8px 0 0 !important;
+    margin-right: 2px !important;
+    font-weight: 700 !important;
+    font-size: 0.72rem !important;
+    color: #7dd3fc !important;
+    max-width: 82px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #insideCompassBar .inside-heading-chip {
+    border-right-color: rgba(15, 23, 42, 0.15) !important;
+    color: #0369a1 !important;
+  }
+  body.sph-immersive-tab #insideCompassBar .inside-dir-btn,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #insideCompassBar .inside-dir-btn {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    min-width: 31px !important;
+    padding: 0 6px !important;
+    border-radius: 9999px !important;
+    font-weight: 700 !important;
+    font-size: 0.73rem !important;
+    color: #e2e8f0 !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #insideCompassBar .inside-dir-btn {
+    color: #0f172a !important;
+  }
+  body.sph-immersive-tab #insideCompassBar .inside-dir-btn:hover,
+  body.sph-immersive-tab #insideCompassBar .inside-dir-btn:active {
+    background: rgba(255, 255, 255, 0.12) !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #insideCompassBar .inside-dir-btn:hover,
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #insideCompassBar .inside-dir-btn:active {
+    background: rgba(15, 23, 42, 0.08) !important;
+  }
+  body.sph-immersive-tab #insideCompassBar .inside-dir-btn.is-target,
+  html[data-color-mode="light"]:not([data-theme="night-vision"]) body.sph-immersive-tab #insideCompassBar .inside-dir-btn.is-target {
+    padding: 0 10px !important;
+    border: none !important;
+    background: rgba(250, 204, 21, 0.16) !important;
+    color: #fde047 !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) body.sph-immersive-tab #insideCompassBar .inside-dir-btn.is-target {
+    background: rgba(3, 105, 161, 0.12) !important;
+    color: #0369a1 !important;
+  }
+  body.gg-sidebar-open #insideCompassBar.inside-compass-bar {
+    display: none !important;
+  }
+  body.sph-immersive-tab .sph-legend-popover {
+    bottom: calc(152px + env(safe-area-inset-bottom)) !important;
+  }
+  body.sph-immersive-tab .sph-onboarding-tip {
+    bottom: calc(152px + env(safe-area-inset-bottom)) !important;
+  }
+  body.sph-immersive-tab #panelGui #sphereStageShell:has(#insideCompassBar.is-visible) .sph-onboarding-tip {
+    bottom: calc(194px + env(safe-area-inset-bottom)) !important;
+  }
+  body.sph-immersive-tab #panelAllSky .allsky-wrap {
+    padding-bottom: calc(154px + env(safe-area-inset-bottom)) !important;
+  }
+  body.sph-immersive-tab #panelAllSky #allSkyStage.allsky-stage {
+    width: min(92vw, calc(100dvh - var(--gg-header-height) - 266px)) !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1;
   }
   #mobileOpenSidebarBtn {
-    min-height: 32px !important;
-    padding: 0 10px !important;
-    font-size: 0.74rem !important;
-    flex: 0 0 auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    flex: 0 0 34px !important;
     border-radius: 9999px !important;
-    border: 1px solid rgba(56, 189, 248, 0.45) !important;
-    background: rgba(56, 189, 248, 0.16) !important;
+    border: none !important;
+    background: rgba(56, 189, 248, 0.15) !important;
     color: #7dd3fc !important;
   }
-  html[data-color-mode="light"]:not(.dark) #mobileOpenSidebarBtn {
+  #mobileOpenSidebarBtn .sph-mob-btn-lbl {
+    display: none !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) #mobileOpenSidebarBtn {
     color: #0369a1 !important;
-    background: rgba(2, 132, 199, 0.12) !important;
+    background: rgba(3, 105, 161, 0.10) !important;
+    border: none !important;
   }
   .sph-quick-lat-wrap {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex: 1 1 auto;
-    min-width: 110px;
+    min-width: 0;
     font-size: 0.74rem;
     font-variant-numeric: tabular-nums;
   }
+  .sph-quick-lat-wrap > span:first-child {
+    font-weight: 700;
+    color: #cbd5e1;
+    flex-shrink: 0;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sph-quick-lat-wrap > span:first-child {
+    color: #334155;
+  }
+  #sphQuickLatVal {
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #7dd3fc;
+    min-width: 48px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) #sphQuickLatVal {
+    color: #0369a1;
+  }
   .sph-quick-lat-wrap input[type="range"] {
-    flex: 1 1 auto;
-    min-width: 60px;
-    height: 26px;
-    accent-color: #38bdf8;
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    flex: 1 1 auto !important;
+    min-width: 60px !important;
+    height: 30px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    outline: none;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .sph-quick-lat-wrap input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px !important;
+    border-radius: 9999px !important;
+    background: rgba(148, 163, 184, 0.36) !important;
+    border: none !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sph-quick-lat-wrap input[type="range"]::-webkit-slider-runnable-track {
+    background: rgba(15, 23, 42, 0.16) !important;
+  }
+  .sph-quick-lat-wrap input[type="range"]::-moz-range-track {
+    height: 4px !important;
+    border-radius: 9999px !important;
+    background: rgba(148, 163, 184, 0.36) !important;
+    border: none !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sph-quick-lat-wrap input[type="range"]::-moz-range-track {
+    background: rgba(15, 23, 42, 0.16) !important;
+  }
+  .sph-quick-lat-wrap input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    width: 16px !important;
+    height: 16px !important;
+    margin-top: -6px !important;
+    border-radius: 9999px !important;
+    background: #38bdf8 !important;
+    border: 2.5px solid #ffffff !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.36) !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sph-quick-lat-wrap input[type="range"]::-webkit-slider-thumb {
+    background: #0369a1 !important;
+  }
+  .sph-quick-lat-wrap input[type="range"]::-moz-range-thumb {
+    width: 16px !important;
+    height: 16px !important;
+    border-radius: 9999px !important;
+    background: #38bdf8 !important;
+    border: 2.5px solid #ffffff !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.36) !important;
+  }
+  html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sph-quick-lat-wrap input[type="range"]::-moz-range-thumb {
+    background: #0369a1 !important;
   }
   aside#converterSidebar.converter-sidebar.gg-aurora-sidebar {
     position: fixed !important;
