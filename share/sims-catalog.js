@@ -226,6 +226,22 @@ export const SIM_CATALOG = [
       '<svg class="gg-svg-icon gg-anim-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-22 12 12)"></ellipse><ellipse cx="12" cy="12" rx="7" ry="3.2" transform="rotate(34 12 12)"></ellipse></svg>'
   },
   {
+    id: 'galaxies-cosmology',
+    slug: 'galaxies-cosmology',
+    category: 'astronomy',
+    titleTh: 'กาแล็กซีและเอกภพวิทยา',
+    shortTitleTh: 'เอกภพวิทยา',
+    titleEn: 'Galaxies & Cosmology Lab',
+    descriptionTh: 'จำลองแผนภาพส้อมเสียงฮับเบิล ทางช้างเผือก SBbc กลดสสารมืด (Halo) การขยายตัวไร้ศูนย์กลาง กฎฮับเบิล–เลอแมทร์ เส้นเวลาบิกแบง แผนที่ CMB ความโค้งอวกาศ และสมการฟรีดแมนน์ ΛCDM',
+    topics: ['ส้อมเสียงฮับเบิล & สสารมืด', 'กฎฮับเบิล & เลื่อนทางแดง', 'เส้นเวลา & CMB', 'ความโค้ง & ฟรีดแมนน์'],
+    hubPath: 'astronomy/galaxies-cosmology/',
+    standaloneUrl: 'https://golftaweerak.github.io/galaxies-cosmology/',
+    standaloneFolder: 'galaxies-cosmology',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"></circle><path d="M12 12c2.8-1 4.8-3.2 5.4-6.4"></path><path d="M12 12c-2.8 1-4.8 3.2-5.4 6.4"></path><path d="M12 12c1 2.8 3.2 4.8 6.4 5.4"></path><path d="M12 12c-1-2.8-3.2-4.8-6.4-5.4"></path></svg>'
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     category: 'meteorology',
