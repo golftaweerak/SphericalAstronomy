@@ -7278,3 +7278,39 @@ html.gg-embed-mode .gg-embed-open-full { display: inline-flex !important; }
 html.gg-embed-mode header.app-header, html.gg-embed-mode #controlSidebar, html.gg-embed-mode .gg-aurora-sidebar, html.gg-embed-mode .gg-sidebar-backdrop, html.gg-embed-mode #ggLabSwitcherSlot { display: none !important; }
 .gg-copy-quiz-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 8px 0 4px; padding: 7px 10px; border-radius: 0.65rem; font-family: 'Sarabun', 'Kanit', sans-serif; font-size: 0.8rem; font-weight: 600; color: var(--aurora-accent-text, #7dd3fc); background: rgba(148, 163, 184, 0.12); border: 1px solid rgba(148, 163, 184, 0.30); cursor: pointer; }
 html[data-color-mode="light"]:not(.dark) .gg-copy-quiz-btn { color: #0c4a6e; background: rgba(15, 23, 42, 0.05); border-color: rgba(15, 23, 42, 0.22); }
+
+/* Wave 1 v88: Deep-Space Observatory Stage + Clean Light-Mode Frosted Glass Cards */
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sphere-stage-shell,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sphere-stage-shell > .canvas-stage {
+  background: #050b18 !important;
+}
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .corner-coord-hud,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sphere-stage-shell > .stage-info-bar,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sphere-stage-shell > .stage-control-bar,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .inside-compass-bar,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .canvas-float-dock,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .layers-popover,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .const3d-popover,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sky-click-chip {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.22);
+}
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .corner-coord-hud .hud-line,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .corner-coord-hud .hud-mono,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sphere-stage-shell .canvas-overlay-hint,
+html[data-color-mode="light"]:not(.dark):not([data-theme="night-vision"]) .sphere-stage-shell .stage-control-hint {
+  color: #0f172a !important;
+}
+/* Wave 1 v88 polish: prevent mid-word Thai wrap inside Time Scales Lab card headers */
+.coord-sys-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+.coord-sys-name > span:last-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}

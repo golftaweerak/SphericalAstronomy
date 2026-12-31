@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spherical-astronomy-v87';
+const CACHE_NAME = 'spherical-astronomy-v88';
 const IS_LOCAL_DEV = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
 
 const PRECACHE_URLS = [
@@ -19,9 +19,9 @@ const PRECACHE_URLS = [
   './share/tooltip.js',
   './js/app.js',
   './assets/icon.svg',
-  './assets/milkyway-gaia.jpg',
   './share/aurora-shell.css',
   './share/aurora-sidebar.js',
+  './share/math-core.js',
   './share/sims-catalog.js',
   './share/sim-gamification.js',
   './share/sim-bridge.js',
@@ -33,6 +33,9 @@ const PRECACHE_URLS = [
   './share/realworld/diorama-core.js',
   './share/realworld/cartography-engine.js',
   './share/realworld/astro-bodies-3d.js',
+  './share/realworld/solar-system-atlas.js',
+  './share/realworld/luminous-corona-kit.js',
+  './share/realworld/astro-canvas-2d.js',
   './share/realworld/physics-solvers.js',
   './share/canvas-labels.js',
   './share/fonts/kanit-500-thai.woff2',
@@ -49,6 +52,13 @@ const PRECACHE_URLS = [
   './share/fonts/sarabun-600-latin.woff2',
   './share/fonts/sarabun-700-thai.woff2',
   './share/fonts/sarabun-700-latin.woff2',
+];
+
+// Deferred warm-cache for heavy sky/planet textures (keeps OfflineFirstLoad < 2000ms)
+const DEFERRED_IMAGE_URLS = [
+  './assets/milkyway-gaia.jpg',
+  './share/assets/planets/earth_day.webp',
+  './share/assets/planets/earth_night.webp',
 ];
 
 function isCodeAsset(pathname) {
@@ -92,6 +102,19 @@ self.addEventListener('activate', (event) => {
         )
       )
       .then(() => self.clients.claim())
+      .then(() => {
+        setTimeout(() => {
+          caches.open(CACHE_NAME).then((cache) => {
+            Promise.allSettled(
+              DEFERRED_IMAGE_URLS.map((u) =>
+                cache.match(u, { ignoreSearch: true }).then((hit) =>
+                  hit ? null : fetch(u).then((res) => (isCacheable(res) ? cache.put(u, res) : null)).catch(() => null)
+                )
+              )
+            );
+          }).catch(() => {});
+        }, 3500);
+      })
   );
 });
 
@@ -120,7 +143,10 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => matchCurrentCache('./index.html', { ignoreSearch: true }))
+        .catch(() =>
+          matchCurrentCache('./index.html', { ignoreSearch: true })
+            .then((cached) => cached || Response.error())
+        )
     );
     return;
   }
@@ -139,7 +165,10 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => matchCurrentCache(request, { ignoreSearch: true }))
+        .catch(() =>
+          matchCurrentCache(request, { ignoreSearch: true })
+            .then((cached) => cached || Response.error())
+        )
     );
     return;
   }
@@ -159,7 +188,7 @@ self.addEventListener('fetch', (event) => {
           );
         }
         return response;
-      });
+      }).catch(() => Response.error());
     })
   );
 });

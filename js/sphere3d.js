@@ -206,7 +206,7 @@
     let curFront = null;
     let pathOpen = false;
     const mode = getVisualMode();
-    const isLight = mode === 'light';
+    const isLight = false; // Deep-Space Observatory canvas in BOTH Dark & Light modes
     const isNv = mode === 'night-vision';
 
     const flush = () => {
@@ -414,13 +414,12 @@
     ctx.lineJoin = 'round';
     ctx.miterLimit = 2;
     ctx.lineWidth = 3.2;
-    ctx.strokeStyle = mode === 'light'
-      ? '#f8fafcd9'
-      : (mode === 'night-vision' ? 'rgba(5, 0, 0, 0.95)' : '#060b19d9');
+    const effMode1 = mode === 'night-vision' ? 'night-vision' : 'dark';
+    ctx.strokeStyle = effMode1 === 'night-vision' ? 'rgba(5, 0, 0, 0.95)' : '#060b19d9';
     if (typeof ctx.strokeText === 'function') {
       ctx.strokeText(text, px, finalY + 0.5);
     }
-    ctx.fillStyle = themeColor(color, mode);
+    ctx.fillStyle = themeColor(color, effMode1);
     ctx.fillText(text, px, finalY + 0.5);
     ctx.restore();
   }
@@ -468,13 +467,12 @@
     ctx.lineJoin = 'round';
     ctx.miterLimit = 2;
     ctx.lineWidth = 3.2;
-    ctx.strokeStyle = mode === 'light'
-      ? '#f8fafcd9'
-      : (mode === 'night-vision' ? 'rgba(5, 0, 0, 0.95)' : '#060b19d9');
+    const effMode2 = mode === 'night-vision' ? 'night-vision' : 'dark';
+    ctx.strokeStyle = effMode2 === 'night-vision' ? 'rgba(5, 0, 0, 0.95)' : '#060b19d9';
     if (typeof ctx.strokeText === 'function') {
       ctx.strokeText(text, px, finalY);
     }
-    ctx.fillStyle = themeColor(color, mode);
+    ctx.fillStyle = themeColor(color, effMode2);
     ctx.fillText(text, px, finalY);
     ctx.restore();
   }
@@ -571,8 +569,11 @@
     }
 
     const mode = getVisualMode();
-    const isLight = mode === 'light';
+    const isLight = false; // Deep-Space Observatory canvas in BOTH Dark & Light modes
     const isNv = mode === 'night-vision';
+    if (!isNv && !isInside && root.GGieAstro3D?.drawDeepSpaceBackdrop2D) {
+      root.GGieAstro3D.drawDeepSpaceBackdrop2D(ctx, w, h, { printWhite: false, starCount: 92, nebula: true });
+    }
 
     if (isNcpEarth) {
       const ncpR = R * 0.90;
@@ -878,9 +879,9 @@
         sphereGrad.addColorStop(0, 'rgba(185, 28, 28, 0.08)');
         sphereGrad.addColorStop(1, 'rgba(220, 38, 38, 0.22)');
       } else if (isLight) {
-        sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-        sphereGrad.addColorStop(0.82, 'rgba(226, 232, 240, 0.45)');
-        sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.32)');
+        sphereGrad.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
+        sphereGrad.addColorStop(0.82, 'rgba(15, 23, 42, 0.20)');
+        sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.24)');
       } else {
         sphereGrad.addColorStop(0, 'rgba(56, 189, 248, 0.07)');
         sphereGrad.addColorStop(0.8, 'rgba(15, 23, 42, 0.16)');
@@ -932,7 +933,9 @@
           dpr: (typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1)
         })?.rendered
       );
-      if (!earthDrawn3D) {
+      if (!earthDrawn3D && !isNv && root.GGieAstro3D?.drawTexturedPlanet2D) {
+        root.GGieAstro3D.drawTexturedPlanet2D(ctx, { bodyId: 'earth', x: pOrigin.px, y: pOrigin.py, r: earthR, sunAngleRad: -0.5, showNightLights: true });
+      } else if (!earthDrawn3D) {
         const eg = ctx.createRadialGradient(pOrigin.px - earthR * 0.28, pOrigin.py - earthR * 0.28, 3, pOrigin.px, pOrigin.py, earthR);
         if (isNv) {
           eg.addColorStop(0, '#991b1b'); eg.addColorStop(1, '#3b0707');
@@ -1732,10 +1735,14 @@
             ctx.arc(pSun.px, pSun.py, 32, 0, Math.PI * 2);
             ctx.fill();
           }
-          ctx.beginPath();
-          ctx.arc(pSun.px, pSun.py, sunR, 0, Math.PI * 2);
-          ctx.fillStyle = isNv ? '#ef4444' : '#fef08a';
-          ctx.fill();
+          if (!isNv && root.GGieAstro3D?.drawSun2D) {
+            root.GGieAstro3D.drawSun2D(ctx, pSun.px, pSun.py, sunR, { printWhite: false });
+          } else {
+            ctx.beginPath();
+            ctx.arc(pSun.px, pSun.py, sunR, 0, Math.PI * 2);
+            ctx.fillStyle = isNv ? '#ef4444' : '#fef08a';
+            ctx.fill();
+          }
           if (showObjLabelsIn) {
             drawHaloLabel(ctx, 'ดวงอาทิตย์', pSun.px, pSun.py - 14, isNv ? '#fca5a5' : '#fde68a', '600 10px "IBM Plex Sans Thai", "Sarabun", "Kanit", sans-serif', 0.92);
           }
@@ -1964,9 +1971,9 @@
         sphereGrad.addColorStop(0.8, 'rgba(127, 29, 29, 0.14)');
         sphereGrad.addColorStop(1, 'rgba(220, 38, 38, 0.26)');
       } else if (isLight) {
-        sphereGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-        sphereGrad.addColorStop(0.8, 'rgba(226, 232, 240, 0.55)');
-        sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.42)');
+        sphereGrad.addColorStop(0, 'rgba(56, 189, 248, 0.09)');
+        sphereGrad.addColorStop(0.8, 'rgba(15, 23, 42, 0.22)');
+        sphereGrad.addColorStop(1, 'rgba(148, 163, 184, 0.26)');
       } else {
         sphereGrad.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
         sphereGrad.addColorStop(0.8, 'rgba(30, 58, 138, 0.12)');

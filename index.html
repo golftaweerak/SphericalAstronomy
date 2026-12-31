@@ -7,8 +7,8 @@
   <title>ทรงกลมท้องฟ้า — พิกัดดาราศาสตร์ &amp; แผนที่ฟ้า</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./styles/tokens.css?v=87">
-  <link rel="stylesheet" href="./styles/main.css?v=87">
+  <link rel="stylesheet" href="./styles/tokens.css?v=88">
+  <link rel="stylesheet" href="./styles/main.css?v=88">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=13">
   <script>try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('gg-embed-mode');}catch(e){}</script>
 </head>
@@ -1822,17 +1822,17 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=87"></script>
-  <script defer src="./js/catalogs.js?v=87"></script>
-  <script defer src="./js/stars-mag6.js?v=87"></script>
-  <script defer src="./js/astronomy.js?v=87"></script>
-  <script defer src="./js/polaris-hunt.js?v=87"></script>
-  <script defer src="./js/sphere3d.js?v=87"></script>
-  <script defer src="./js/charts.js?v=87"></script>
-  <script defer src="./js/lessons-quiz.js?v=87"></script>
-  <script defer src="./js/glossary.js?v=87"></script>
+  <script defer src="./js/math-render.js?v=88"></script>
+  <script defer src="./js/catalogs.js?v=88"></script>
+  <script defer src="./js/stars-mag6.js?v=88"></script>
+  <script defer src="./js/astronomy.js?v=88"></script>
+  <script defer src="./js/polaris-hunt.js?v=88"></script>
+  <script defer src="./js/sphere3d.js?v=88"></script>
+  <script defer src="./js/charts.js?v=88"></script>
+  <script defer src="./js/lessons-quiz.js?v=88"></script>
+  <script defer src="./js/glossary.js?v=88"></script>
   <script defer src="./share/tooltip.js?v=13"></script>
-  <script defer src="./js/app.js?v=87"></script>
+  <script defer src="./js/app.js?v=88"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=13';
@@ -1882,11 +1882,52 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     registerLabMissions('spherical-astronomy', 10);
     bindSimInteractListeners('spherical-astronomy');
     import { loadWorldGeoData, getGeoData, bakePhysicalEarthTextures } from './share/realworld/cartography-engine.js?v=13';
+    import { getPlanetImage, getPlanetNightImage } from './share/realworld/solar-system-atlas.js?v=13';
+    import { createSoftGlowTexture, createStarSpriteTexture } from './share/realworld/luminous-corona-kit.js?v=13';
+    import { drawDeepSpaceBackdrop2D, drawTexturedPlanet2D, drawSun2D } from './share/realworld/astro-canvas-2d.js?v=13';
+    import { renderOfflineTexToHtml, renderOfflineMixedHtml } from './share/math-core.js?v=13';
     import { renderCelestialCenterEarth3D, renderMilkyWaySky3D, disposeAstroBodies3D } from './share/realworld/astro-bodies-3d.js?v=13';
     import { onWebGLContextChange, registerDprSettleCallback } from './share/realworld/diorama-core.js?v=13';
 
+    window.GGieMathCore = { renderOfflineTexToHtml, renderOfflineMixedHtml };
+    window.SphericalMath?.renderStaticMath?.(document);
+
     let cachedEarthTex = null;
+    let cachedAtlasTex = null;
     function getBakedEarthTextures() {
+      const dayImg = getPlanetImage('earth_day', () => { cachedAtlasTex = null; window.dispatchEvent(new Event('resize')); });
+      const nightImg = getPlanetNightImage(() => { cachedAtlasTex = null; window.dispatchEvent(new Event('resize')); });
+      if (dayImg && dayImg.naturalWidth > 0) {
+        const hasNight = Boolean(nightImg && nightImg.naturalWidth > 0);
+        if (!cachedAtlasTex || cachedAtlasTex._dayRef !== dayImg || cachedAtlasTex._nightRef !== (hasNight ? nightImg : null)) {
+          const w = 1024; const h = 512;
+          const albedoCanvas = document.createElement('canvas');
+          albedoCanvas.width = w; albedoCanvas.height = h;
+          const actx = albedoCanvas.getContext('2d');
+          actx.drawImage(dayImg, 0, 0, w, h);
+          let landMaskCanvas = cachedEarthTex?.landMaskCanvas || null;
+          if (!landMaskCanvas) {
+            landMaskCanvas = document.createElement('canvas');
+            landMaskCanvas.width = w; landMaskCanvas.height = h;
+            const mctx = landMaskCanvas.getContext('2d');
+            const data = actx.getImageData(0, 0, w, h).data;
+            const maskImg = mctx.createImageData(w, h);
+            for (let i = 0; i < data.length; i += 4) {
+              const isOcean = data[i + 2] > data[i] + 24 && data[i + 2] > data[i + 1] + 8 && data[i] < 110;
+              const v = isOcean ? 0 : 255;
+              maskImg.data[i] = v; maskImg.data[i + 1] = v; maskImg.data[i + 2] = v; maskImg.data[i + 3] = 255;
+            }
+            mctx.putImageData(maskImg, 0, 0);
+          }
+          const nightLightsCanvas = document.createElement('canvas');
+          nightLightsCanvas.width = w; nightLightsCanvas.height = h;
+          const nctx = nightLightsCanvas.getContext('2d');
+          nctx.fillStyle = '#000000'; nctx.fillRect(0, 0, w, h);
+          if (hasNight) nctx.drawImage(nightImg, 0, 0, w, h);
+          cachedAtlasTex = { albedoCanvas, landMaskCanvas, nightLightsCanvas, _dayRef: dayImg, _nightRef: hasNight ? nightImg : null };
+        }
+        return cachedAtlasTex;
+      }
       if (cachedEarthTex) return cachedEarthTex;
       if (!getGeoData()?.ready) return null;
       cachedEarthTex = bakePhysicalEarthTextures(1024, 512);
@@ -1904,7 +1945,12 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
       renderCelestialCenterEarth3D,
       renderMilkyWaySky3D,
       getBakedEarthTextures,
-      getMilkyWayImage: () => milkyWayImg
+      getMilkyWayImage: () => milkyWayImg,
+      drawDeepSpaceBackdrop2D,
+      drawTexturedPlanet2D,
+      drawSun2D,
+      createSoftGlowTexture,
+      createStarSpriteTexture
     };
     loadWorldGeoData().then(() => {
       window.dispatchEvent(new Event('resize'));

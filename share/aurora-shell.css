@@ -2816,3 +2816,9 @@ html[data-color-mode="dark"] :is(.ac-sb-tab, .cc-sb-tab, .mi-sb-tab, .sc-sb-tab,
   background: var(--aurora-accent);
   box-shadow: 0 0 8px var(--aurora-accent);
 }
+
+/* Temporarily hidden across all labs until quiz-embed UX is finalized */
+.gg-copy-quiz-btn,
+#btnCopyQuizLink {
+  display: none !important;
+}

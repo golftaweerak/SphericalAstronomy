@@ -490,17 +490,24 @@ test('astro.formatHmsTex and mathRender.parseHmsSegments format HMS as LaTeX and
 test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Earth, cache v34, and zero emoji', () => {
   const sw = fs.readFileSync(path.join(ROOT_DIR, 'sw.js'), 'utf8');
   const htmlEarly = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
-  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v87'"));
+  assert.ok(sw.includes("CACHE_NAME = 'spherical-astronomy-v88'"));
   assert.ok(sw.includes('./js/polaris-hunt.js'), 'polaris-hunt.js must be precached in sw.js');
   assert.ok(sw.includes('share/sim-bridge.js'), 'sim-bridge.js must be precached in sw.js');
+  assert.ok(sw.includes('share/math-core.js'), 'math-core.js must be precached in sw.js');
+  assert.ok(sw.includes('share/realworld/solar-system-atlas.js'), 'solar-system-atlas.js must be precached in sw.js');
+  assert.ok(sw.includes('share/realworld/luminous-corona-kit.js'), 'luminous-corona-kit.js must be precached in sw.js');
+  assert.ok(sw.includes('share/realworld/astro-canvas-2d.js'), 'astro-canvas-2d.js must be precached in sw.js');
   assert.ok(sw.includes('share/realworld/physics-solvers.js'), 'physics-solvers.js must be precached in sw.js');
+  assert.ok(sw.includes('Response.error()'), 'sw.js must include Response.error() fallback');
   assert.ok(sw.includes('glossary.js'));
   assert.ok(htmlEarly.includes('id="latWarpPoleBtn"') && htmlEarly.includes('id="latWarpBkkBtn"') && htmlEarly.includes('id="latWarpEqBtn"'));
   assert.ok(htmlEarly.includes('id="sphMobileClearTargetBtn"') && htmlEarly.includes('id="sphDetailsClearTargetBtn"'));
   const cssEarly = fs.readFileSync(path.join(ROOT_DIR, 'styles', 'main.css'), 'utf8');
   assert.ok(cssEarly.includes('-webkit-tap-highlight-color: transparent'));
   assert.ok(htmlEarly.includes('sph-advanced-coords'));
-  assert.ok(sw.includes("'./assets/milkyway-gaia.jpg'"), 'milkyway-gaia.jpg must be precached in sw.js');
+  assert.ok(sw.includes('DEFERRED_IMAGE_URLS') && sw.includes("'./assets/milkyway-gaia.jpg'"), 'milkyway-gaia.jpg must be deferred warm-cached in sw.js');
+  const precacheBlock = sw.match(/const\s+PRECACHE_URLS\s*=\s*\[[\s\S]*?\];/);
+  assert.ok(precacheBlock && !precacheBlock[0].includes('milkyway-gaia.jpg'), 'milkyway-gaia.jpg must not block install PRECACHE_URLS');
   const mwStat = fs.statSync(path.join(ROOT_DIR, 'assets', 'milkyway-gaia.jpg'));
   assert.ok(mwStat.size > 30000, `milkyway-gaia.jpg too small (${mwStat.size} bytes)`);
   const andCon = catalogs.CONSTELLATIONS.find((c) => c.name === 'Andromeda');
@@ -510,10 +517,13 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
   assert.ok(sw.includes('share/realworld/astro-bodies-3d.js'));
   assert.ok(sw.includes('share/geo/world-110m.topo.json'));
 
+  const s3dSnow = fs.readFileSync(path.join(ROOT_DIR, 'js', 'sphere3d.js'), 'utf8');
+  assert.equal(s3dSnow.includes("rgba(255, 255, 255, 0.92)"), false, 'sphere3d.js must not use pale white snowball sphere gradient in Light Mode');
+
   const html = fs.readFileSync(path.join(ROOT_DIR, 'index.html'), 'utf8');
   assert.equal(html.includes('?v=27'), false, 'Found stale ?v=27 query string');
-  assert.ok(html.includes('./js/sphere3d.js?v=87'));
-  assert.ok(html.includes('./js/polaris-hunt.js?v=87'));
+  assert.ok(html.includes('./js/sphere3d.js?v=88'));
+  assert.ok(html.includes('./js/polaris-hunt.js?v=88'));
   assert.ok(html.includes('id="allSkyExportPngBtn"'));
   assert.ok(html.includes('id="allSkyToggleHudBtn"'));
   assert.ok(html.includes('id="sphToggleHudBtn"'));
@@ -525,7 +535,7 @@ test('v29: drawLabelPill uses Clean Halo Text (zero roundRect pills), WebGL2 Ear
   assert.ok(s3d.includes("ctx.lineJoin = 'round'"));
   assert.ok(s3d.includes('ctx.miterLimit = 2'));
   assert.ok(s3d.includes("'#060b19d9'"));
-  assert.ok(s3d.includes("'#f8fafcd9'"));
+  assert.ok(s3d.includes("'#060b19d9'"));
   assert.ok(s3d.includes('ctx.strokeText('));
   assert.ok(s3d.includes('ctx.fillText('));
   assert.equal(s3d.includes('targetSym'), false, 'Target labels must drop leading Unicode prefix');

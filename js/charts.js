@@ -755,7 +755,7 @@
     ctx.fillStyle = isNv ? '#060000' : (isLight ? '#ffffff' : '#090c12');
     ctx.fillRect(0, 0, w, h);
 
-    const padL = 44, padR = 18, padT = 18, padB = 28;
+    const padL = 44, padR = 18, padT = 26, padB = 28;
     const pw = w - padL - padR;
     const ph = h - padT - padB;
 
@@ -857,6 +857,30 @@
     ctx.lineWidth = 1.6;
     ctx.stroke();
 
+    // Color-matched inline series legend strip
+    const dLeg = [
+      { label: 'ความสูง Alt', color: isNv ? '#fca5a5' : (isLight ? '#0369a1' : '#38bdf8') },
+      { label: 'ขอบฟ้า 0°', color: isNv ? '#ef4444' : (isLight ? '#047857' : '#34d399') },
+      { label: 'เวลาปัจจุบัน', color: isNv ? '#fca5a5' : (isLight ? '#b45309' : '#fbbf24'), dot: true }
+    ];
+    ctx.font = '600 9.5px "Sarabun", "Kanit", sans-serif';
+    ctx.textBaseline = 'middle';
+    const dlW = dLeg.map((it) => 13 + ctx.measureText(it.label).width);
+    const dlTotal = dlW.reduce((a, b) => a + b, 0) + 12 * (dLeg.length - 1);
+    let dlX = padL + Math.max(0, (pw - dlTotal) * 0.5);
+    dLeg.forEach((it, idx) => {
+      if (it.dot) {
+        ctx.beginPath(); ctx.arc(dlX + 4, 11, 3, 0, Math.PI * 2);
+        ctx.fillStyle = it.color; ctx.fill();
+      } else {
+        ctx.strokeStyle = it.color; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(dlX, 11); ctx.lineTo(dlX + 9, 11); ctx.stroke();
+      }
+      ctx.fillStyle = it.color; ctx.textAlign = 'left';
+      ctx.fillText(it.label, dlX + 13, 11);
+      dlX += dlW[idx] + 12;
+    });
+
     ctx.restore();
   }
 
@@ -910,7 +934,7 @@
     const decLo = -26;
     const decHi = 26;
 
-    const padL = 56, padR = 24, padT = 22, padB = 42;
+    const padL = 56, padR = 24, padT = 28, padB = 42;
     const pw = w - padL - padR;
     const ph = h - padT - padB;
 
@@ -997,13 +1021,37 @@
 
     // 4 Seasonal Milestones (Solstices & Equinoxes)
     const milestones = [
-      { m: 2, d: 20, label: 'วสันตวิษุวัต (20 มี.ค.)', dx: -68, dy: 0, color: '#6ee7b7' },
-      { m: 5, d: 21, label: 'ครีษมายัน (21 มิ.ย.)', dx: 74, dy: -2, color: '#fdba74' },
-      { m: 8, d: 23, label: 'ศารทวิษุวัต (23 ก.ย.)', dx: 68, dy: 0, color: '#6ee7b7' },
-      { m: 11, d: 21, label: 'เหมายัน (21 ธ.ค.)', dx: 74, dy: 2, color: '#93c5fd' }
+      { m: 2, d: 20, label: 'วสันตวิษุวัต (20 มี.ค.)', dx: -82, dy: -12, color: isLight ? '#047857' : '#6ee7b7' },
+      { m: 5, d: 21, label: 'ครีษมายัน (21 มิ.ย.)', dx: 82, dy: -4, color: isLight ? '#b45309' : '#fdba74' },
+      { m: 8, d: 23, label: 'ศารทวิษุวัต (23 ก.ย.)', dx: 80, dy: -12, color: isLight ? '#047857' : '#6ee7b7' },
+      { m: 11, d: 21, label: 'เหมายัน (21 ธ.ค.)', dx: 82, dy: 4, color: isLight ? '#1d4ed8' : '#93c5fd' }
     ];
 
     const analemmaLabels = [];
+    // Color-matched inline legend strip
+    const aLeg = [
+      { label: 'เส้น Analemma', color: isNv ? '#ef4444' : (isLight ? '#c2410c' : '#fb923c') },
+      { label: 'จุดสำคัญ 4 ฤดู', color: isNv ? '#fca5a5' : (isLight ? '#047857' : '#6ee7b7'), dot: true },
+      { label: 'ดวงอาทิตย์วันนี้', color: isNv ? '#fca5a5' : (isLight ? '#b45309' : '#fde047'), dot: true }
+    ];
+    ctx.font = '600 9.5px "Sarabun", "Kanit", sans-serif';
+    ctx.textBaseline = 'middle';
+    const alW = aLeg.map((it) => 13 + ctx.measureText(it.label).width);
+    const alTotal = alW.reduce((a, b) => a + b, 0) + 12 * (aLeg.length - 1);
+    let alX = padL + Math.max(0, (pw - alTotal) * 0.5);
+    aLeg.forEach((it, idx) => {
+      if (it.dot) {
+        ctx.beginPath(); ctx.arc(alX + 4, 11, 3, 0, Math.PI * 2);
+        ctx.fillStyle = it.color; ctx.fill();
+      } else {
+        ctx.strokeStyle = it.color; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(alX, 11); ctx.lineTo(alX + 9, 11); ctx.stroke();
+      }
+      ctx.fillStyle = it.color; ctx.textAlign = 'left';
+      ctx.fillText(it.label, alX + 13, 11);
+      alX += alW[idx] + 12;
+    });
+
     milestones.forEach((ms) => {
       const msJd = utcMsFromParts(Y, ms.m, ms.d, 12, 0, 0) / 86400000 + 2440587.5;
       const msSun = solarCoordsAtJd(msJd);
@@ -1018,15 +1066,19 @@
       ctx.fillStyle = ms.color;
       ctx.fill();
 
-      drawLabelPill(
-        ctx,
-        ms.label,
-        clamp(mx + ms.dx, padL + 62, w - padR - 62),
-        clamp(my + ms.dy, padT + 12, padT + ph - 12),
-        ms.color,
-        0.78,
-        analemmaLabels
-      );
+      ctx.save();
+      ctx.font = '600 10px "Sarabun", "Kanit", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3.6;
+      ctx.strokeStyle = isNv ? 'rgba(5,0,0,0.95)' : (isLight ? 'rgba(255,255,255,0.96)' : 'rgba(6,11,25,0.92)');
+      const lxMs = clamp(mx + ms.dx, padL + 62, w - padR - 62);
+      const lyMs = clamp(my + ms.dy, padT + 14, padT + ph - 14);
+      ctx.strokeText(ms.label, lxMs, lyMs);
+      ctx.fillStyle = isNv ? '#fca5a5' : ms.color;
+      ctx.fillText(ms.label, lxMs, lyMs);
+      ctx.restore();
     });
 
     // Current Sun state on Analemma
@@ -1057,15 +1109,20 @@
     ctx.strokeStyle = isNv ? '#dc2626' : (isLight ? '#b45309' : '#f97316');
     ctx.stroke();
 
-    drawLabelPill(
-      ctx,
-      `วันนี้ (${state.dateStr}) • EoT ${curEot >= 0 ? '+' : ''}${curEot.toFixed(1)}m`,
-      clamp(sx, padL + 88, w - padR - 88),
-      clamp(sy - 18, padT + 14, padT + ph - 14),
-      '#fde047',
-      0.9,
-      analemmaLabels
-    );
+    ctx.save();
+    ctx.font = '700 10px "Sarabun", "Kanit", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3.6;
+    ctx.strokeStyle = isNv ? 'rgba(5,0,0,0.95)' : (isLight ? 'rgba(255,255,255,0.96)' : 'rgba(6,11,25,0.92)');
+    const tdTxt = `วันนี้ (${state.dateStr}) • EoT ${curEot >= 0 ? '+' : ''}${curEot.toFixed(1)}m`;
+    const lxTd = clamp(sx, padL + 88, w - padR - 88);
+    const lyTd = clamp(sy - 18, padT + 14, padT + ph - 14);
+    ctx.strokeText(tdTxt, lxTd, lyTd);
+    ctx.fillStyle = isNv ? '#fca5a5' : (isLight ? '#92400e' : '#fde047');
+    ctx.fillText(tdTxt, lxTd, lyTd);
+    ctx.restore();
 
     ctx.restore();
     if (isNv) {

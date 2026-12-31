@@ -110,6 +110,20 @@
    * @param {{displayMode?: boolean, fallbackText?: string}} [options]
    * @returns {boolean} true if rendered with KaTeX, false if fallback text used
    */
+  function normalizeForOfflineCore(tex) {
+    return String(tex == null ? '' : tex)
+      .replace(/\\dfrac\{/g, '\\frac{')
+      .replace(/\\geq\b/g, '\\ge')
+      .replace(/\\leq\b/g, '\\le')
+      .replace(/\\bmod\b/g, '\\mathrm{mod}')
+      .replace(/\\big\|/g, '|')
+      .replace(/\\!/g, '');
+  }
+
+  function getOfflineMathCore() {
+    return (typeof window !== 'undefined' && window.GGieMathCore) ? window.GGieMathCore : null;
+  }
+
   function renderTex(el, tex, options) {
     if (!el) return false;
     const opts = options || {};
@@ -141,6 +155,21 @@
       }
       if (el.classList) {
         el.classList.add('has-latex');
+        el.classList.toggle('is-latex-display', displayMode);
+      }
+      return true;
+    }
+
+    const core = getOfflineMathCore();
+    if (core && typeof core.renderOfflineTexToHtml === 'function' && typeof el.innerHTML === 'string') {
+      el.innerHTML = core.renderOfflineTexToHtml(normalizeForOfflineCore(texStr), displayMode);
+      if (el.dataset) {
+        el.dataset.lastTex = texStr;
+        el.dataset.katexDone = '1';
+        el.dataset.katexDisplay = dispFlag;
+      }
+      if (el.classList) {
+        el.classList.add('has-offline-math');
         el.classList.toggle('is-latex-display', displayMode);
       }
       return true;
@@ -182,6 +211,18 @@
     }
 
     if (!ready) {
+      const core = getOfflineMathCore();
+      if (core && typeof core.renderOfflineMixedHtml === 'function' && typeof el.innerHTML === 'string') {
+        el.innerHTML = core.renderOfflineMixedHtml(normalizeForOfflineCore(mixed));
+        if (el.dataset) {
+          el.dataset.lastMixed = mixed;
+          el.dataset.katexDone = '1';
+        }
+        if (el.classList) {
+          el.classList.add('has-offline-math');
+        }
+        return true;
+      }
       el.textContent = plainFallbackFromTex(fallback);
       if (el.dataset) {
         el.dataset.lastMixed = mixed;
