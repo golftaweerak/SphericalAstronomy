@@ -24,6 +24,7 @@ export const CANONICAL_LAB_KEYS = Object.freeze([
   'celestial-mechanics',
   'galaxies-cosmology',
   'plate-tectonics',
+  'rocks-and-minerals',
   'atmospheric-circulation',
   'climate-change-energy',
   'meteorological-info',

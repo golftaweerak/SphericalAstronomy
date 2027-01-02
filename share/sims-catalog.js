@@ -258,6 +258,22 @@ export const SIM_CATALOG = [
       '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l4-8 3 5 3-9 3 7 5-3"></path><path d="M3 21h18"></path></svg>'
   },
   {
+    id: 'rocks-and-minerals',
+    slug: 'rocks-and-minerals',
+    category: 'geology',
+    titleTh: 'แร่ ภูเขาไฟ และวัฏจักรหิน',
+    shortTitleTh: 'แร่และวัฏจักรหิน',
+    titleEn: 'Rocks, Minerals & Volcanism Lab',
+    descriptionTh: 'จำลองระบบผลึก 6 ระบบ โครงสร้างซิลิเกต SiO₄⁴⁻ มาตราความแข็งโมส์และสีผงแร่ อนุกรมปฏิกิริยาของโบเวน เนื้อหินอัคนี ความหนืดแมกมาและภูเขาไฟ 3 ชนิด หินอัคนีแทรกซอน การคัดขนาดและอัดแน่นตะกอน การแปรสภาพ P–T และวัฏจักรหิน',
+    topics: ['ระบบผลึก & ซิลิเกต', 'ความแข็งโมส์ & โบเวน', 'ภูเขาไฟ & พลูตอน', 'หินตะกอน แปร & วัฏจักรหิน'],
+    hubPath: 'geology/rocks-and-minerals/',
+    standaloneUrl: 'https://golftaweerak.github.io/rocks-and-minerals/',
+    standaloneFolder: 'rocks-and-minerals',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 19 9 8 13 3 17 8 18 19 12 22"></polygon><polyline points="9 8 13 13 17 8"></polyline></svg>'
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     category: 'meteorology',
