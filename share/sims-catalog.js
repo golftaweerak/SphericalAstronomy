@@ -47,7 +47,7 @@ export const SIM_CATEGORIES = [
     theme: 'sunset',
     accentLight: '#ea580c',
     accentDark: '#fdba74',
-    scopeTh: 'แผ่นธรณีภาค รอยเลื่อน คลื่นไหวสะเทือน แร่และหิน',
+    scopeTh: 'แผ่นธรณีภาค รอยเลื่อน คลื่นไหวสะเทือน แร่และหิน ลำดับชั้นหินและธรณีกาล',
     iconSvg:
       '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 20 7-13 4 7 3-4 4 10Z"></path><path d="M7.8 11.2 10 13l2.2-1.8"></path></svg>'
   },
@@ -272,6 +272,22 @@ export const SIM_CATALOG = [
     status: 'live',
     iconSvg:
       '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 19 9 8 13 3 17 8 18 19 12 22"></polygon><polyline points="9 8 13 13 17 8"></polyline></svg>'
+  },
+  {
+    id: 'stratigraphy-geologic-time',
+    slug: 'stratigraphy-geologic-time',
+    category: 'geology',
+    titleTh: 'ลำดับชั้นหิน ซากดึกดำบรรพ์ และธรณีกาล',
+    shortTitleTh: 'ลำดับชั้นหินและธรณีกาล',
+    titleEn: 'Stratigraphy, Paleontology & Geologic Time Lab',
+    descriptionTh: 'จำลองกฎลำดับชั้นหินและการตัดขวาง รอยชั้นไม่ต่อเนื่อง 3 รูปแบบ ซากดึกดำบรรพ์ดัชนีและการเทียบสัมพันธ์ กฎของวอลเทอร์ ครึ่งชีวิตกัมมันตรังสี การคั่นอายุและเส้นไอโซครอน ชั้นหินคดโค้ง และเกลียวธรณีกาล 4,540 ล้านปี',
+    topics: ['ลำดับชั้นหิน & รอยชั้นไม่ต่อเนื่อง', 'ฟอสซิลดัชนี & กฎวอลเทอร์', 'ครึ่งชีวิต & เส้นไอโซครอน', 'ชั้นหินคดโค้ง & ธรณีกาล'],
+    hubPath: 'geology/stratigraphy-geologic-time/',
+    standaloneUrl: 'https://golftaweerak.github.io/stratigraphy-geologic-time/',
+    standaloneFolder: 'stratigraphy-geologic-time',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18c4-1 8 1 12 0s4-1 6 0"></path><path d="M3 13c4-1 8 1 12 0s4-1 6 0"></path><path d="M3 8c4-1 8 1 12 0s4-1 6 0"></path><circle cx="12" cy="13" r="1.8"></circle></svg>'
   },
   {
     id: 'atmospheric-circulation',
