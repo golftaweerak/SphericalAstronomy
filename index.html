@@ -7,8 +7,8 @@
   <title>ทรงกลมท้องฟ้า — พิกัดดาราศาสตร์ &amp; แผนที่ฟ้า</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
-  <link rel="stylesheet" href="./styles/tokens.css?v=90">
-  <link rel="stylesheet" href="./styles/main.css?v=90">
+  <link rel="stylesheet" href="./styles/tokens.css?v=91">
+  <link rel="stylesheet" href="./styles/main.css?v=91">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=13">
   <script>try{if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('gg-embed-mode');}catch(e){}</script>
 </head>
@@ -155,26 +155,43 @@
             <button type="button" id="sidebarCloseBtn" class="gg-icon-btn" style="width:34px;height:34px;" aria-label="พับเก็บแถบตั้งค่า"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
           </div>
 
-          <div class="sph-sidebar-tabs" role="tablist" aria-label="หมวดหมู่การตั้งค่า">
+          <div class="sph-sidebar-tabs" role="tablist" aria-label="หมวดหมู่การตั้งค่า" data-param-subview="gui-outside gui-inside gui-ncp allsky analysis">
               <button type="button" class="sph-sb-tab active" role="tab" id="sphSbTabObs" aria-selected="true" data-sph-sb-tab="obs">พิกัด &amp; เวลา</button>
               <button type="button" class="sph-sb-tab" role="tab" id="sphSbTabObj" aria-selected="false" data-sph-sb-tab="obj">วัตถุท้องฟ้า</button>
               <button type="button" class="sph-sb-tab" role="tab" id="sphSbTabAdv" aria-selected="false" data-sph-sb-tab="adv">บรรยากาศ &amp; แกนโลก</button>
             </div>
       <div class="gg-sidebar-body">
-            <label class="sph-show-all-row" for="chkShowAllParams">
+            <div id="sphContextBanner" class="sph-context-banner" role="status" aria-live="polite">
+              <strong id="sphContextTitle">ทรงกลมผู้สังเกต</strong>
+              <span id="sphContextFormula">Alt–Az / RA–Dec • โดมขอบฟ้า</span>
+            </div>
+            <label class="sph-show-all-row" for="chkShowAllParams" data-param-subview="gui-outside gui-inside gui-ncp allsky analysis">
               <span>เปิดทุกตัวแปร</span>
               <input type="checkbox" id="chkShowAllParams">
             </label>
             <div class="sph-glossary-row" role="group" aria-label="คลังคำศัพท์ดาราศาสตร์">
-              <button type="button" class="sph-term-chip" data-term="RA" aria-expanded="false">RA</button>
-              <button type="button" class="sph-term-chip" data-term="Dec" aria-expanded="false">Dec</button>
-              <button type="button" class="sph-term-chip" data-term="HourAngle" aria-expanded="false">HA</button>
-              <button type="button" class="sph-term-chip" data-term="LST" aria-expanded="false">LST</button>
-              <button type="button" class="sph-term-chip" data-term="CelestialEquator" aria-expanded="false">ศูนย์สูตรฟ้า</button>
-              <button type="button" class="sph-term-chip" data-term="Circumpolar" aria-expanded="false">ดาวรอบขั้ว</button>
+              <button type="button" class="sph-term-chip" data-term="RA" data-param-subview="gui-outside gui-inside gui-ncp allsky analysis lessons practice" aria-expanded="false">RA</button>
+              <button type="button" class="sph-term-chip" data-term="Dec" data-param-subview="gui-outside gui-inside gui-ncp allsky analysis lessons practice" aria-expanded="false">Dec</button>
+              <button type="button" class="sph-term-chip" data-term="HourAngle" data-param-subview="gui-outside gui-inside analysis lessons practice" aria-expanded="false">HA</button>
+              <button type="button" class="sph-term-chip" data-term="LST" data-param-subview="gui-outside gui-inside gui-ncp allsky polarishunt analysis lessons practice" aria-expanded="false">LST</button>
+              <button type="button" class="sph-term-chip" data-term="CelestialEquator" data-param-subview="gui-outside gui-inside gui-ncp allsky lessons practice" aria-expanded="false">ศูนย์สูตรฟ้า</button>
+              <button type="button" class="sph-term-chip" data-term="Circumpolar" data-param-subview="gui-outside gui-ncp allsky polarishunt analysis lessons practice" aria-expanded="false">ดาวรอบขั้ว</button>
+            </div>
+            <div id="sphPolarisContextCard" class="card sph-context-card" data-param-subview="polarishunt" hidden>
+              <div class="sph-context-card-title">โหมดล่าดาวเหนือ &amp; สเกล 10°</div>
+              <p class="sph-context-card-text">ปรับละติจูด (φ), เวลา LST และไม้บรรทัดวัดมุมได้โดยตรงบนแถบด้านบนของแผนที่ท้องฟ้าทิศเหนือ</p>
+              <button type="button" class="btn btn-compact" id="sphCtxBackAllSkyBtn">กลับแผนที่ฟ้าทั้งหมด</button>
+            </div>
+            <div id="sphStudyContextCard" class="card sph-context-card" data-param-subview="lessons practice" hidden>
+              <div class="sph-context-card-title">โหมดบทเรียน &amp; แบบฝึกหัด</div>
+              <p class="sph-context-card-text">ซ่อนตัวเลื่อนพิกัดและเวลาชั่วคราวเพื่อให้โฟกัสกับเนื้อหาและโจทย์ สามารถกดปุ่มด้านล่างเพื่อสลับไปดูภาพจำลองได้ทันที</p>
+              <div class="sph-context-card-actions">
+                <button type="button" class="btn btn-compact" id="sphCtxJumpGuiBtn">เปิดทรงกลมฟ้า</button>
+                <button type="button" class="btn btn-compact" id="sphCtxJumpSkyBtn">เปิดแผนที่ดาว</button>
+              </div>
             </div>
             
-            <div class="stack sph-sb-stack" data-active-sb-tab="obs">
+            <div class="stack sph-sb-stack" data-active-sb-tab="obs" data-param-subview="gui-outside gui-inside gui-ncp allsky analysis">
           <!-- Card 1: Target Object & Coordinate Direction (Equatorial <-> Horizontal) -->
           <div class="card sph-sb-card-obj">
             <div class="card-header">
@@ -239,7 +256,7 @@
             </div>
 
             <details class="sph-advanced-coords sph-advanced-details" data-adv-group="coords" style="margin-top:8px;">
-              <summary style="cursor:pointer;font-size:0.78rem;color:var(--text-secondary,#94a3b8);padding:4px 0;user-select:none;"><span>+ ปัจจัยเพิ่มเติม (RA / Dec)</span><span class="sph-adv-badge" hidden>ปรับแล้ว 0</span></summary>
+              <summary style="cursor:pointer;font-size:0.78rem;color:var(--text-secondary,#94a3b8);padding:4px 0;user-select:none;"><span class="sph-adv-label">+ ปัจจัยเพิ่มเติม (11) • RA / Dec</span><span class="sph-adv-badge" hidden>ปรับแล้ว 0</span></summary>
             <!-- Right Ascension -->
             <div class="field-group">
               <div class="field-label-row">
@@ -386,36 +403,64 @@
             </div>
 
             <div class="field-group">
-              <div class="two-col">
-                <div>
-                  <div class="field-label-row">
-                    <label class="field-label" for="latInput">ละติจูด (φ)</label>
-                    <span class="field-hint" id="latHemisphere">ซีกโลกเหนือ (N)</span>
-                  </div>
-                  <div class="input-unit-wrap">
-                    <input type="number" id="latInput" class="input-control" min="-90" max="90" step="0.0001" value="13.7563">
-                    <span class="unit-tag">°</span>
-                  </div>
-                  <input type="range" id="latSlider" aria-label="ตัวเลื่อนละติจูดผู้สังเกต" min="-90" max="90" step="0.1" value="13.7563">
-                </div>
-
-                <div>
-                  <div class="field-label-row">
-                    <label class="field-label" for="lonInput">ลองจิจูด (λ)</label>
-                    <span class="field-hint" id="lonHemisphere">ตะวันออก (E)</span>
-                  </div>
-                  <div class="input-unit-wrap">
-                    <input type="number" id="lonInput" class="input-control" min="-180" max="180" step="0.0001" value="100.5018">
-                    <span class="unit-tag">°</span>
-                  </div>
-                  <input type="range" id="lonSlider" aria-label="ตัวเลื่อนลองจิจูดผู้สังเกต" min="-180" max="180" step="0.1" value="100.5018">
-                </div>
+              <div class="field-label-row">
+                <label class="field-label" for="latInput">ละติจูด (φ)</label>
+                <span class="field-hint" id="latHemisphere">ซีกโลกเหนือ (N)</span>
               </div>
+              <div class="input-unit-wrap">
+                <input type="number" id="latInput" class="input-control" min="-90" max="90" step="0.0001" value="13.7563">
+                <span class="unit-tag">°</span>
+              </div>
+              <input type="range" id="latSlider" aria-label="ตัวเลื่อนละติจูดผู้สังเกต" min="-90" max="90" step="0.1" value="13.7563">
             </div>
 
             <!-- Standard Date & Time Controls -->
             <div id="clockTimeGroup">
               <div class="field-group">
+                <div class="field-label-row" style="align-items: center;">
+                  <label class="field-label" for="dayMinutesSlider">จำลองการเดินเวลา</label>
+                  <span class="field-hint" id="dayMinutesHint">21:00 น.</span>
+                </div>
+                <input type="range" id="dayMinutesSlider" min="0" max="1439" step="1" value="1260">
+                <button type="button" class="btn icon-play-btn" id="playTimeBtn" hidden aria-hidden="true" tabindex="-1" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา"></button>
+              </div>
+            </div>
+
+            <!-- Direct LST Controls -->
+            <div id="directLstGroup" class="hidden">
+              <div class="field-group">
+                <div class="field-label-row" style="align-items: center;">
+                  <label class="field-label" for="lstDirectDeg">เวลาดาราคติท้องถิ่น (LST)</label>
+                  <div style="display:inline-flex; gap:8px; align-items:center;">
+                    <span class="field-hint" id="lstDirectHmsHint">08h 00m 00.0s</span>
+                    <button type="button" class="btn icon-play-btn" id="playLstBtn" hidden aria-hidden="true" tabindex="-1" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา"></button>
+                  </div>
+                </div>
+                <div class="input-unit-wrap">
+                  <input type="number" id="lstDirectDeg" class="input-control" min="0" max="360" step="0.05" value="120">
+                  <span class="unit-tag">°</span>
+                </div>
+                <input type="range" id="lstDirectSlider" aria-label="ตัวเลื่อนเวลาดาราคติท้องถิ่น" min="0" max="360" step="0.1" value="120">
+              </div>
+            </div>
+
+            <details class="sph-advanced-details" data-adv-group="tz">
+              <summary>
+                <span class="sph-adv-label">+ ปัจจัยเพิ่มเติม (6)</span>
+                <span class="sph-adv-badge" hidden>ปรับแล้ว 0</span>
+              </summary>
+              <div class="field-group" data-sph-clock-only="true" data-sph-lon-field="true">
+                <div class="field-label-row">
+                  <label class="field-label" for="lonInput">ลองจิจูด (λ)</label>
+                  <span class="field-hint" id="lonHemisphere">ตะวันออก (E)</span>
+                </div>
+                <div class="input-unit-wrap">
+                  <input type="number" id="lonInput" class="input-control" min="-180" max="180" step="0.0001" value="100.5018">
+                  <span class="unit-tag">°</span>
+                </div>
+                <input type="range" id="lonSlider" aria-label="ตัวเลื่อนลองจิจูดผู้สังเกต" min="-180" max="180" step="0.1" value="100.5018">
+              </div>
+              <div class="field-group" data-sph-clock-only="true">
                 <div class="two-col">
                   <div>
                     <div class="field-label-row">
@@ -431,13 +476,7 @@
                   </div>
                 </div>
               </div>
-
-            <details class="sph-advanced-details" data-adv-group="tz">
-              <summary>
-                <span>+ ปัจจัยเพิ่มเติม (1)</span>
-                <span class="sph-adv-badge" hidden>ปรับแล้ว 0</span>
-              </summary>
-              <div class="field-group">
+              <div class="field-group" data-sph-clock-only="true">
                 <div class="field-label-row">
                   <label class="field-label" for="tzOffset">เขตเวลา (UTC Offset)</label>
                   <button type="button" class="btn" id="nowBtn" style="padding: 4px 10px; font-size: 0.78rem;">
@@ -449,17 +488,11 @@
                   <span class="unit-tag">ชม.</span>
                 </div>
               </div>
-            </details>
-
-              <div class="field-group">
-                <div class="field-label-row" style="align-items: center;">
-                  <label class="field-label" for="dayMinutesSlider">จำลองการเดินเวลา</label>
-                  <span class="field-hint" id="dayMinutesHint">21:00 น.</span>
+              <div class="field-group" data-param-subview="gui-outside gui-inside gui-ncp allsky analysis">
+                <div class="field-label-row">
+                  <label class="field-label" for="simSpeedSelect">ความเร็วการเดินเวลา</label>
                 </div>
-                <input type="range" id="dayMinutesSlider" min="0" max="1439" step="1" value="1260">
-
                 <div class="sim-speed-bar">
-                  <button type="button" class="btn icon-play-btn" id="playTimeBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" title="เดินเวลา / หยุดเวลา"></button>
                   <select id="simSpeedSelect" class="select-control" aria-label="ความเร็วการเดินเวลา">
                     <option value="normal" selected>ความเร็ว: รายนาที (18 นาที/วินาที)</option>
                     <option value="fast">ความเร็ว: เร็ว (2 ชม./วินาที)</option>
@@ -467,25 +500,7 @@
                   </select>
                 </div>
               </div>
-            </div>
-
-            <!-- Direct LST Controls -->
-            <div id="directLstGroup" class="hidden">
-              <div class="field-group">
-                <div class="field-label-row" style="align-items: center;">
-                  <label class="field-label" for="lstDirectDeg">เวลาดาราคติท้องถิ่น (LST)</label>
-                  <div style="display:inline-flex; gap:8px; align-items:center;">
-                    <span class="field-hint" id="lstDirectHmsHint">08h 00m 00.0s</span>
-                    <button type="button" class="btn icon-play-btn" id="playLstBtn" aria-pressed="false" aria-label="เดินเวลา / หยุดเวลา" title="เดินเวลา / หยุดเวลา"></button>
-                  </div>
-                </div>
-                <div class="input-unit-wrap">
-                  <input type="number" id="lstDirectDeg" class="input-control" min="0" max="360" step="0.05" value="120">
-                  <span class="unit-tag">°</span>
-                </div>
-                <input type="range" id="lstDirectSlider" aria-label="ตัวเลื่อนเวลาดาราคติท้องถิ่น" min="0" max="360" step="0.1" value="120">
-              </div>
-            </div>
+            </details>
 
           </div>
 
@@ -498,7 +513,7 @@
             </div>
 
             <!-- Atmospheric Refraction Switch -->
-            <div class="refraction-box">
+            <div class="refraction-box" data-param-subview="gui-outside gui-inside allsky analysis">
               <div>
                 <div class="field-label" style="font-size: 0.84rem;">คิดผลหักเหของบรรยากาศ</div>
                 <div class="field-hint" id="refractionQuickHint">ไม่ได้ใช้งาน (แสดงมุมเงยเรขาคณิต)</div>
@@ -510,7 +525,7 @@
             </div>
 
             <!-- Axial Precession Switch (J2000 -> Epoch of Date) -->
-            <div class="refraction-box" style="margin-top: var(--space-2);">
+            <div class="refraction-box" style="margin-top: var(--space-2);" data-param-subview="gui-outside gui-inside gui-ncp allsky analysis">
               <div>
                 <div class="field-label" style="font-size: 0.84rem;">คำนึงถึงการส่ายของแกนโลก</div>
                 <div class="field-hint" id="precessionQuickHint">ปรับพิกัดดาว J2000 → ปีปัจจุบัน</div>
@@ -766,7 +781,7 @@
                     </label>
                   </div>
                   <div class="layers-popover-foot">
-                    <div class="sph-mw-slider-row sph-mw-in-layers">
+                    <div class="sph-mw-slider-row sph-mw-in-layers" data-param-subview="gui-inside">
                       <div class="field-label-row">
                         <label class="field-label" for="milkyWayBrightnessSlider2">ความสว่างทางช้างเผือก</label>
                         <span class="field-hint" id="milkyWayBrightnessVal2">65%</span>
@@ -1822,17 +1837,17 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     <p id="sphTermPopoverBody"></p>
   </div>
 
-  <script defer src="./js/math-render.js?v=90"></script>
-  <script defer src="./js/catalogs.js?v=90"></script>
-  <script defer src="./js/stars-mag6.js?v=90"></script>
-  <script defer src="./js/astronomy.js?v=90"></script>
-  <script defer src="./js/polaris-hunt.js?v=90"></script>
-  <script defer src="./js/sphere3d.js?v=90"></script>
-  <script defer src="./js/charts.js?v=90"></script>
-  <script defer src="./js/lessons-quiz.js?v=90"></script>
-  <script defer src="./js/glossary.js?v=90"></script>
+  <script defer src="./js/math-render.js?v=91"></script>
+  <script defer src="./js/catalogs.js?v=91"></script>
+  <script defer src="./js/stars-mag6.js?v=91"></script>
+  <script defer src="./js/astronomy.js?v=91"></script>
+  <script defer src="./js/polaris-hunt.js?v=91"></script>
+  <script defer src="./js/sphere3d.js?v=91"></script>
+  <script defer src="./js/charts.js?v=91"></script>
+  <script defer src="./js/lessons-quiz.js?v=91"></script>
+  <script defer src="./js/glossary.js?v=91"></script>
   <script defer src="./share/tooltip.js?v=13"></script>
-  <script defer src="./js/app.js?v=90"></script>
+  <script defer src="./js/app.js?v=91"></script>
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=13';
@@ -2029,7 +2044,11 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     const advDetails = [...document.querySelectorAll('.sph-advanced-details')];
     const applyShowAll = (on) => {
       if (chkShowAll) chkShowAll.checked = on;
-      if (on) advDetails.forEach((d) => { d.open = true; });
+      if (typeof window.__sphSyncContextualControls === 'function') {
+        window.__sphSyncContextualControls();
+      } else if (on) {
+        advDetails.forEach((d) => { if (!d.hidden) d.open = true; });
+      }
     };
     let showAllOn = false;
     try { showAllOn = localStorage.getItem(SHOW_ALL_KEY) === '1'; } catch { /* ignore */ }
@@ -2042,6 +2061,10 @@ LST   = GMST + λ<sub>ผู้สังเกต</sub>       →   วัตถ
     });
     const tzInput = document.getElementById('tzOffset');
     const syncTzBadge = () => {
+      if (typeof window.__sphSyncContextualControls === 'function') {
+        window.__sphSyncContextualControls();
+        return;
+      }
       const changed = tzInput && Math.abs(Number(tzInput.value) - 7) > 0.01 ? 1 : 0;
       const badge = document.querySelector('.sph-advanced-details[data-adv-group="tz"] .sph-adv-badge');
       if (badge) { badge.hidden = changed === 0; badge.textContent = `ปรับแล้ว ${changed}`; }

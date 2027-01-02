@@ -1855,6 +1855,7 @@
       el.fsViewModeToggleBtn.setAttribute('aria-pressed', String(isInside));
     }
     syncSphereControlHint();
+    syncContextualControls();
     requestSphereRedraw();
   }
 
@@ -2287,6 +2288,133 @@
   }
   initHudPillClicks();
 
+  const SPH_CONTEXT_META = {
+    'gui-outside': { title: 'ทรงกลมผู้สังเกต', eq: 'Alt–Az / RA–Dec • โดมขอบฟ้า', rev: 'Az–Alt → RA–Dec • แปลงย้อนกลับ' },
+    'gui-inside': { title: 'ท้องฟ้าจริง (จากศูนย์กลาง)', eq: 'Alt–Az / RA–Dec • แสดงดาวจริง & ทางช้างเผือก', rev: 'Az–Alt → RA–Dec • ชี้ตำแหน่งบนฟ้าจริง' },
+    'gui-ncp': { title: 'โลก (แกนเหนือตั้งตรง)', eq: 'ขั้วฟ้าเหนือสูงเท่าละติจูด φ', rev: 'ขั้วฟ้าเหนือสูงเท่าละติจูด φ • แปลงย้อนกลับ' },
+    allsky: { title: 'แผนที่ดาว 2 มิติ', eq: 'ฉายภาพ Stereographic • 88 กลุ่มดาว', rev: 'ฉายภาพ Stereographic • ขอบฟ้า → ศูนย์สูตร' },
+    polarishunt: { title: 'ล่าดาวเหนือ & สเกล 10°', eq: 'Alt(Polaris) ≈ φ • ปรับค่าที่แถบเหนือแผนที่', rev: 'Alt(Polaris) ≈ φ • ปรับค่าที่แถบเหนือแผนที่' },
+    analysis: { title: 'เวลาขึ้น–ตก & Analemma', eq: 'LST, LMT, LAST • สมการเวลา EoT', rev: 'LST, LMT, LAST • สมการเวลา EoT' },
+    lessons: { title: 'บทเรียนโต้ตอบ', eq: 'กดปุ่มจำลองในบทเรียนเพื่อเปิดภาพ', rev: 'กดปุ่มจำลองในบทเรียนเพื่อเปิดภาพ' },
+    practice: { title: 'แบบฝึกหัดคำนวณ & แผนที่ใบ้', eq: 'ฝึกแก้โจทย์และส่งไปจำลองบนทรงกลม', rev: 'ฝึกแก้โจทย์และส่งไปจำลองบนทรงกลม' }
+  };
+
+  function getCurrentParamSubview() {
+    if (state.activeTab === 'allsky') {
+      return state.allSkySubMode === 'polarishunt' ? 'polarishunt' : 'allsky';
+    }
+    if (state.activeTab === 'analysis') return 'analysis';
+    if (state.activeTab === 'lessons') return 'lessons';
+    if (state.activeTab === 'practice') return 'practice';
+    if (state.sphereViewMode === 'inside') return 'gui-inside';
+    if (state.sphereViewMode === 'ncp-earth') return 'gui-ncp';
+    return 'gui-outside';
+  }
+
+  function syncContextualControls() {
+    const subview = getCurrentParamSubview();
+    document.body.dataset.paramSubview = subview;
+
+    document.querySelectorAll('[data-param-subview]').forEach((node) => {
+      const tokens = (node.getAttribute('data-param-subview') || '').split(/\s+/).filter(Boolean);
+      const visible = tokens.includes(subview);
+      node.hidden = !visible;
+    });
+
+    const isClock = state.timeMode === 'clock';
+    document.querySelectorAll('[data-sph-clock-only="true"]').forEach((node) => {
+      const keepOnAnalysis = node.getAttribute('data-sph-lon-field') === 'true' && subview === 'analysis';
+      node.hidden = !isClock && !keepOnAnalysis;
+    });
+
+    if (el.playTimeBtn) el.playTimeBtn.hidden = true;
+    if (el.playLstBtn) el.playLstBtn.hidden = true;
+
+    const meta = SPH_CONTEXT_META[subview] || SPH_CONTEXT_META['gui-outside'];
+    const ctxTitle = document.getElementById('sphContextTitle');
+    const ctxFormula = document.getElementById('sphContextFormula');
+    if (ctxTitle) ctxTitle.textContent = meta.title;
+    if (ctxFormula) ctxFormula.textContent = state.convDir === 'horiz2eq' ? meta.rev : meta.eq;
+
+    const tzDetails = document.querySelector('.sph-advanced-details[data-adv-group="tz"]');
+    if (tzDetails) {
+      const lonField = tzDetails.querySelector('[data-sph-lon-field="true"]');
+      const lonVis = Boolean(lonField && !lonField.hidden);
+      const clockVis = isClock;
+      const logicalCount = (lonVis ? 1 : 0) + (clockVis ? 3 : 0) + 1;
+      const lbl = tzDetails.querySelector('.sph-adv-label');
+      if (lbl) lbl.textContent = `+ ปัจจัยเพิ่มเติม (${logicalCount})`;
+
+      const locPreset = LOCATION_PRESETS[state.locationId];
+      const baseLon = locPreset ? locPreset.lon : 100.5018;
+      const baseTz = locPreset ? locPreset.tz : 7;
+      let changed = 0;
+      if (lonVis && Math.abs(state.lonDeg - baseLon) > 0.05) changed += 1;
+      if (clockVis && Math.abs(state.tzOffset - baseTz) > 0.01) changed += 1;
+      if (state.simSpeed !== 'normal') changed += 1;
+      const badge = tzDetails.querySelector('.sph-adv-badge');
+      if (badge) {
+        badge.hidden = changed === 0;
+        badge.textContent = `ปรับแล้ว ${changed}`;
+      }
+      if (changed > 0 && !tzDetails.hidden && !tzDetails.dataset.userClosed) {
+        tzDetails.open = true;
+      }
+    }
+
+    const coordsDetails = document.querySelector('.sph-advanced-details[data-adv-group="coords"]');
+    if (coordsDetails) {
+      const isManual = state.selectedStarId === 'manual' && state.convDir === 'eq2horiz';
+      const lbl = coordsDetails.querySelector('.sph-adv-label');
+      if (lbl) lbl.textContent = '+ ปัจจัยเพิ่มเติม (2) • RA / Dec';
+      const badge = coordsDetails.querySelector('.sph-adv-badge');
+      if (badge) {
+        badge.hidden = !isManual;
+        badge.textContent = isManual ? 'ปรับแล้ว 2' : 'ปรับแล้ว 0';
+      }
+      if (isManual && !coordsDetails.hidden && !coordsDetails.dataset.userClosed) {
+        coordsDetails.open = true;
+      }
+    }
+
+    const chkAll = document.getElementById('chkShowAllParams');
+    if (chkAll && chkAll.checked) {
+      document.querySelectorAll('.sph-advanced-details').forEach((d) => {
+        if (!d.hidden) d.open = true;
+      });
+    }
+  }
+  window.__sphSyncContextualControls = syncContextualControls;
+
+  function pauseIfStaticOrAnalysis() {
+    const isStatic = state.activeTab === 'lessons'
+      || state.activeTab === 'practice'
+      || (state.activeTab === 'allsky' && state.allSkySubMode === 'polarishunt');
+    const isNonAnalemmaAnalysis = state.activeTab === 'analysis' && state.simSpeed !== 'sidereal_day';
+    if ((isStatic || isNonAnalemmaAnalysis) && state.isPlaying) {
+      state.isPlaying = false;
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+      lastAnimTs = 0;
+      lastAnimHudTs = 0;
+      syncPlayButtonsUI();
+    }
+  }
+
+  document.getElementById('sphCtxBackAllSkyBtn')?.addEventListener('click', () => {
+    document.getElementById('phBackAllSkyBtn')?.click();
+  });
+  document.getElementById('sphCtxJumpGuiBtn')?.addEventListener('click', () => switchTab('gui'));
+  document.getElementById('sphCtxJumpSkyBtn')?.addEventListener('click', () => switchTab('allsky'));
+  document.querySelectorAll('.sph-advanced-details').forEach((det) => {
+    det.addEventListener('toggle', () => {
+      if (!det.open && !det.hidden) det.dataset.userClosed = '1';
+      else if (det.open) delete det.dataset.userClosed;
+    });
+  });
+
   function switchTab(which) {
     state.activeTab = which;
     const isImmersive = which === 'gui' || which === 'allsky';
@@ -2307,7 +2435,9 @@
       t.btn.setAttribute('aria-selected', String(active));
       t.panel.classList.toggle('active', active);
     });
-    if (!isImmersive) {
+    pauseIfStaticOrAnalysis();
+    const allowAnim = (isImmersive && !isPhActive) || (which === 'analysis' && state.simSpeed === 'sidereal_day');
+    if (!allowAnim) {
       if (animFrameId) {
         cancelAnimationFrame(animFrameId);
         animFrameId = null;
@@ -2318,6 +2448,7 @@
       lastAnimHudTs = 0;
       animFrameId = requestAnimationFrame(stepTimeAnimation);
     }
+    syncContextualControls();
     lastDomHudTs = 0;
     requestAnimationFrame(() => renderOutputs());
   }
@@ -2421,6 +2552,7 @@
     } else {
       syncEqInputsFromState('dirSwitch');
     }
+    syncContextualControls();
     renderOutputs();
   }
 
@@ -2579,6 +2711,7 @@
       state.selectedStarId = 'manual';
       el.starPresetSelect.value = 'manual';
       updateStarMetaUI();
+      syncContextualControls();
     }
   }
 
@@ -2596,6 +2729,7 @@
       syncEqInputsFromState('starPreset');
     }
     updateStarMetaUI();
+    syncContextualControls();
     renderOutputs();
     aimInsideCameraToTarget();
     requestSphereRedraw();
@@ -2740,6 +2874,7 @@
       el.lonSlider.value = preset.lon;
       el.tzOffset.value = preset.tz;
       el.gpsStatusHint.textContent = preset.label;
+      syncContextualControls();
       renderOutputs();
     }
   });
@@ -2791,12 +2926,14 @@
     state.lonDeg = clamp(parseFloat(el.lonInput.value) || 0, -180, 180);
     el.lonSlider.value = state.lonDeg;
     markCustomLocation();
+    syncContextualControls();
     renderOutputs();
   });
   el.lonSlider.addEventListener('input', () => {
     state.lonDeg = clamp(parseFloat(el.lonSlider.value) || 0, -180, 180);
     el.lonInput.value = state.lonDeg.toFixed(4);
     markCustomLocation();
+    syncContextualControls();
     renderOutputs();
   });
 
@@ -2810,6 +2947,7 @@
     el.timeModeLstBtn.classList.toggle('active', !isClock);
     el.clockTimeGroup.classList.toggle('hidden', !isClock);
     el.directLstGroup.classList.toggle('hidden', isClock);
+    syncContextualControls();
     renderOutputs();
   }
   el.timeModeClockBtn.addEventListener('click', () => setTimeMode('clock'));
@@ -2855,6 +2993,7 @@
 
   el.tzOffset.addEventListener('input', () => {
     state.tzOffset = clamp(parseFloat(el.tzOffset.value) || 0, -12, 14);
+    syncContextualControls();
     renderOutputs();
   });
 
@@ -2882,6 +3021,7 @@
       el.chkShowAnalemma.checked = true;
       renderOutputs();
     }
+    syncContextualControls();
     syncPlayButtonsUI();
   });
 
@@ -3117,6 +3257,15 @@
   }
 
   function togglePlayTime() {
+    const isStatic = state.activeTab === 'lessons'
+      || state.activeTab === 'practice'
+      || (state.activeTab === 'allsky' && state.allSkySubMode === 'polarishunt');
+    if (isStatic) {
+      state.isPlaying = false;
+      if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+      syncPlayButtonsUI();
+      return;
+    }
     state.isPlaying = !state.isPlaying;
     syncPlayButtonsUI();
     if (state.isPlaying) {
@@ -4367,11 +4516,13 @@
       phEl.skySubModePolarisBtn.setAttribute('aria-pressed', String(isPh));
     }
     if (isPh) {
+      pauseIfStaticOrAnalysis();
       syncPolarisHuntUI();
       requestAnimationFrame(() => renderPolarisHuntView());
     } else if (state.activeTab === 'allsky') {
       requestAnimationFrame(() => drawAllSkyChart());
     }
+    syncContextualControls();
   }
 
   phEl.skySubModeAllBtn?.addEventListener('click', () => setAllSkySubMode('allsky'));
@@ -4453,6 +4604,7 @@
   } else {
     document.body.classList.toggle('sph-immersive-tab', state.activeTab === 'gui' || state.activeTab === 'allsky');
     document.body.setAttribute('data-active-tab', state.activeTab);
+    syncContextualControls();
     renderOutputs();
   }
 
