@@ -47,7 +47,7 @@ export const SIM_CATEGORIES = [
     theme: 'sunset',
     accentLight: '#ea580c',
     accentDark: '#fdba74',
-    scopeTh: 'แผ่นธรณีภาค รอยเลื่อน คลื่นไหวสะเทือน แร่และหิน ลำดับชั้นหินและธรณีกาล',
+    scopeTh: 'แผ่นธรณีภาค รอยเลื่อน คลื่นไหวสะเทือน แร่และหิน ลำดับชั้นหินและธรณีกาล กระบวนการผิวดิน น้ำบาดาล และธรณีพิบัติภัย',
     iconSvg:
       '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 20 7-13 4 7 3-4 4 10Z"></path><path d="M7.8 11.2 10 13l2.2-1.8"></path></svg>'
   },
@@ -288,6 +288,22 @@ export const SIM_CATALOG = [
     status: 'live',
     iconSvg:
       '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18c4-1 8 1 12 0s4-1 6 0"></path><path d="M3 13c4-1 8 1 12 0s4-1 6 0"></path><path d="M3 8c4-1 8 1 12 0s4-1 6 0"></path><circle cx="12" cy="13" r="1.8"></circle></svg>'
+  },
+  {
+    id: 'surface-processes-groundwater',
+    slug: 'surface-processes-groundwater',
+    category: 'geology',
+    titleTh: 'กระบวนการผิวดิน น้ำบาดาล และธรณีพิบัติภัย',
+    shortTitleTh: 'กระบวนการผิวดิน & น้ำบาดาล',
+    titleEn: 'Surface Processes, Groundwater & Geohazards Lab',
+    descriptionTh: 'จำลองการผุพังตามภูมิอากาศ ชั้นหน้าตัดดิน O–A–E–B–C–R แม่น้ำโค้งตวัดและทะเลสาบรูปแอก กระแสน้ำเลียบชายฝั่งและรอดักทราย กฎของดาร์ซีและบ่อน้ำพุบาดาล กรวยน้ำลดและน้ำเค็มรุก ถ้ำหินปูนและหลุมยุบ และเสถียรภาพลาดเขา',
+    topics: ['การผุพัง & ชั้นดิน O–R', 'ทางน้ำโค้งตวัด & ชายฝั่ง', 'ดาร์ซี & น้ำเค็มรุก', 'คาร์สต์ หลุมยุบ & ดินถล่ม'],
+    hubPath: 'geology/surface-processes-groundwater/',
+    standaloneUrl: 'https://golftaweerak.github.io/surface-processes-groundwater/',
+    standaloneFolder: 'surface-processes-groundwater',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0"></path><path d="M2 20c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-1.5 5 0"></path><path d="M4 11l5-6 4 4 3-3 4 5"></path></svg>'
   },
   {
     id: 'atmospheric-circulation',
