@@ -242,6 +242,22 @@ export const SIM_CATALOG = [
       '<svg class="gg-svg-icon gg-anim-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"></circle><path d="M12 12c2.8-1 4.8-3.2 5.4-6.4"></path><path d="M12 12c-2.8 1-4.8 3.2-5.4 6.4"></path><path d="M12 12c1 2.8 3.2 4.8 6.4 5.4"></path><path d="M12 12c-1-2.8-3.2-4.8-6.4-5.4"></path></svg>'
   },
   {
+    id: 'plate-tectonics',
+    slug: 'plate-tectonics',
+    category: 'geology',
+    titleTh: 'ธรณีแปรสัณฐานและคลื่นไหวสะเทือน',
+    shortTitleTh: 'ธรณีแปรสัณฐาน',
+    titleEn: 'Plate Tectonics & Seismic Waves Lab',
+    descriptionTh: 'จำลองโครงสร้างโลกตามองค์ประกอบเคมีและสมบัติเชิงกล สมดุลไอโซสตาซีแอร์รี การพาความร้อน สันเขากลางสมุทรและแถบแม่เหล็ก เขตมุดตัว รอยเลื่อนและสึนามิ การหาตำแหน่งสามสถานี และเขตอับคลื่น P–S',
+    topics: ['โครงสร้างโลก & ไอโซสตาซี', 'สันเขา & เขตมุดตัว', 'รอยเลื่อน & สึนามิ', 'คลื่น P–S & เขตอับคลื่น'],
+    hubPath: 'geology/plate-tectonics/',
+    standaloneUrl: 'https://golftaweerak.github.io/plate-tectonics/',
+    standaloneFolder: 'plate-tectonics',
+    status: 'live',
+    iconSvg:
+      '<svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l4-8 3 5 3-9 3 7 5-3"></path><path d="M3 21h18"></path></svg>'
+  },
+  {
     id: 'atmospheric-circulation',
     slug: 'atmospheric-circulation',
     category: 'meteorology',

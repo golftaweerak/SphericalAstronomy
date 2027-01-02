@@ -243,11 +243,12 @@ html[data-sim-category="geology"] {
   --aurora-orb-2: rgba(244, 63, 94, 0.36);
   --aurora-border-glow: rgba(251, 146, 60, 0.38);
   --aurora-accent: #ea580c;
-  --aurora-accent-text: #c2410c;
+  --aurora-accent-text: #9a3412;
   --aurora-active-bg: rgba(251, 146, 60, 0.16);
 }
 html.dark[data-sim-category="geology"],
-html[data-color-mode="dark"][data-sim-category="geology"] {
+html[data-color-mode="dark"][data-sim-category="geology"],
+html[data-theme="dark"][data-sim-category="geology"] {
   --aurora-orb-1: rgba(251, 146, 60, 0.50);
   --aurora-orb-2: rgba(244, 63, 94, 0.40);
   --aurora-border-glow: rgba(251, 146, 60, 0.42);
